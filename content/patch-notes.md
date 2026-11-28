@@ -10,6 +10,17 @@
 ## 28 Nov 2026
 
 - **Schools of magic:** — → each school has its own colour and sigil on its spells, spell lists and subclass pages
+- **Dice rolls:** shown at once → they tumble before they land; a natural 20 flashes gold and a natural 1 cracks red
+- **Statuses:** plain list → each one has its own coloured wax seal
+- **HP bar:** jumps to the new HP → drops and leaves a red trail; temp HP sits on top in gold
+- **Death saves:** dots → candles: light one for each pass, snuff one for each fail
+- **Levelling up:** — → a gold flourish with your new level
+- **Character seals:** one colour → the colour of your class's school, or of its kind
+- **Marks:** — → a gilded border and a soft glow on the character sheet
+- **Handbook pages:** — → an illuminated capital on the first paragraph, and a page turn when you open an entry
+- **Gods:** — → banners in their sacred colours
+- **Seasons:** — → snow on the header in December, embers at the end of October
+- **Theme:** Match device, Light, Dark → Match device, Light, Dark, Candlelight
 
 ## 27 Nov 2026
 

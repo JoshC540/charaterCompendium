@@ -1265,3 +1265,20 @@ create policy "DM, or a player let in" on public.finals for select to authentica
 create policy "DM loads finals" on public.finals for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "DM or the player reads" on public.final_access for select to authenticated using (public.is_admin() or user_id = auth.uid());
 create policy "DM lets players in" on public.final_access for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- =====================================================================
+--  Site settings the DM sets for everyone (DM → Site → Effects saves key 'fx').
+--  Anyone can read them, signed in or not; only the DM can change them.
+-- =====================================================================
+create table if not exists public.site_settings (
+  key        text primary key check (length(key) between 1 and 40),
+  value      jsonb not null default '{}'::jsonb check (jsonb_typeof(value) = 'object' and length(value::text) <= 4000),
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;
+drop policy if exists "Anyone reads site settings" on public.site_settings;
+drop policy if exists "DM changes site settings" on public.site_settings;
+create policy "Anyone reads site settings" on public.site_settings for select to anon, authenticated using (true);
+create policy "DM changes site settings" on public.site_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;

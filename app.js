@@ -13,8 +13,8 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes' };
-  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules'];
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes', fx: 'Effects' };
+  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -447,6 +447,7 @@
   ];
   const lastInGroup = {};
   let lastVol = 'beast';
+  let lastTurn = '';
   const groupFor = t => GROUPS.find(g => g.tabs.includes(t)) || null;
 
   function renderTabs() {
@@ -479,6 +480,7 @@
         ...grp('Prep', subBtn('beast', 'Bestiary', VOL.includes(state.tab), lastVol), subBtn('forge', null, state.tab === 'forge'),
           subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules')),
         // the players' things live with the players; these take the DM straight there
+        ...grp('Site', subBtn('fx', null, state.tab === 'fx')),
         ...grp('Players', el('button', { class: 'subtab', onclick: () => go({ tab: 'chars', char: '', sel: null }, true) }, 'Characters and grants'),
           Finals ? el('button', { class: 'subtab', onclick: () => go({ tab: 'finals', pick: 'access', sel: null }, true) }, 'Who sees final classes') : null));
     } else sub.replaceChildren(...subTabs.map(t => subBtn(t, null, state.tab === t)));
@@ -525,6 +527,7 @@
   function renderFilters() {
     const f = $('#filters');
     const kids = [];
+    if (state.tab === 'fx') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
     if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'finals'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
@@ -590,6 +593,61 @@
   const sigil = (school, cls) => { const L = lookOf(school); return el('span', { class: 'sigil' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true',
     html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${L.f ? `<path d="${L.f}" fill="currentColor" stroke="none" opacity=".85"/>` : ''}<path d="${L.p}"/></svg>` }); };
   // the school a subclass's spells come from, so its page takes that school's colours
+  // a character's seal colour: their first class's school of magic, else its kind (site effects: character seals)
+  const KIND_SEAL = { Melee: '#8e2a1c', Ranged: '#4f6b2e', Other: '#7a5a1f', Magic: '#3a4f96' };
+  function sealStyle(c) {
+    const k = c && Array.isArray(c.classes) && c.classes[0]; if (!k) return null;
+    const g = k.groupKey && DB.subGroups.find(x => x.key === k.groupKey);
+    const sp = g && g.spellsTag && spellsFor(g.spellsTag)[0];
+    if (sp && SCHOOL_LOOK[sp.school]) return `--seal-c:${SCHOOL_LOOK[sp.school].l}`;
+    const cls = DB.byId.get(k.classId);
+    return cls && KIND_SEAL[cls.category] ? `--seal-c:${KIND_SEAL[cls.category]}` : null;
+  }
+  // a god's heraldry (site effects): their sacred colours and a charge from what they hold
+  const COLOUR_WORDS = { amber: '#c08a2a', silver: '#aab0ba', gold: '#c9a24e', golden: '#c9a24e', black: '#2a2420', white: '#efe8dc', red: '#9a2a1f', crimson: '#8f1d1d', scarlet: '#b0301a', blue: '#2c4f8a', azure: '#3a7ab8', green: '#2f6b34', grey: '#7a7670', gray: '#7a7670', purple: '#5b3a7c', violet: '#6e3a8a', brown: '#6b4a2e', bronze: '#8c6a33', copper: '#a3582a', orange: '#c0641e', yellow: '#c9a43a', indigo: '#3a2f6a', teal: '#1f6f6a', rose: '#b05a72', pink: '#c27a90', ivory: '#e8dcc0', bone: '#ddd2b8', ash: '#8a8580', iron: '#5a5a60', steel: '#7c8590', jade: '#2f7a5f', emerald: '#2f7a4a', sapphire: '#2a4f9a', ruby: '#9a1f3a', obsidian: '#1e1a1a', pearl: '#e6e0d4', sea: '#2a6f7a', blood: '#7a1010', rust: '#8a4a22' };
+  const CHARGES = {
+    sword: 'M12 2.5l1.6 2.4V15h-3.2V4.9zM7.5 15h9M12 15v4.5M10.5 21h3',
+    crown: 'M4 17h16l1-9-5 4-4-7-4 7-5-4zM4 20h16',
+    eye: 'M2.5 12s4-6.5 9.5-6.5S21.5 12 21.5 12 17.5 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5',
+    skull: 'M12 3.5a7 7 0 0 0-7 7c0 2.6 1.3 4 3 5v3h8v-3c1.7-1 3-2.4 3-5a7 7 0 0 0-7-7zM9 11.5h.01M15 11.5h.01M10.5 18.5v-2M13.5 18.5v-2',
+    wave: 'M2 10c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3M2 16c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3',
+    sun: 'M12 7.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8',
+    moon: 'M15.5 3.5a8.5 8.5 0 1 0 5 15A7.5 7.5 0 0 1 15.5 3.5z',
+    star: 'M12 2.5l2.6 6.3 6.9.6-5.2 4.5 1.6 6.7L12 17l-5.9 3.6 1.6-6.7-5.2-4.5 6.9-.6z',
+    tree: 'M12 21v-5M12 3c-4 0-7 3-7 6.5S8 16 12 16s7-3 7-6.5S16 3 12 3z',
+    flame: 'M12 2.5c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 2 4 1-2 1-5 1-8z',
+    scale: 'M12 3v17M7 21h10M4 7h16M6.5 7l-3 6.5a3 3 0 0 0 6 0zM17.5 7l-3 6.5a3 3 0 0 0 6 0z',
+    book: 'M4 5.5A2 2 0 0 1 6 3.5h6v17H6a2 2 0 0 0-2 2zM20 5.5a2 2 0 0 0-2-2h-6v17h6a2 2 0 0 1 2 2z',
+    hourglass: 'M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9',
+    bolt: 'M13.5 2.5L5 13.5h6l-1.5 8L19 10.5h-6z',
+    key: 'M8 8.5a4 4 0 1 0 0 .01M11.5 10.5L21 20M17.5 16.5l2-2M15 14l2-2',
+    rose: 'M12 21v-8M12 13c-3.5 0-5-2.5-5-5 2 0 3 .5 5 2 2-1.5 3-2 5-2 0 2.5-1.5 5-5 5zM12 10c-1.5-1.5-1.5-4 0-6.5 1.5 2.5 1.5 5 0 6.5M9 17c-2 0-3.5-1-4-2.5 2 0 3 .5 4 1.5',
+    hammer: 'M4 8.5l5-5 3 3-5 5zM9.5 9l10.5 10.5-1.5 1.5L8 10.5',
+    mask: 'M4 5c5-1.5 11-1.5 16 0v6c0 5-3.5 9-8 9s-8-4-8-9zM8 10.5h3M13 10.5h3M9 15c2 1.5 4 1.5 6 0',
+  };
+  const CHARGE_WORDS = [['skull', /death|dead|underworld|grave|ledger|decay|plague|bone/], ['hourglass', /\btime\b|hours?\b|age|ages/], ['sword', /war\b|battle|might|blade|warrior|conquest|valou?r/],
+    ['scale', /harmony|balance|justice|judg|vengeance|revenge/], ['crown', /order|law|rule|king|queen|throne/], ['eye', /wisdom|knowledge|secret|mind|truth|sight/],
+    ['wave', /\bsea\b|ocean|tide|river|water|flood/], ['bolt', /sky|storm|thunder|lightning|wind|weather/], ['sun', /\bsun\b|dawn|day\b|light\b/], ['moon', /moon|night|dream|sleep|dusk/],
+    ['tree', /nature|forest|harvest|growth|earth|grain|beast|hunt/], ['flame', /fire|flame|forge|smith|ember/], ['rose', /love|beauty|desire|art|song|music/],
+    ['key', /door|path|travel|road|thres|lock|journey/], ['book', /writing|word|name|story|lore|scholar/], ['mask', /trick|lies|luck|chance|chaos|madness|jest/], ['hammer', /craft|build|stone|mountain/]];
+  function heraldryOf(i) {
+    if (!i || i.type !== 'god' || i.name === i.chapter || !/\*\*Sacred things\.\*\*/.test(i.body || '')) return null;
+    const line = ((i.body.match(/\*\*Sacred things\.\*\*([^\n]*)/) || [])[1] || '');
+    const cw = ((line.match(/Colou?rs?:\s*([^.]*)/i) || [])[1] || '').toLowerCase();
+    const cols = [...cw.matchAll(/[a-z]+/g)].map(m => COLOUR_WORDS[m[0]]).filter(Boolean);
+    let h = 0; for (const ch of i.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const pal = Object.values(COLOUR_WORDS);
+    const a = cols[0] || pal[h % pal.length], b = cols[1] || pal[(h >> 5) % pal.length];
+    const about = (i.name + ' ' + (i.body.match(/\*\*Titles\.\*\*([^\n]*)/) || [])[1]).toLowerCase();
+    const charge = (CHARGE_WORDS.find(([, re]) => re.test(about)) || ['star'])[0];
+    return { a, b, charge };
+  }
+  function banner(i, cls) {
+    const hz = heraldryOf(i); if (!hz) return null;
+    return el('span', { class: 'god-banner' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true',
+      html: `<svg viewBox="0 0 40 52"><defs><clipPath id="gb-${slug(i.name)}"><path d="M2 2h36v34L20 50 2 36z"/></clipPath></defs><g clip-path="url(#gb-${slug(i.name)})"><rect width="20" height="52" fill="${hz.a}"/><rect x="20" width="20" height="52" fill="${hz.b}"/></g><path d="M2 2h36v34L20 50 2 36z" fill="none" stroke="#a88437" stroke-width="1.5"/><g transform="translate(9 10) scale(.92)" fill="none" stroke="#fbf3df" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.55))"><path d="${CHARGES[hz.charge]}"/></g></svg>` });
+  }
+
   const schoolOfSub = i => { const sp = (i.spellsTag && spellsFor(i.spellsTag)[0]) || (i.group && i.group.spellsTag && spellsFor(i.group.spellsTag)[0]); return sp ? sp.school : null; };
 
   function cardSub(i) {
@@ -607,6 +665,7 @@
     if (DOC_TYPES.includes(i.type) && !tokens && !showType) {
       return el('button', { class: 'card toc' + (state.sel === i.id ? ' sel' : ''), 'data-id': i.id, onclick: () => openItem(i.id) },
         el('span', { class: 'badge ' + i.type, hidden: true }),
+        i.type === 'god' ? banner(i, 'sm') : null,
         el('span', { class: 'card-name' }, i.name === i.chapter ? 'Overview' : i.name),
         i.heads.length && i.type !== 'patch' ? el('span', { class: 'card-sub' }, `${i.heads.length} ${i.heads.length === 1 ? 'entry' : 'entries'}`) : null);
     }
@@ -670,7 +729,7 @@
       const stat = (k, v, sub) => el('div', { class: 'hm-stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, v), sub || null);
       hero = el('section', { class: 'hm-char framed', 'aria-label': 'Your character' },
         el('div', { class: 'hm-who' },
-          el('span', { class: 'hm-seal', 'aria-hidden': 'true' }, (r.name || '?').trim().charAt(0).toUpperCase()),
+          el('span', { class: 'hm-seal', 'aria-hidden': 'true', style: sealStyle(r.data) }, (r.name || '?').trim().charAt(0).toUpperCase()),
           el('div', { class: 'hm-name' }, el('h2', {}, r.name || 'Unnamed'), el('p', {}, r.summary || '')),
           el('div', { class: 'hm-acts' },
             Creator.openPlay ? el('button', { class: 'btn primary', onclick: () => Creator.openPlay(r.id) }, 'Play mode') : null,
@@ -783,7 +842,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The character builder is unavailable'), 'creator.js didn’t load.')); }
       return;
     }
-    if (DM_TABS.includes(state.tab)) {
+    if (DM_TABS.includes(state.tab) && state.tab !== 'fx') {
       if (Beast) Beast.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The bestiary is unavailable'), 'bestiary.js didn’t load.')); }
       return;
@@ -801,6 +860,11 @@
     if (state.tab === 'atlas') {
       if (Atlas) Atlas.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The atlas is unavailable'), 'atlas.js didn’t load.')); }
+      return;
+    }
+    if (state.tab === 'fx') {
+      if (FX) FX.renderList(box, meta);
+      else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, 'fx.js didn’t load.')); }
       return;
     }
     if (state.tab === 'finals') {
@@ -1012,6 +1076,7 @@
       document.body.classList.remove('has-detail');
       return;
     }
+    if (state.tab === 'fx') { pane.replaceChildren(); layout.classList.add('no-detail'); document.title = 'Site effects · Player’s Handbook'; return; }
     if (DM_TABS.includes(state.tab)) {
       let shown = Beast ? Beast.renderDetail(pane) : false;
       // nothing picked yet: the list takes the full width, as elsewhere
@@ -1096,12 +1161,15 @@
     if (i.sixth) kicker.push(lockBadge('sixth', 'Sixth'));
     if (i.prime) kicker.push(lockBadge('prime', 'Prime variant'));
     const body = { race: detailRace, class: detailClass, subclass: detailSubclass, spell: detailSpell, adv: detailDoc, god: detailDoc, patch: detailDoc }[i.type](i);
+    const gb = i.type === 'god' ? banner(i, 'lg') : null;
     pane.replaceChildren(
       el('button', { class: 'back', onclick: () => go({ sel: null }, true) }, '← Back to results'),
       el('div', { class: 'd-kicker' }, ...kicker),
-      el('h1', { class: 'd-title' }, i.name),
+      gb ? el('div', { class: 'god-head' }, gb, el('h1', { class: 'd-title' }, i.name)) : el('h1', { class: 'd-title' }, i.name),
       ...body.filter(Boolean));
     document.title = `${i.name} · Player’s Handbook`;
+    // a gentle page turn when a new entry opens (site effects)
+    if (lastTurn !== i.id) { lastTurn = i.id; pane.classList.remove('fx-turning'); void pane.offsetWidth; pane.classList.add('fx-turning'); }
   }
 
   // what the empty reading pane shows on desktop, for sections that have an overview
@@ -1167,7 +1235,7 @@
   function openSettings() { go({ tab: 'settings', sel: null, q: '' }, true); window.scrollTo(0, 0); }
   const SETTING_ROWS = [
     { group: 'Appearance', rows: [
-      { key: 'theme', label: 'Theme', options: [['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark']] },
+      { key: 'theme', label: 'Theme', help: 'Candlelight is the dark theme with a warm glow that follows your pointer, when your DM has it switched on.', options: [['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark'], ['candle', 'Candlelight']] },
       { key: 'contrast', label: 'Contrast', help: 'Darker text and stronger borders.', options: [['normal', 'Standard'], ['high', 'High']] },
       { key: 'texture', label: 'Decoration', help: 'Minimal drops the paper texture, corner flourishes and drop caps.', options: [['full', 'Illuminated'], ['minimal', 'Minimal']] },
     ] },
@@ -1281,6 +1349,7 @@
     if (Atlas) Atlas.init();
     if (Table) Table.init();
     if (Finals) Finals.init();
+    if (FX) FX.init();
     window.addEventListener('popstate', () => { readHash(); render(); });
     window.addEventListener('hashchange', () => { readHash(); render(); });
   }
@@ -1288,12 +1357,13 @@
   const Notes = window.HandbookNotes ? window.HandbookNotes({ el, md, esc, plain, norm, highlight, state, go, render: () => render(), $, createClient: window.__mockCreateClient }) : null;
   const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
-  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, sealStyle, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes }) : null;
   const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
+  const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, charHp: data => Creator ? Creator.maxHp(data) : 0, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
   boot();
 })();

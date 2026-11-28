@@ -236,7 +236,7 @@ The plan saves as you go, in a `dm_store` table only the admin account can read.
 
 ## Settings
 
-The gear button in the header (and the footer link) opens **Settings**: theme (match device, light, dark), contrast, decoration (illuminated or minimal), text size, an easy-read font (Atkinson Hyperlegible), line spacing and animations. Choices are saved in the browser on each device, so there is nothing to set up. They are applied by a small script at the top of `index.html` before the page draws, so the page never flashes the wrong theme.
+The gear button in the header (and the footer link) opens **Settings**: theme (match device, light, dark, candlelight), contrast, decoration (illuminated or minimal), text size, an easy-read font (Atkinson Hyperlegible), line spacing and animations. Choices are saved in the browser on each device, so there is nothing to set up. They are applied by a small script at the top of `index.html` before the page draws, so the page never flashes the wrong theme.
 
 ## Party money
 
@@ -308,6 +308,16 @@ An open character has its name, HP (live from play mode), temp HP, Defence, Min 
 The site has five areas along the top (on a phone, along the bottom): **Home**, **Character** (your characters), **Handbook** (races, classes, subclasses, spells, final classes for those allowed, rules, gods and crafting), **Party** (party money, shops, contracts, notes, atlas and the table screen) and **DM** (the DM only). Old links keep working: the pages kept their `#tab=` names.
 
 Signed in, the home page is your table: the campaign's name, your first character large (HP, temp HP from armour, Defence and Min hit, level, with **Play mode** and **Open sheet**), your other characters, the next session vote, and what's new since last session (contracts, the latest handout, the latest note, atlas entries revealed in the last 30 days; the DM also gets a link to the Session screen), then the handbook's sections. Signed out, it's the handbook's welcome page. A section with nothing open uses the full width rather than sitting beside an empty page.
+
+## Site effects
+
+**DM → Site → Effects** switches each of the small bits of theatre on or off for everyone: dice that tumble (gold for a natural 20, a red crack for a natural 1), wax seals on statuses, HP bars that drain, candles for death saves, the level-up flourish, character seals in their class's colour, glowing Marks, illuminated drop caps, the page turn, gods' banners, bestiary danger ribbons, seasonal snow and embers, and the Candlelight theme. They're all on until you switch one off. **Try them** at the bottom shows a natural 20, a natural 1, a level-up and either season. Anyone who reduces motion (on their device or in Settings) gets the still versions.
+
+**Setting it up (once):** run the latest `supabase/setup.sql`, which adds the `site_settings` table. Anyone can read it; only the DM can change it. Until it's there, changes on the Effects page only affect your own device.
+
+Gods' banners come from each god's **Sacred things** line: the colours after "Colours:" and a charge picked from the sacred things. The dice effect is on the dice tray and the dice log, not on the table screen.
+
+Files: `fx.js` (and the `fx-` rules at the end of `style.css`).
 
 ## Final classes (DM only, and players you let in)
 

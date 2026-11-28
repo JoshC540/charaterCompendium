@@ -725,7 +725,7 @@
         // who they are and the numbers needed at the table, pinned while the sheet scrolls
         el('div', { class: 'cc-head' },
           el('div', { class: 'cc-who' },
-            el('span', { class: 'hm-seal cc-seal', 'aria-hidden': 'true' }, (c.name || '?').trim().charAt(0).toUpperCase() || '?'),
+            el('span', { class: 'hm-seal cc-seal', 'aria-hidden': 'true', style: H.sealStyle ? H.sealStyle(c) : null }, (c.name || '?').trim().charAt(0).toUpperCase() || '?'),
             el('div', { class: 'cc-whoname' },
               el('h1', { class: 'd-title' }, c.name || 'New character', ' ', statusChip()),
               el('p', { class: 'cc-subtitle' }, summaryOf(c)))),
@@ -1275,7 +1275,11 @@
     function cancelLevelUp() {
       const back = lvlup.back; cur.data = lvlup.snap; cur.dirty = lvlup.wasDirty; lvlup = null; mode = back || 'edit'; saveDraft(); render(); toTop();
     }
-    function finishLevelUp() { const back = lvlup.back; lvlup = null; mode = back || 'edit'; render(); toTop(); }
+    function finishLevelUp() {
+      const back = lvlup.back; lvlup = null; mode = back || 'edit'; render(); toTop();
+      // the level-up moment (site effects)
+      try { window.dispatchEvent(new CustomEvent('hb-levelup', { detail: { name: cur && cur.data.name, level: cur && cur.data.level } })); } catch (e) { /* fine */ }
+    }
 
     function levelGains(N) {
       const k = N % 10, out = [];

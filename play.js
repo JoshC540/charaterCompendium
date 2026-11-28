@@ -145,7 +145,7 @@ window.HandbookPlay = function (H) {
     const amt = el('input', { type: 'number', min: '0', inputmode: 'numeric', placeholder: 'amount', 'aria-label': 'Damage or healing', class: 'pl-amt', disabled: !edit });
     const doHp = sign => { const n = parseInt(amt.value, 10); if (n > 0) { amt.value = ''; change(id, sign * n); } };
     amt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doHp(-1); } });
-    const bar = el('span', { class: 'pl-bar' + (hp / (max || 1) <= 0.33 ? ' low' : hp / (max || 1) <= 0.66 ? ' mid' : '') },
+    const bar = el('span', { class: 'pl-bar' + (hp / (max || 1) <= 0.33 ? ' low' : hp / (max || 1) <= 0.66 ? ' mid' : ''), 'data-bar': 'pl:' + id },
       el('span', { class: 'hp', style: `width:${max ? Math.min(100, hp / max * 100) : 0}%` }),
       temp ? el('span', { class: 'tmp', style: `width:${max ? Math.min(100, temp / max * 100) : 0}%` }) : null);
     const hpBox = el('section', { class: 'pl-hp' + (down ? ' down' : '') },
@@ -178,7 +178,7 @@ window.HandbookPlay = function (H) {
     const stRows = Object.entries(sts).filter(([, n]) => n > 0).map(([k, n]) => {
       const s0 = stOf(k);
       const lv = s0 && s0.levels ? ` Level ${Math.min(n, s0.levels.length)}: ${s0.levels[Math.min(n, s0.levels.length) - 1]}.` : '';
-      return el('div', { class: 'pl-st' },
+      return el('div', { class: 'pl-st', 'data-st': k },
         el('span', { class: 'nm' }, s0 ? s0.name : k),
         edit ? el('span', { class: 'bs-count' },
           el('button', { type: 'button', class: 'bs-step', 'aria-label': `One fewer ${k}`, onclick: () => setSt(k, n - 1) }, '−'),

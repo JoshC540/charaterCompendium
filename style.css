@@ -2968,3 +2968,167 @@ body.hm-wide .layout.no-detail { max-width: 1180px; }
 .results.sch .section-head { color: var(--sc); }
 .results.sch .section-head::before { background: var(--sc); }
 .sigil.xs { width: 16px; height: 16px; }
+
+/* =====================================================================
+   Site effects (fx.js). Each hangs off body.fx-<name>, which the DM switches under DM → Site → Effects.
+   ===================================================================== */
+.god-banner { display: none; }
+
+/* 1. dice that feel thrown */
+.fx-dice .dc-last { position: relative; overflow: visible; }
+.fx-dice .dc-last.fx-rolling .n { color: var(--ink-3); animation: fx-wobble .11s linear infinite; }
+.fx-dice .dc-last.fx-landed .n { animation: fx-pop .38s cubic-bezier(.2, 1.6, .4, 1); }
+.fx-dice .dc-last.fx-nat20 { border-color: #d9a933; background: radial-gradient(ellipse at 12% 50%, rgba(255, 214, 110, .45), transparent 60%), color-mix(in srgb, var(--gold) 14%, var(--surface));
+  box-shadow: 0 0 0 2px rgba(217, 169, 51, .35), 0 0 28px rgba(240, 190, 70, .5); animation: fx-glow 1.4s ease-out; }
+.fx-dice .dc-last.fx-nat20 .n { color: #b07d0c; text-shadow: 0 0 14px rgba(255, 200, 80, .9); }
+.fx-dice .dc-last.fx-nat1 { border-color: #8f1d1d; background: color-mix(in srgb, #8f1d1d 10%, var(--surface)); animation: fx-shake .45s; }
+.fx-dice .dc-last.fx-nat1 .n { color: #8f1d1d; position: relative; }
+.fx-dice .dc-last.fx-nat1::after { content: ""; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 76px; pointer-events: none; opacity: .55;
+  background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23b0281c' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l9 13-3 9 12 7-4 10 9 13'/%3E%3Cpath d='M17 17l11-4M14 26l-9 3M26 33l12 2M22 43l-8 5'/%3E%3C/svg%3E");
+  animation: fx-crack .35s ease-out both; }
+.fx-dice .dc-last.fx-nat1 .n { z-index: 1; }
+.fx-sparks { position: absolute; left: 40px; top: 50%; width: 0; height: 0; pointer-events: none; }
+.fx-sparks i { position: absolute; width: 7px; height: 7px; margin: -3.5px; background: #f6cf62; transform: rotate(45deg); box-shadow: 0 0 6px #ffd76a;
+  animation: fx-spark .9s ease-out var(--dl) both; }
+.fx-dice .dc-row.fx-new { animation: fx-rowin .9s ease-out; }
+.fx-dice .dc-row.fx-nat20 .dc-tot { color: #b07d0c; text-shadow: 0 0 10px rgba(255, 200, 80, .8); }
+.fx-dice .dc-row.fx-nat1 .dc-tot { color: #8f1d1d; }
+@keyframes fx-wobble { 0% { transform: rotate(-7deg) translateY(-1px); } 50% { transform: rotate(6deg) translateY(1px); } 100% { transform: rotate(-7deg) translateY(-1px); } }
+@keyframes fx-pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+@keyframes fx-glow { 0% { box-shadow: 0 0 0 8px rgba(255, 214, 110, .55), 0 0 60px rgba(255, 200, 80, .9); } }
+@keyframes fx-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes fx-crack { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fx-spark { 0% { transform: translate(0, 0) rotate(45deg) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(45deg) scale(.2); opacity: 0; } }
+@keyframes fx-rowin { 0% { background: color-mix(in srgb, var(--gold) 28%, transparent); } 100% { background: transparent; } }
+
+/* 2. status seals */
+.fx-seals .pl-st[data-st] { border-left-color: var(--st); }
+.fx-seals .pl-st[data-st] .nm::before, .fx-seals .ft-st[data-st]::before {
+  content: ""; display: inline-block; vertical-align: -3px; margin-right: 7px; width: 18px; height: 18px;
+  border-radius: 47% 53% 44% 56% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--st) 50%, #fff 50%) 0 12%, var(--st) 45%, color-mix(in srgb, var(--st) 65%, #000) 100%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--st) 75%, #000), 0 1px 1.5px rgba(0, 0, 0, .4);
+}
+.fx-seals .ft-st[data-st] { border-color: color-mix(in srgb, var(--st) 55%, var(--line)); background: color-mix(in srgb, var(--st) 12%, var(--surface)); }
+.fx-seals .ft-st[data-st]::before { width: 11px; height: 11px; vertical-align: -1px; margin-right: 5px; }
+
+/* 3. HP that drains, and temp HP as a gold band on top */
+[data-bar] > .fx-ghost { position: absolute; top: 0; bottom: 0; left: 0; z-index: 0; background: linear-gradient(90deg, rgba(200, 50, 30, .55), rgba(230, 90, 50, .7)); }
+.fx-drain .pl-bar .hp { z-index: 1; }
+.fx-drain .ft-bar > span:first-child { position: relative; z-index: 1; }
+.fx-drain .pl-bar .tmp { inset: 0 auto auto 0; height: 42%; z-index: 2; border-radius: 0 0 3px 0;
+  background: linear-gradient(180deg, #f6d77a, #c9a24e); box-shadow: 0 0 6px rgba(240, 200, 90, .7); }
+
+/* 4. death saves as candles: light them for passes, snuff them for fails */
+.fx-candles .pl-pip { width: 24px; height: 34px; border: 0; border-radius: 0; background: no-repeat center bottom / contain var(--candle-unlit); }
+.fx-candles .pl-pip.pass.on, .fx-candles .pl-pip.fail:not(.on) { background-image: var(--candle-lit); animation: fx-flicker 2.4s ease-in-out infinite; }
+.fx-candles .pl-pip.fail.on { background-image: var(--candle-out); }
+.fx-candles .pl-pip:disabled { opacity: 1; cursor: default; }
+.fx-candles .pl-saves .pl-pip.pass, .fx-candles .pl-saves .pl-pip.fail { background-color: transparent; border: 0; box-shadow: none; }
+:root {
+  --candle-unlit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 30'%3E%3Crect x='6' y='12' width='8' height='15' rx='1.5' fill='%23efe2c2' stroke='%23a88437'/%3E%3Cpath d='M10 12V9' stroke='%235a4a3a' stroke-width='1.2'/%3E%3Crect x='3.5' y='26.5' width='13' height='2.5' rx='1' fill='%23a88437'/%3E%3C/svg%3E");
+  --candle-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 30'%3E%3Crect x='6' y='12' width='8' height='15' rx='1.5' fill='%23efe2c2' stroke='%23a88437'/%3E%3Cpath d='M10 12V9' stroke='%235a4a3a' stroke-width='1.2'/%3E%3Crect x='3.5' y='26.5' width='13' height='2.5' rx='1' fill='%23a88437'/%3E%3Cpath d='M10 1.5c2 2.8 3 4.3 3 5.8a3 3 0 0 1-6 0c0-1.5 1-3 3-5.8z' fill='%23f2a33a'/%3E%3Cpath d='M10 4.5c.9 1.3 1.3 2 1.3 2.8a1.3 1.3 0 0 1-2.6 0c0-.8.4-1.5 1.3-2.8z' fill='%23fff1b8'/%3E%3C/svg%3E");
+  --candle-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 30'%3E%3Crect x='6' y='12' width='8' height='15' rx='1.5' fill='%23d9ccae' stroke='%237a6a55'/%3E%3Cpath d='M10 12V9' stroke='%23222' stroke-width='1.2'/%3E%3Crect x='3.5' y='26.5' width='13' height='2.5' rx='1' fill='%237a6a55'/%3E%3Cpath d='M10 8.5c-1.6-1.4 1.6-2.4 0-3.9s1.2-2 0-3.4' stroke='%23999' fill='none' stroke-width='.9' stroke-linecap='round' opacity='.85'/%3E%3C/svg%3E");
+}
+@keyframes fx-flicker { 0%, 100% { filter: drop-shadow(0 -2px 4px rgba(255, 170, 60, .55)); } 45% { filter: drop-shadow(0 -2px 7px rgba(255, 190, 80, .85)); } 70% { filter: drop-shadow(0 -1px 3px rgba(255, 160, 50, .45)); } }
+
+/* 5. the level-up moment */
+.fx-lvl { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: radial-gradient(circle at 50% 50%, rgba(30, 18, 8, .45), rgba(20, 12, 6, .7)); cursor: pointer; animation: fx-fadein .3s ease-out; }
+.fx-lvl.out { animation: fx-fadeout .5s ease-in forwards; }
+.fx-lvl-card { position: relative; width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(38, 22, 10, .94) 0 58%, rgba(38, 22, 10, .75) 66%, transparent 71%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fbeec8; }
+.fx-lvl-orn { position: absolute; inset: 0; }
+.fx-lvl-orn svg { width: 100%; height: 100%; fill: none; stroke: #e1c27a; stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(255, 200, 90, .8)); }
+.fx-lvl-orn svg * { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fx-draw 1.1s ease-out forwards; }
+.fx-lvl-orn svg circle:nth-child(2) { animation-delay: .2s; }
+.fx-lvl-orn svg path { animation-delay: .45s; }
+.fx-lvl-k { font: 700 15px var(--head); letter-spacing: .3em; text-transform: uppercase; color: #e1c27a; }
+.fx-lvl-n { font: 700 84px/1 var(--deco); color: #fff3cf; text-shadow: 0 0 24px rgba(255, 200, 90, .9), 0 2px 0 #8a6a2a; animation: fx-pop .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.fx-lvl-who { margin-top: 6px; max-width: 150px; font: italic 15px/1.2 var(--body); color: #f0dfb8; }
+.fx-lvl.still * { animation: none !important; stroke-dashoffset: 0 !important; }
+@keyframes fx-draw { to { stroke-dashoffset: 0; } }
+@keyframes fx-fadein { from { opacity: 0; } }
+@keyframes fx-fadeout { to { opacity: 0; } }
+
+/* 6. character seals in their class's colour */
+.fx-charseal .hm-seal[style*="--seal-c"] {
+  background: radial-gradient(circle at 34% 30%, color-mix(in srgb, var(--seal-c) 55%, #fff 45%) 0 10%, var(--seal-c) 50%, color-mix(in srgb, var(--seal-c) 65%, #000) 100%);
+  border-radius: 48% 52% 46% 54% / 53% 47% 53% 47%;
+}
+
+/* 7. Marks that glow */
+.fx-marks .sh-block[data-h$="Marks"] { position: relative; border: 1px solid var(--gold); border-radius: var(--radius); padding: 12px 16px;
+  background: radial-gradient(ellipse 80% 120px at 50% 0, rgba(225, 194, 122, .25), transparent 80%);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--gold-soft), 0 0 22px rgba(201, 162, 78, .3); }
+.fx-marks .sh-block[data-h$="Marks"] > h2 { color: var(--gold-text); text-shadow: 0 0 10px rgba(225, 194, 122, .5); }
+
+/* 8. illuminated drop caps */
+body.fx-caps .d-title + .prose > p::first-letter { float: none; font: inherit; color: inherit; margin: 0; padding: 0; text-shadow: none; }
+body.fx-caps #detail .prose > p.fx-cap::first-letter {
+  float: left; font: 700 2.9em/1 var(--deco); color: var(--cap, var(--accent)); margin: .08em .16em 0 0; padding: .1em .16em .04em;
+  border: 1px solid var(--gold); border-radius: 2px;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cap, var(--accent)) 16%, var(--surface)), var(--surface) 75%);
+  box-shadow: inset 0 0 0 2px var(--surface), inset 0 0 0 3px var(--gold-soft);
+  text-shadow: 1px 1px 0 var(--gold-soft);
+}
+body.fx-caps #detail.sch-pane .prose > p.fx-cap::first-letter { color: var(--sc); }
+:root[data-texture="minimal"] body.fx-caps #detail .prose > p.fx-cap::first-letter { float: none; font: inherit; color: inherit; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; text-shadow: none; }
+
+/* 9. page turn */
+.fx-turn #detail.fx-turning { animation: fx-turn .45s ease-out; transform-origin: left center; }
+@keyframes fx-turn { from { opacity: .3; transform: perspective(1600px) rotateY(9deg) translateX(10px); } to { opacity: 1; transform: none; } }
+
+/* 10. gods' heraldry */
+.fx-heraldry .god-banner { display: inline-block; flex: none; }
+.god-banner svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(40, 20, 8, .35)); }
+.god-banner.lg { width: 52px; height: 68px; }
+.god-banner.sm { width: 18px; height: 24px; float: right; margin: 0 0 0 8px; }
+.god-head { display: flex; align-items: center; gap: 16px; }
+.god-head .d-title { margin: 0; }
+
+/* 11. bestiary danger ribbons */
+.fx-ribbons .card.bs-mon[data-danger] { --c: var(--dg); }
+.fx-ribbons .card.bs-mon[data-danger]::after { content: ""; position: absolute; top: -1px; right: 14px; width: 14px; height: 22px; background: var(--dg);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); }
+.card.bs-mon[data-danger="1"] { --dg: #6b8a4a; } .card.bs-mon[data-danger="2"] { --dg: #a08a2a; }
+.card.bs-mon[data-danger="3"] { --dg: #c0641e; } .card.bs-mon[data-danger="4"] { --dg: #a3281c; }
+.card.bs-mon[data-danger="5"] { --dg: #4a1030; }
+.fx-ribbons .card.bs-mon[data-danger="5"]::after { background: linear-gradient(180deg, #4a1030, #24060f); box-shadow: inset 0 0 0 1px #c9a24e; }
+.fx-ribbons .card.bs-mon .card-top { padding-right: 24px; }
+
+/* 12. seasonal: snow in December, embers in late October */
+.fx-winter .top::before, .fx-embers .top::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.fx-winter .top-inner, .fx-embers .top-inner, .fx-winter .subtabs, .fx-embers .subtabs { position: relative; z-index: 1; }
+.fx-winter .top::before {
+  background-image: radial-gradient(circle at 20px 30px, rgba(255, 255, 255, .95) 0 1.6px, transparent 2.4px), radial-gradient(circle at 80px 10px, rgba(255, 255, 255, .8) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 140px 60px, rgba(255, 255, 255, .9) 0 2px, transparent 2.8px), radial-gradient(circle at 200px 40px, rgba(255, 255, 255, .75) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 260px 85px, rgba(255, 255, 255, .9) 0 1.6px, transparent 2.4px), radial-gradient(circle at 110px 95px, rgba(255, 255, 255, .7) 0 1px, transparent 1.6px);
+  background-size: 300px 110px; animation: fx-snow 9s linear infinite; }
+.fx-embers .top::before {
+  background-image: radial-gradient(circle at 30px 90px, rgba(255, 190, 90, 1) 0 1.4px, rgba(255, 120, 40, .35) 3px, transparent 4px), radial-gradient(circle at 110px 70px, rgba(255, 150, 60, 1) 0 1px, rgba(255, 100, 30, .3) 2.4px, transparent 3.2px),
+    radial-gradient(circle at 190px 100px, rgba(255, 210, 120, 1) 0 1.5px, rgba(255, 130, 40, .35) 3px, transparent 4px), radial-gradient(circle at 250px 60px, rgba(255, 160, 60, 1) 0 1px, rgba(255, 110, 30, .3) 2.4px, transparent 3.2px);
+  background-size: 290px 120px; animation: fx-rise 7s linear infinite; }
+@keyframes fx-snow { from { background-position: 0 -110px; } to { background-position: 40px 110px; } }
+@keyframes fx-rise { from { background-position: 0 120px; } to { background-position: -30px -120px; } }
+
+/* 13. Candlelight: the dark theme with a warm glow following the pointer */
+body.fx-candlelit::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  background: radial-gradient(circle 360px at var(--cx, 50%) var(--cy, 35%), rgba(255, 176, 90, .10), transparent 70%), radial-gradient(ellipse at 50% 50%, transparent 45%, rgba(0, 0, 0, .38) 100%); }
+
+/* the DM's Effects page */
+.fx-page { max-width: 820px; }
+.fx-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 22px; }
+.fx-row { display: flex; gap: 14px; align-items: flex-start; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); background-image: var(--paper); cursor: pointer; }
+.fx-row.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-soft); }
+.fx-row input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+.fx-txt { display: flex; flex-direction: column; gap: 2px; }
+.fx-txt strong { font: 700 15px var(--head); letter-spacing: .04em; }
+.fx-trybtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.fx-trystage .dc-last { max-width: 420px; }
+
+/* motion off: keep the looks, drop the movement */
+@media (prefers-reduced-motion: reduce) {
+  .fx-dice .dc-last *, .fx-dice .dc-last, .fx-dice .dc-row, .fx-candles .pl-pip, .fx-turn #detail, .fx-winter .top::before, .fx-embers .top::before, .fx-lvl, .fx-lvl * { animation: none !important; }
+  .fx-lvl-orn svg * { stroke-dashoffset: 0; }
+}
+:root[data-motion="reduce"] .fx-lvl-orn svg * { stroke-dashoffset: 0; }

@@ -76,7 +76,7 @@ window.HandbookDice = function (H) {
       el('div', { class: 'dc-logh' }, el('span', { class: 'k' }, 'The table’s rolls'), el('span', { class: 'bs-fine' }, L.live ? 'Live' : 'Updates every few seconds')),
       rows.length ? el('ol', { class: 'dc-list' }, ...rows.map(x => {
         const o = (x.detail || {}).outcome;
-        return el('li', { class: 'dc-row' + (x.hidden ? ' hidden' : '') + (o ? ' ' + o : '') },
+        return el('li', { class: 'dc-row' + (x.hidden ? ' hidden' : '') + (o ? ' ' + o : ''), 'data-roll': x.id, 'data-nat': (x.detail || {}).nat || null },
           el('span', { class: 'dc-tot' }, String(x.total)),
           el('span', { class: 'dc-main' },
             el('span', { class: 'dc-who' }, x.who, x.hidden ? el('span', { class: 'dc-hid' }, ' · hidden') : null),
@@ -127,7 +127,7 @@ window.HandbookDice = function (H) {
       ...[['normal', 'Normal'], ['adv', 'Advantage'], ['dis', 'Disadvantage']].map(([k, t]) => el('button', { type: 'button', class: U.mode === k ? 'on' : null, 'aria-pressed': String(U.mode === k), onclick: () => { U.mode = k; H.render(); } }, t)));
     const last = U.last ? (() => {
       const o = (U.last.detail || {}).outcome;
-      return el('div', { class: 'dc-last' + (o ? ' ' + o : ''), role: 'status', 'aria-live': 'polite' },
+      return el('div', { class: 'dc-last' + (o ? ' ' + o : ''), role: 'status', 'aria-live': 'polite', 'data-roll': U.last.id, 'data-nat': (U.last.detail || {}).nat || null },
         el('span', { class: 'n' }, String(U.last.total)),
         el('span', { class: 't' }, el('strong', {}, U.last.what + (o ? ` · ${outcomeText(o)}` : '')), el('span', { class: 'bs-fine' }, describe(U.last))));
     })() : null;

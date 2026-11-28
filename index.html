@@ -20,7 +20,8 @@
         return out;
       }
       function apply(s) {
-        root.setAttribute('data-resolved', s.theme === 'light' || s.theme === 'dark' ? s.theme : (dark && dark.matches ? 'dark' : 'light'));
+        root.setAttribute('data-resolved', s.theme === 'light' || s.theme === 'dark' ? s.theme : s.theme === 'candle' ? 'dark' : (dark && dark.matches ? 'dark' : 'light'));
+        if (s.theme === 'candle') root.setAttribute('data-candle', 'on'); else root.removeAttribute('data-candle');
         for (var k in DEFAULTS) {
           if (k === 'theme') continue;
           if (s[k] === DEFAULTS[k]) root.removeAttribute('data-' + k); else root.setAttribute('data-' + k, s[k]);
@@ -95,6 +96,7 @@
   <script src="atlas.js"></script>
   <script src="table.js"></script>
   <script src="finals.js"></script>
+  <script src="fx.js"></script>
   <script src="session.js"></script>
   <script src="lab.js"></script>
   <script src="bestiary.js"></script>

@@ -394,7 +394,9 @@ window.HandbookBestiary = function (H) {
   function monCard(c, sel, opts = {}) {
     const sub = c.kind === 'named' ? `Built from ${c.builtFrom}${c.templates.length ? ', ' + c.templates.join(' + ') : ''}` : c.volume === 2 ? c.family : c.volume === 3 ? (c.kind === 'rival' ? `${c.className} · ${c.party}` : c.faction || c.section) : `${c.type} · ${c.role}`;
     const open = opts.open || (() => { go({ mon: c.id, tpl: '' }, true); const p = $('#detail'); if (p) p.scrollTop = 0; });
-    return el('button', { class: 'card bs-mon' + (sel ? ' sel' : ''), 'data-id': c.id, onclick: open },
+    // how dangerous, for the danger ribbon (site effects): by kill rating
+    const kr = Number(c.kr) || 0, danger = kr < 3 ? 1 : kr < 10 ? 2 : kr < 30 ? 3 : kr < 80 ? 4 : 5;
+    return el('button', { class: 'card bs-mon' + (sel ? ' sel' : ''), 'data-id': c.id, 'data-danger': String(danger), onclick: open },
       el('div', { class: 'card-top' },
         el('span', { class: 'card-name' }, c.name),
         el('span', { class: 'card-sub' }, sub),
@@ -1931,7 +1933,7 @@ window.HandbookBestiary = function (H) {
     return Object.entries(stsOf(f)).filter(([, n]) => n > 0).map(([id, n]) => {
       const s = st.find(x => x.id === id);
       const tip = D.tips.findIndex(t => t.title === (s ? s.name : id));
-      return el('span', { class: 'ft-st' + (small ? ' small' : '') }, tip >= 0 && !small ? el('button', { type: 'button', class: 'bs-tip', 'data-tip': String(tip) }, s ? s.names[0] : id) : (s ? s.names[0] : id), n > 1 ? el('b', {}, ` ×${n}`) : null);
+      return el('span', { class: 'ft-st' + (small ? ' small' : ''), 'data-st': id }, tip >= 0 && !small ? el('button', { type: 'button', class: 'bs-tip', 'data-tip': String(tip) }, s ? s.names[0] : id) : (s ? s.names[0] : id), n > 1 ? el('b', {}, ` ×${n}`) : null);
     });
   }
 
@@ -1983,12 +1985,12 @@ window.HandbookBestiary = function (H) {
         el('button', { class: 'ft-main', onclick: () => go({ mon: f.id }, true) },
           el('span', { class: 'ft-name' }, f.id === cur ? el('span', { class: 'ft-now' }, 'Now') : null, f.name),
           f.kind === 'monster' ? el('span', { class: 'ft-hp' },
-            el('span', { class: 'ft-bar' }, el('span', { style: `width:${f.max ? Math.max(0, f.hp) / f.max * 100 : 0}%` }),
+            el('span', { class: 'ft-bar', 'data-bar': 'ft:' + f.id }, el('span', { style: `width:${f.max ? Math.max(0, f.hp) / f.max * 100 : 0}%` }),
               isBossy(f) ? el('span', { class: 'ft-mk', style: 'left:66%' }) : null, isBossy(f) ? el('span', { class: 'ft-mk', style: 'left:33%' }) : null),
             el('span', { class: 'ft-hpn' }, `${f.hp.toLocaleString('en-GB')} / ${f.max.toLocaleString('en-GB')}`)) : null,
           f.kind === 'lair' ? el('span', { class: 'ft-sub' }, 'Initiative 20, when fought at home') : null,
           linked(f) ? (() => { const L = liveOf(f); return el('span', { class: 'ft-hp' },
-            el('span', { class: 'ft-bar pc' }, el('span', { style: `width:${L.max ? Math.max(0, L.hp) / L.max * 100 : 0}%` })),
+            el('span', { class: 'ft-bar pc', 'data-bar': 'ft:' + f.id }, el('span', { style: `width:${L.max ? Math.max(0, L.hp) / L.max * 100 : 0}%` })),
             el('span', { class: 'ft-hpn' }, `${L.hp} / ${L.max || '–'}${L.temp ? ` +${L.temp}` : ''}`),
             L.max && L.hp <= 0 ? el('span', { class: 'ft-saves' }, (L.saves && L.saves.pass >= 3) ? 'Stable' : (L.saves && L.saves.fail >= 3) ? 'Dead' : `Death saves ${(L.saves && L.saves.pass) | 0} passed, ${(L.saves && L.saves.fail) | 0} failed`) : null); })()
             : f.kind === 'pc' ? el('span', { class: 'ft-sub' }, `Level ${f.level ?? '–'}${f.down ? ' · down' : ''}`) : null,
