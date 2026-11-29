@@ -276,7 +276,15 @@
         }
       }
     }
+    // a spell shared by subclasses of two elements (Mage (Earth) – Sand under Air Magic) is listed under both schools
+    for (const i of DB.items) if (i.type === 'spell') {
+      i.alsoSchools = [...new Set(i.sources.map(src => { const m = src.match(/\(([^)]+)\)/); return m ? `${m[1]} Magic` : null; }))]
+        .filter(sc => sc && sc !== i.school && DB.schools.includes(sc));
+    }
   }
+  const inSchool = (i, sc) => i.school === sc || (i.alsoSchools || []).includes(sc);
+  // the other school(s) a shared spell belongs to, from where it's being viewed
+  const sharedWith = (i, here) => [i.school, ...(i.alsoSchools || [])].filter(sc => sc !== (here || i.school));
 
   const classItem = name => DB.byId.get(`class/${slug(name)}`);
   const spellsFor = tag => DB.items.filter(i => i.type === 'spell' && i.sources.includes(tag));
@@ -409,7 +417,8 @@
       if (!state.showUpcoming) items = items.filter(i => !i.upcoming);
     }
     if (state.tab === 'spell') {
-      if (state.school) items = items.filter(i => i.school === state.school);
+      // a school's list runs tier by tier, its own spells first, then the ones it shares
+      if (state.school) items = items.filter(i => inSchool(i, state.school)).map((i, n) => [i, n]).sort((a, b) => a[0].tier - b[0].tier || (a[0].school !== state.school) - (b[0].school !== state.school) || a[1] - b[1]).map(x => x[0]);
       if (state.tier) items = items.filter(i => i.tier === state.tier);
       if (state.source === '__general') items = items.filter(i => !i.sources.length);
       else if (state.source) items = items.filter(i => i.sources.some(s => s === state.source || s.startsWith(state.source + ' –')));
@@ -604,7 +613,8 @@
     return cls && KIND_SEAL[cls.category] ? `--seal-c:${KIND_SEAL[cls.category]}` : null;
   }
   // a god's heraldry (site effects): their sacred colours and a charge from what they hold
-  const COLOUR_WORDS = { amber: '#c08a2a', silver: '#aab0ba', gold: '#c9a24e', golden: '#c9a24e', black: '#2a2420', white: '#efe8dc', red: '#9a2a1f', crimson: '#8f1d1d', scarlet: '#b0301a', blue: '#2c4f8a', azure: '#3a7ab8', green: '#2f6b34', grey: '#7a7670', gray: '#7a7670', purple: '#5b3a7c', violet: '#6e3a8a', brown: '#6b4a2e', bronze: '#8c6a33', copper: '#a3582a', orange: '#c0641e', yellow: '#c9a43a', indigo: '#3a2f6a', teal: '#1f6f6a', rose: '#b05a72', pink: '#c27a90', ivory: '#e8dcc0', bone: '#ddd2b8', ash: '#8a8580', iron: '#5a5a60', steel: '#7c8590', jade: '#2f7a5f', emerald: '#2f7a4a', sapphire: '#2a4f9a', ruby: '#9a1f3a', obsidian: '#1e1a1a', pearl: '#e6e0d4', sea: '#2a6f7a', blood: '#7a1010', rust: '#8a4a22' };
+  const COLOUR_WORDS = { amber: '#c08a2a', silver: '#aab0ba', gold: '#c9a24e', golden: '#c9a24e', black: '#2a2420', white: '#efe8dc', red: '#9a2a1f', crimson: '#8f1d1d', scarlet: '#b0301a', blue: '#2c4f8a', azure: '#3a7ab8', green: '#2f6b34', grey: '#7a7670', gray: '#7a7670', purple: '#5b3a7c', violet: '#6e3a8a', brown: '#6b4a2e', bronze: '#8c6a33', copper: '#a3582a', orange: '#c0641e', yellow: '#c9a43a', indigo: '#3a2f6a', teal: '#1f6f6a', rose: '#b05a72', pink: '#c27a90', ivory: '#e8dcc0', bone: '#ddd2b8', ash: '#8a8580', iron: '#5a5a60', steel: '#7c8590', jade: '#2f7a5f', emerald: '#2f7a4a', sapphire: '#2a4f9a', ruby: '#9a1f3a', obsidian: '#1e1a1a', pearl: '#e6e0d4', sea: '#2a6f7a', blood: '#7a1010', rust: '#8a4a22',
+    'sea-green': '#2e7a6a', 'sky-blue': '#6fa8dc', 'ink-black': '#141012', 'lamp-gold': '#d9a933', 'wheat-gold': '#d8b04a', 'granite-grey': '#7d7a76', 'cold blue': '#5d8fc0', 'warm brown': '#7a4e2c', 'deep blue': '#1f3a6e' };
   const CHARGES = {
     sword: 'M12 2.5l1.6 2.4V15h-3.2V4.9zM7.5 15h9M12 15v4.5M10.5 21h3',
     crown: 'M4 17h16l1-9-5 4-4-7-4 7-5-4zM4 20h16',
@@ -630,22 +640,41 @@
     ['wave', /\bsea\b|ocean|tide|river|water|flood/], ['bolt', /sky|storm|thunder|lightning|wind|weather/], ['sun', /\bsun\b|dawn|day\b|light\b/], ['moon', /moon|night|dream|sleep|dusk/],
     ['tree', /nature|forest|harvest|growth|earth|grain|beast|hunt/], ['flame', /fire|flame|forge|smith|ember/], ['rose', /love|beauty|desire|art|song|music/],
     ['key', /door|path|travel|road|thres|lock|journey/], ['book', /writing|word|name|story|lore|scholar/], ['mask', /trick|lies|luck|chance|chaos|madness|jest/], ['hammer', /craft|build|stone|mountain/]];
+  const EMB = window.HandbookEmblems || null;
   function heraldryOf(i) {
-    if (!i || i.type !== 'god' || i.name === i.chapter || !/\*\*Sacred things\.\*\*/.test(i.body || '')) return null;
+    if (!i || i.type !== 'god' || i.name === i.chapter) return null;
+    const emb = EMB && EMB.forName(i.name), sacred = /\*\*Sacred things\.\*\*/.test(i.body || '');
+    if (!emb && !sacred) return null;
     const line = ((i.body.match(/\*\*Sacred things\.\*\*([^\n]*)/) || [])[1] || '');
     const cw = ((line.match(/Colou?rs?:\s*([^.]*)/i) || [])[1] || '').toLowerCase();
-    const cols = [...cw.matchAll(/[a-z]+/g)].map(m => COLOUR_WORDS[m[0]]).filter(Boolean);
+    // "sea-green and grey": each phrase is one colour, by its full name if known, else its last colour word
+    const cols = cw.split(/,|\band\b/).map(ph => ph.trim()).filter(Boolean).map(ph => COLOUR_WORDS[ph] || [...ph.matchAll(/[a-z]+/g)].map(m => COLOUR_WORDS[m[0]]).filter(Boolean).pop()).filter(Boolean);
     let h = 0; for (const ch of i.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const pal = Object.values(COLOUR_WORDS);
-    const a = cols[0] || pal[h % pal.length], b = cols[1] || pal[(h >> 5) % pal.length];
+    const set = emb && emb.colours;
+    const a = cols[0] || (set && set[0]) || pal[h % pal.length], b = cols[1] || (set && set[1]) || pal[(h >> 5) % pal.length];
     const about = (i.name + ' ' + (i.body.match(/\*\*Titles\.\*\*([^\n]*)/) || [])[1]).toLowerCase();
     const charge = (CHARGE_WORDS.find(([, re]) => re.test(about)) || ['star'])[0];
-    return { a, b, charge };
+    return { a, b, charge, emb };
   }
   function banner(i, cls) {
     const hz = heraldryOf(i); if (!hz) return null;
+    const id = 'gb-' + slug(i.name);
+    if (hz.emb) {
+      // the Thrones and above: a standard on a crossbar, with their own emblem in a roundel
+      const shape = 'M8 7H56V68L32 82L8 68z', dash = hz.emb.dashed ? ' stroke-dasharray="3 2.2"' : '';
+      return el('span', { class: 'god-banner high' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true',
+        html: `<svg viewBox="0 0 64 88"><defs><clipPath id="${id}"><path d="${shape}"/></clipPath></defs>` +
+          `<path d="M3 5.5H61" stroke="#a88437" stroke-width="2.4" stroke-linecap="round"/><circle cx="3" cy="5.5" r="2.4" fill="#c9a24e"/><circle cx="61" cy="5.5" r="2.4" fill="#c9a24e"/>` +
+          `<g clip-path="url(#${id})"><rect width="32" height="88" fill="${hz.a}"/><rect x="32" width="32" height="88" fill="${hz.b}"/>` +
+          `<path d="M8 7H56V68L32 82L8 68z" fill="none" stroke="rgba(255,240,200,.35)" stroke-width="5"/></g>` +
+          `<path d="${shape}" fill="none" stroke="#c9a24e" stroke-width="1.6"${dash}/>` +
+          `<path d="M32 82V85.5" stroke="#c9a24e" stroke-width="1.2"/><path d="M30.2 85.2h3.6l-.6 2.6h-2.4z" fill="#c9a24e"/>` +
+          `<circle cx="32" cy="40" r="24.5" fill="#1a120b" stroke="#c9a24e" stroke-width="1.8"${dash}/><circle cx="32" cy="40" r="22.4" fill="none" stroke="#c9a24e" stroke-width=".5" opacity=".6"/>` +
+          `<g transform="translate(11.2 19.2) scale(.65)">${hz.emb.svg}</g></svg>` });
+    }
     return el('span', { class: 'god-banner' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true',
-      html: `<svg viewBox="0 0 40 52"><defs><clipPath id="gb-${slug(i.name)}"><path d="M2 2h36v34L20 50 2 36z"/></clipPath></defs><g clip-path="url(#gb-${slug(i.name)})"><rect width="20" height="52" fill="${hz.a}"/><rect x="20" width="20" height="52" fill="${hz.b}"/></g><path d="M2 2h36v34L20 50 2 36z" fill="none" stroke="#a88437" stroke-width="1.5"/><g transform="translate(9 10) scale(.92)" fill="none" stroke="#fbf3df" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.55))"><path d="${CHARGES[hz.charge]}"/></g></svg>` });
+      html: `<svg viewBox="0 0 40 52"><defs><clipPath id="${id}"><path d="M2 2h36v34L20 50 2 36z"/></clipPath></defs><g clip-path="url(#${id})"><rect width="20" height="52" fill="${hz.a}"/><rect x="20" width="20" height="52" fill="${hz.b}"/></g><path d="M2 2h36v34L20 50 2 36z" fill="none" stroke="#a88437" stroke-width="1.5"/><g transform="translate(9 10) scale(.92)" fill="none" stroke="#fbf3df" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 1.5px rgba(0,0,0,.55))"><path d="${CHARGES[hz.charge]}"/></g></svg>` });
   }
 
   const schoolOfSub = i => { const sp = (i.spellsTag && spellsFor(i.spellsTag)[0]) || (i.group && i.group.spellsTag && spellsFor(i.group.spellsTag)[0]); return sp ? sp.school : null; };
@@ -680,6 +709,7 @@
         showType ? el('span', { class: `badge ${i.type}` }, TYPE_ONE[i.type]) : null,
         el('span', { class: 'card-name', html: highlight(i.name, tokens) }),
         i.type === 'spell' && i.dice ? el('span', { class: 'dice' }, i.dice) : null,
+        sp && i.alsoSchools && i.alsoSchools.length ? el('span', { class: 'sh-with' }, 'Shared with ' + sharedWith(i, state.tab === 'spell' && state.school).map(x => x.replace(/ Magic$/, '')).join(', ')) : null,
         i.upcoming ? el('span', { class: 'badge soon' }, 'Coming soon') : null,
         i.sixth ? lockBadge('sixth', 'Sixth') : null,
         i.prime ? lockBadge('prime', 'Prime') : null,
@@ -696,7 +726,7 @@
       case 'race': return i.group;
       case 'class': return i.category;
       case 'subclass': return i.group.title;
-      case 'spell': return `${i.school} · Tier ${i.tier}`;
+      case 'spell': return `${state.school || i.school} · Tier ${i.tier}`;
       case 'adv': case 'god': case 'patch': return i.chapter;
     }
     return '';
@@ -894,7 +924,7 @@
       box.replaceChildren(el('div', { class: 'home-grid schools' }, ...DB.schools.map(sc => el('button', { class: 'home-tile spell sch sch-tile', style: schoolStyle(sc), onclick: () => go({ school: sc }, true) },
         sigil(sc, 'seal'),
         el('span', { class: 'lbl' }, sc.replace(/ Magic\b/, '')),
-        el('span', { class: 'cnt' }, `${DB.items.filter(x => x.type === 'spell' && x.school === sc).length} spells`)))));
+        el('span', { class: 'cnt' }, `${DB.items.filter(x => x.type === 'spell' && inSchool(x, sc)).length} spells`)))));
       return;
     }
     const { items: found, ranked, tokens } = filtered();
@@ -1032,13 +1062,14 @@
       el('div', { class: 'sp-seal' }, sigil(i.school, 'lg'),
         el('div', { class: 'sp-seal-t' }, el('span', { class: 'sch-name' }, i.school),
           el('span', { class: 'pips', title: `Tier ${i.tier} of 9`, 'aria-label': `Tier ${i.tier}` }, ...Array.from({ length: 9 }, (_, k) => el('span', { class: k < i.tier ? 'on' : '' }))))),
-      el('div', { class: 'stats' }, stat('Tier', String(i.tier)), stat('School', i.school), stat('Dice / effect', i.dice)),
+      el('div', { class: 'stats' }, stat('Tier', String(i.tier)), stat('School', i.school), i.alsoSchools && i.alsoSchools.length ? stat('Shared with', i.alsoSchools.join(', ')) : null, stat('Dice / effect', i.dice)),
       el('div', { class: 'prose' }, el('p', {}, i.desc)),
       section('Available to', i.sources.length
         ? el('div', { class: 'linklist' }, ...avail)
         : el('p', { class: 'notice' }, `A general ${i.school} spell — any caster with access to ${i.school} can learn it.`)),
       section('More', el('div', { class: 'linklist' },
         linkBtn(`All ${i.school} spells`, () => showSpells({ school: i.school })),
+        ...(i.alsoSchools || []).map(sc => linkBtn(`All ${sc} spells`, () => showSpells({ school: sc }))),
         linkBtn(`Tier ${i.tier} ${i.school}`, () => showSpells({ school: i.school, tier: i.tier })))),
     ];
   }
@@ -1196,12 +1227,14 @@
       ];
     }
     if (state.tab === 'spell' && state.school) {
-      const all = DB.items.filter(x => x.type === 'spell' && x.school === state.school);
+      const all = DB.items.filter(x => x.type === 'spell' && inSchool(x, state.school));
       if (!all.length) return null;
+      const nShared = all.filter(x => x.school !== state.school || x.alsoSchools.length).length;
       const tiers = new Map();
       for (const x of all) tiers.set(x.tier, (tiers.get(x.tier) || 0) + 1);
       const src = new Map();
-      for (const x of all) for (const t of (x.sources.length ? x.sources : ['__general'])) src.set(t, (src.get(t) || 0) + 1);
+      const ownSchool = t => { const m = t.match(/\(([^)]+)\)/); return !m || `${m[1]} Magic` === state.school || !DB.schools.includes(`${m[1]} Magic`); };
+      for (const x of all) for (const t of (x.sources.length ? x.sources : ['__general'])) if (t === '__general' || ownSchool(t)) src.set(t, (src.get(t) || 0) + 1);
       const label = t => t === '__general' ? `Anyone with ${state.school}` : t;
       return [
         el('div', { class: 'd-kicker' }, el('span', { class: 'badge spell' }, 'School'), `${all.length} spells`),
@@ -1211,6 +1244,7 @@
         }, el('span', { class: 'k' }, `Tier ${t}`), el('span', { class: 'v' }, String(tiers.get(t)))))),
         section('Who learns these', el('div', { class: 'linklist' }, ...[...src.entries()].sort((a, b) => b[1] - a[1] || label(a[0]).localeCompare(label(b[0])))
           .map(([t, n]) => el('button', { class: 'linkbtn' + (state.source === t ? ' on' : ''), onclick: () => go({ source: state.source === t ? '' : t }, false) }, label(t), el('span', { class: 'ov-n' }, ` ${n}`))))),
+        nShared ? el('p', { class: 'd-note' }, `${nShared} of these are shared with another school, and are marked in the list.`) : null,
         el('p', { class: 'd-note ov-hint' }, 'Pick a spell on the left to read it. The tiers and names above filter the list.'),
       ];
     }

@@ -31,7 +31,7 @@ Spells use one line each:
 - Cinderbrand | 1d10 + 1d4/turn | Mage (Fire) – Hellfire | Set a target alight...
 ```
 
-The fields are: name | dice/effect | who gets it | description. Leave "who gets it" empty for general school spells.
+The fields are: name | dice/effect | who gets it | description. Leave "who gets it" empty for general school spells. A spell for subclasses of two elements (say `Mage (Air) – Sand; Mage (Earth) – Sand`) only needs writing once: the site lists it under both schools and marks it "Shared with".
 
 - To link a subclass to its spells, give the subclass a `spells:` line that matches the spell's source exactly (e.g. `spells: Mage (Fire) – Hellfire`).
 - To mark a subclass as announced but not yet written, add `status: upcoming` under its heading.
@@ -315,9 +315,9 @@ Signed in, the home page is your table: the campaign's name, your first characte
 
 **Setting it up (once):** run the latest `supabase/setup.sql`, which adds the `site_settings` table. Anyone can read it; only the DM can change it. Until it's there, changes on the Effects page only affect your own device.
 
-Gods' banners come from each god's **Sacred things** line: the colours after "Colours:" and a charge picked from the sacred things. The dice effect is on the dice tray and the dice log, not on the table screen.
+Gods' banners come from each god's **Sacred things** line: the colours after "Colours:". The Primordials, the Namewright, the Twelve Thrones and Hircisos each have their own emblem, drawn from their holy symbol, in `emblems.js` (matched on the start of the entry's name, which is also where the four without Sacred things get their colours). Any other god with a Sacred things line gets a plain banner with a simple charge picked from their name and Titles. The dice effect is on the dice tray and the dice log, not on the table screen.
 
-Files: `fx.js` (and the `fx-` rules at the end of `style.css`).
+Files: `fx.js`, `emblems.js` (and the `fx-` rules at the end of `style.css`).
 
 ## Final classes (DM only, and players you let in)
 

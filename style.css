@@ -3083,6 +3083,10 @@ body.fx-caps #detail.sch-pane .prose > p.fx-cap::first-letter { color: var(--sc)
 .god-banner svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(40, 20, 8, .35)); }
 .god-banner.lg { width: 52px; height: 68px; }
 .god-banner.sm { width: 18px; height: 24px; float: right; margin: 0 0 0 8px; }
+.god-banner.high.lg { width: 96px; height: 132px; }
+.god-banner.high.sm { width: 20px; height: 27px; }
+.card.toc .god-banner.sm { float: none; align-self: center; margin: -5px 0; }
+@media (max-width: 600px) { .god-banner.high.lg { width: 72px; height: 99px; } }
 .god-head { display: flex; align-items: center; gap: 16px; }
 .god-head .d-title { margin: 0; }
 
@@ -3132,3 +3136,6 @@ body.fx-candlelit::after { content: ""; position: fixed; inset: 0; z-index: 90; 
   .fx-lvl-orn svg * { stroke-dashoffset: 0; }
 }
 :root[data-motion="reduce"] .fx-lvl-orn svg * { stroke-dashoffset: 0; }
+
+/* a spell two schools share (Sand, Mud, Metal, Smoke, Steam and the like) */
+.sh-with { font: italic 13px/1.2 var(--body); color: var(--ink-2); padding: 1px 8px; border: 1px solid var(--gold-soft); border-radius: 999px; background: color-mix(in srgb, var(--gold) 8%, transparent); white-space: nowrap; }

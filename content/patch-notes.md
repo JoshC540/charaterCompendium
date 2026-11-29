@@ -7,6 +7,11 @@
 
 # 2026
 
+## 29 Nov 2026
+
+- **Gods' banners:** one simple symbol each → the Primordials, the Erased and the Thrones each carry their own holy symbol on a full standard
+- **Spell lists:** shared spells only under one school → listed under both schools, marked "Shared with"
+
 ## 28 Nov 2026
 
 - **Schools of magic:** — → each school has its own colour and sigil on its spells, spell lists and subclass pages
