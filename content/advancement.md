@@ -68,6 +68,18 @@ When an effect says "+Renown" or "2×Renown", use your current Renown. A level 3
   - **Per rest:** recharges after a short or long rest. **Per long rest**, **per day**, **per session** and **per arc** mean exactly that.
   - **Arc:** one story arc of the campaign, as the DM decides.
   - **I.M.P. (Innate Magical Potential):** how many magic items you can bind to. Each race lists its I.M.P.
+  - **Bonus action:** works as in D&D.
+  - **Concentration:** works as in D&D.
+  - **Boss:** a tag some enemies have.
+  - **Non-boss:** any enemy without the boss tag.
+  - **AoE:** area of effect.
+  - **Resistance:** half damage from that damage type.
+  - **Immunity:** no damage from that damage type.
+  - **Crit:** a critical hit, which deals double damage.
+  - **Short rest:** 4 or more hours of rest.
+  - **Long rest:** 8 or more hours of protected rest.
+  - **Hidden:** anything trying to see you does so at disadvantage.
+  - **Invisible:** you can't be seen with ordinary vision.
 
 ## Status effects
 

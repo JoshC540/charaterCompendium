@@ -3139,3 +3139,162 @@ body.fx-candlelit::after { content: ""; position: fixed; inset: 0; z-index: 90; 
 
 /* a spell two schools share (Sand, Mud, Metal, Smoke, Steam and the like) */
 .sh-with { font: italic 13px/1.2 var(--body); color: var(--ink-2); padding: 1px 8px; border: 1px solid var(--gold-soft); border-radius: 999px; background: color-mix(in srgb, var(--gold) 8%, transparent); white-space: nowrap; }
+
+/* ======================================================================
+   The spellbook's extras (spellbook.js)
+   ====================================================================== */
+
+/* spell types in the filters */
+.kind-row { flex-basis: 100%; }
+.chip.fresh { border-color: color-mix(in srgb, #9a2a1f 45%, var(--line)); }
+.chip.fresh.on { background: #8e2a1c; border-color: #8e2a1c; color: #f7eed8; }
+
+/* New and Changed: a small wax seal */
+.wax { display: inline-flex; align-items: center; gap: 5px; flex: none; align-self: center; }
+.wax-disc { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 38% 32%, #c4503a, #8e2a1c 55%, #6e1d14 100%);
+  box-shadow: 0 0 0 1.5px rgba(142, 42, 28, .35), 0 1px 2px rgba(60, 20, 10, .35), inset 0 -1px 1px rgba(0, 0, 0, .25); }
+.wax-disc svg { width: 11px; height: 11px; fill: #f3dcc0; stroke: #f3dcc0; }
+.wax-t { font: 700 10.5px/1 var(--head); letter-spacing: .12em; text-transform: uppercase; color: #8e2a1c; }
+:root[data-resolved="dark"] .wax-t { color: #e58f78; }
+@media (prefers-color-scheme: dark) { :root:not([data-resolved]) .wax-t { color: #e58f78; } }
+.wax.big .wax-disc { width: 22px; height: 22px; } .wax.big .wax-disc svg { width: 13px; height: 13px; }
+.wax.big .wax-t { font-size: 11.5px; }
+.wax.read { opacity: .75; }
+.wax-btn { color: #8e2a1c; text-decoration-color: rgba(142, 42, 28, .4); }
+:root[data-resolved="dark"] .wax-btn { color: #e58f78; }
+
+/* rolling a spell's dice from its page */
+.sp-rollbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-die { display: inline-flex; align-items: center; gap: 7px; font-variant-numeric: lining-nums; }
+.sp-die-i { display: inline-grid; width: 16px; height: 16px; color: var(--sc, var(--gold)); }
+.sp-die-i svg { width: 100%; height: 100%; }
+.sp-roll .dc-last { border-color: color-mix(in srgb, var(--sc, var(--gold)) 55%, var(--gold)); }
+.sp-roll .sp-where { font-style: italic; }
+.sp-rollnote { margin: 8px 0 0; font-size: 14px; }
+
+/* game terms: a dotted underline, explained on hover, focus or tap */
+.gl-term { text-decoration: underline dotted; text-decoration-color: color-mix(in srgb, var(--sc, var(--gold)) 70%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; cursor: help; border-radius: 2px; }
+.gl-term:hover, .gl-term[aria-describedby] { text-decoration-style: solid; background: color-mix(in srgb, var(--sc, var(--gold)) 10%, transparent); }
+.gl-term:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.gl-pop { position: fixed; z-index: 300; display: flex; flex-direction: column; gap: 6px; padding: 11px 15px 12px; max-height: 60vh; overflow: auto;
+  background-color: var(--surface); background-image: var(--paper); border: 1px solid var(--gold); border-radius: var(--radius);
+  box-shadow: var(--shadow), inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--gold-soft); color: var(--ink); }
+.gl-pop[hidden] { display: none; }
+.gl-k { font: 700 13px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.gl-q { font: 16px/1.45 var(--body); }
+.gl-from { align-self: flex-start; padding: 0; border: 0; background: none; font: italic 14px var(--body); color: var(--gold-text); cursor: pointer; text-align: left; }
+button.gl-from:hover { color: var(--accent); text-decoration: underline; }
+@media (prefers-reduced-motion: no-preference) { .gl-pop:not([hidden]) { animation: gl-in .14s ease-out; } }
+@keyframes gl-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* comparing a school's subclasses side by side */
+.layout.no-detail.cmp-wide { max-width: 1280px; }
+.cmp { display: flex; flex-direction: column; gap: 12px; }
+.cmp-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.cmp-h { margin: 0; font: 700 22px var(--head); letter-spacing: .04em; }
+.cmp-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp-scroll { overflow-x: auto; padding-bottom: 6px; }
+.cmp-grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(250px, 1fr)); gap: 0 14px;
+  background-color: var(--surface); background-image: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px 18px;
+  box-shadow: var(--shadow), inset 0 0 0 4px var(--surface), inset 0 0 0 5px color-mix(in srgb, var(--sc) 35%, var(--gold-soft)); }
+.cmp-cell { min-width: 0; padding: 8px 6px 4px; }
+.cmp-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc) 40%, var(--line)); }
+.cmp-name { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: 700 18px/1.25 var(--head); letter-spacing: .03em; color: color-mix(in srgb, var(--sc) 55%, var(--ink)); }
+.cmp-name:hover span { text-decoration: underline; text-decoration-color: var(--sc); }
+.cmp-intro { margin: 4px 0 8px; font-style: italic; color: var(--ink-2); font-size: 15.5px; line-height: 1.45; }
+.cmp-feat { border-left: 3px solid color-mix(in srgb, var(--sc) 60%, var(--gold)); padding: 4px 0 4px 10px; background: var(--sc-wash); border-radius: 0 4px 4px 0; }
+.cmp-k { display: block; font: 700 12.5px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--sc); margin-bottom: 2px; }
+.cmp-feat-t { margin: 0 0 4px; font-size: 15.5px; line-height: 1.45; }
+.cmp-tier { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; font: 700 13px var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--sc); }
+.cmp-tier::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 50%, transparent), transparent); }
+.cmp-sp { padding: 6px 0 8px; border-bottom: 1px dotted var(--line); }
+.cmp-sp:last-child { border-bottom: 0; }
+.cmp-sp .dice { margin-left: 6px; }
+.cmp-sp .wax { margin-left: 6px; vertical-align: middle; }
+.cmp-spn { padding: 0; border: 0; background: none; cursor: pointer; font: 700 15px/1.3 var(--head); letter-spacing: .02em; color: var(--ink); text-align: left; }
+.cmp-spn:hover { color: var(--sc); text-decoration: underline; }
+.cmp-ds { margin: 3px 0 0; font-size: 15px; line-height: 1.42; color: var(--ink-2); }
+.cmp-link { margin: 12px 0 0; }
+@media (max-width: 640px) {
+  .cmp-grid { grid-template-columns: repeat(var(--cols, 2), 78vw); padding: 12px 10px 14px; }
+  .cmp-scroll { scroll-snap-type: x mandatory; }
+  .cmp-cell { scroll-snap-align: start; }
+  .cmp-h { font-size: 19px; }
+}
+
+/* gilded tier 6 (site effects) */
+.gild-orn { display: none; }
+body.fx-gild .gild-orn { display: block; position: absolute; top: 5px; right: 5px; width: 30px; height: 30px; color: color-mix(in srgb, var(--sc, var(--gold)) 70%, var(--gold)); transform: scaleX(-1); pointer-events: none; opacity: .9; }
+body.fx-gild .gild-orn svg { width: 100%; height: 100%; display: block; }
+body.fx-gild .card.sp-card.t6 { border-color: var(--gold); padding-right: 40px;
+  background-image: linear-gradient(120deg, rgba(225, 194, 122, .26), transparent 42%), var(--paper);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--gold-soft), 0 1px 2px rgba(60, 35, 15, .08); }
+body.fx-gild .card.sp-card.t6 .card-name { color: color-mix(in srgb, var(--gold-text) 60%, var(--ink)); }
+body.fx-gild .card.sp-card.t6:hover { box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--gold), var(--shadow), 0 0 14px rgba(201, 162, 78, .3); }
+body.fx-gild .card.sp-card.t6.sel { box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--gold), 0 0 0 2px var(--sc), 0 0 18px var(--sc-glow); }
+body.fx-gild .spell-row.t6 { position: relative; border-left-color: var(--gold); padding-right: 40px;
+  background: linear-gradient(110deg, rgba(225, 194, 122, .22), transparent 45%); }
+body.fx-gild .cmp-sp.t6 .cmp-spn { color: color-mix(in srgb, var(--gold-text) 65%, var(--ink)); }
+body.fx-gild #detail.t6-pane { box-shadow: var(--shadow), inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--gold), inset 0 0 0 9px var(--surface), inset 0 0 0 10px var(--gold-soft); }
+body.fx-gild #detail.t6-pane .d-title { color: color-mix(in srgb, var(--gold-text) 55%, var(--sc, var(--ink))); text-shadow: 0 1px 0 rgba(225, 194, 122, .45); }
+body.fx-gild #detail.t6-pane .prose > p.sp-desc::first-letter {
+  float: left; font: 700 3em/1 var(--deco); margin: .06em .16em 0 0; padding: .1em .18em .04em;
+  color: #3a2210; border: 1px solid #a07629; border-radius: 2px;
+  background: linear-gradient(135deg, #f7e5a6 0%, #d9b45a 45%, #b98a2e 70%, #e8cd7d 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 245, 210, .55), inset 0 0 0 3px rgba(122, 90, 31, .4), 0 0 0 2px color-mix(in srgb, var(--sc, var(--gold)) 45%, transparent);
+  text-shadow: 0 1px 0 rgba(255, 240, 200, .6);
+}
+:root[data-texture="minimal"] body.fx-gild #detail.t6-pane .prose > p.sp-desc::first-letter { float: none; font: inherit; color: inherit; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; text-shadow: none; }
+
+/* school marginalia (site effects): the school's motif down both edges of its pages */
+.detail-pane.mg { --mg-a: var(--mg-ll); --mg-b: var(--mg-lr); }
+:root[data-resolved="dark"] .detail-pane.mg { --mg-a: var(--mg-dl); --mg-b: var(--mg-dr); }
+@media (prefers-color-scheme: dark) { :root:not([data-resolved]) .detail-pane.mg { --mg-a: var(--mg-dl); --mg-b: var(--mg-dr); } }
+body.fx-margins .detail-pane.sch-pane.mg {
+  background-image:
+    var(--mg-a), var(--mg-b),
+    radial-gradient(ellipse 90% 220px at 50% 0, var(--sc-wash), transparent 100%),
+    var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br),
+    radial-gradient(ellipse at 50% 40%, transparent 60%, rgba(120, 80, 30, .10) 100%),
+    var(--paper);
+  background-position: 8px 56px, calc(100% - 8px) 56px, 0 0, 6px 6px, calc(100% - 6px) 6px, 6px calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), 0 0, 0 0;
+  background-size: 24px calc(100% - 112px), 24px calc(100% - 112px), 100% 100%, 44px 44px, 44px 44px, 44px 44px, 44px 44px, 100% 100%, auto;
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+}
+@media (max-width: 900px) {
+  body.fx-margins .detail-pane.sch-pane.mg { background-position: 0 56px, 100% 56px, 0 0, 6px 6px, calc(100% - 6px) 6px, 6px calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), 0 0, 0 0; }
+}
+:root[data-texture="minimal"] body.fx-margins .detail-pane.sch-pane.mg { background-image: none; }
+.cmp-none { grid-column: 1 / -1; margin: 14px 0 0; font-style: italic; color: var(--ink-3); }
+
+/* starter spells: what every member of a magic path gets with the class-wide benefits */
+.starter-block { margin-top: 14px; padding-top: 12px; border-top: 1px dotted var(--line); }
+.starter-h { margin: 0 0 2px; font: 700 13.5px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--sc, var(--accent)); }
+.starter-block > .d-note { margin: 0 0 8px; }
+details.starter { margin: 6px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
+details.starter > summary { cursor: pointer; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+details.starter > summary strong { font-family: var(--head); letter-spacing: .03em; }
+details.starter .starter-names { font-style: italic; color: var(--ink-2); font-size: 15px; }
+details.starter[open] > summary { border-bottom: 1px solid var(--line); }
+details.starter > .spell-tier { margin: 4px 12px 10px; }
+.cc-starter { margin: 8px 0 0; font-size: 15px; }
+
+/* the character builder's recommended starting gear (content/starting-gear.md) */
+.cc-sg { margin: 0 0 14px; padding: 12px 14px 6px; border: 1px solid var(--gold-soft); border-radius: var(--radius);
+  background-color: var(--surface); background-image: linear-gradient(120deg, rgba(225, 194, 122, .16), transparent 50%), var(--paper);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px rgba(201, 162, 78, .35); }
+.cc-sg-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cc-sg-h strong { font: 700 15px var(--head); letter-spacing: .06em; text-transform: uppercase; color: var(--gold-text); }
+.cc-sg-g { padding: 8px 0 2px; border-top: 1px dotted var(--line); margin-top: 8px; }
+.cc-sg-g:first-of-type { border-top: 0; }
+.cc-sg-k { font: 700 13px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.cc-sg-k .hint { font: italic 14px var(--body); letter-spacing: 0; text-transform: none; }
+.cc-sg .cc-sugg { margin: 6px 0 6px; }
+
+/* a path that builds its own school-spell list (the Shaman's 12, from Fire, Water, Earth, Air and Nature Magic) */
+.cc-pick > summary { font-weight: 700; }
+.cc-pick-sc { margin: 8px 0 2px; }
+.cc-pick-h { font: 700 12.5px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.cc-pick .chip:disabled { opacity: .45; cursor: not-allowed; }

@@ -1,4 +1,4 @@
-/* Live character sheets: HP, temporary HP, statuses, death saves and uses-per-rest trackers, kept at the table.
+/* Live character sheets: HP, temporary HP, statuses, death saves, daily spell uses and uses-per-rest trackers, kept at the table.
    One row per character in Supabase (character_play), changed only through play_change(), so the DM's damage
    from the combat tracker and the player's healing on their phone never overwrite each other.
    Updates arrive by Supabase Realtime where it's on, and by a light poll while a sheet or the tracker is open. */
@@ -252,13 +252,29 @@ window.HandbookPlay = function (H) {
       edit && restMsg ? el('p', { class: 'pl-restmsg', role: 'status' }, restMsg) : null,
       addRow);
 
+    // spell uses per day, from the class's own limits (creator.js reads them); they come back on a new day
+    const sl = opts.spellUses || [];
+    const su = p.spellUsed || {};
+    const suBox = sl.length ? el('section', { class: 'pl-sec pl-spells' }, el('h2', {}, 'Spell uses'),
+      el('div', { class: 'pl-trks' }, ...sl.map(x => {
+        const used = Math.min(x.max, su[x.tier] | 0);
+        return el('div', { class: 'pl-trk' },
+          el('span', { class: 'nm' }, `Tier ${x.tier} spells`, el('span', { class: 'per' }, 'Per day')),
+          el('span', { class: 'pips' }, ...Array.from({ length: x.max }, (_, k) => el('button', {
+            type: 'button', class: 'pl-use' + (k < used ? ' used' : ''), disabled: !edit, 'aria-label': `Tier ${x.tier} spells: ${k < used ? 'mark unused' : 'use one'}`,
+            onclick: () => change(id, 0, { spellUsed: { ...su, [x.tier]: k < used ? k : k + 1 } }) }))),
+          el('span', { class: 'left' }, `${x.max - used} left`));
+      })),
+      edit ? el('div', { class: 'pl-rests' }, el('button', { class: 'mini', onclick: () => change(id, 0, { spellUsed: {} }) }, 'New day: spell uses back')) : null,
+      el('p', { class: 'bs-fine' }, 'From your class’s daily limits. Tier 1 spells have none.')) : null;
+
     const noteBox = opts.compact ? null : el('section', { class: 'pl-sec' }, el('h2', {}, 'Table notes'),
       el('textarea', { class: 'pl-notes', rows: '3', maxlength: '2000', disabled: !edit, placeholder: edit ? 'Concentrating on…, owes the ferryman…, anything to remember this session' : '', onchange: e => change(id, 0, { notes: e.target.value.slice(0, 2000) }) }, p.notes || ''));
 
     const who = row.updated_by && user() && row.updated_by !== user().id ? ' by the DM or another player' : '';
     return el('div', { class: 'pl' + (opts.compact ? ' compact' : '') },
       lastErr ? el('p', { class: 'notes-msg', role: 'alert' }, lastErr) : null,
-      hpBox, deathBox, stBox, trkBox, noteBox,
+      hpBox, deathBox, stBox, suBox, trkBox, noteBox,
       queued(id) ? el('p', { class: 'pl-offline', role: 'status' }, `Offline: ${queued(id)} change${queued(id) === 1 ? '' : 's'} saved on this device, sent when you’re back online.`) : null,
       el('p', { class: 'pl-foot' }, row.updated_at ? `Last changed ${ago(row.updated_at)}${who}. ` : '', live ? 'Live.' : 'Updates every few seconds.'));
   }

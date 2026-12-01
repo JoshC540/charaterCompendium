@@ -84,13 +84,8 @@ Every other soldier is trained to hold a line. The warbreaker is trained to find
 # Berserker
 class: Berserker
 
-- Gain 1d20 hit points and improve two stats by 1 or one stat by 2.
 - **Greater Bloodlust.** You can drop to half hp as a bonus action; this hp loss is imbued into your next normal attack.
 - **Two-handed Combat Proficiency.** You can dual wield your weapons, making two attacks a turn, one with each weapon.
-
-**Starting gear — choose one.**
-Weapons: Darksteel Greataxe (two-handed, 1d20) · Darksteel Claymore (two-handed, 1d20 + 15) · Bloodsteel short axes (2d12, half damage dealt is lifestolen).
-Or equipment: Helm of Discord (−5 to damage from all sources within striking distance) · Tattoo of Rage (below 10% hp, all damage out is doubled) · Boots of Stomping (on turn one of combat, all combatants must roll to stay standing; can be repeated as an action on later turns).
 
 ## Path of the Divine
 
@@ -166,13 +161,8 @@ Those who survive fighting alongside one tend to describe the experience in the 
 # Gladiator
 class: Gladiator
 
-- Gain 3d6 hit points and improve two stats by 1 or one stat by 2.
 - **Follow Up.** After an attack, you may attempt to punch a target (1d6 — hits on a 1 or 6), dealing 1d2 damage with a 1d2 chance to stun.
 - **Master of Weapon Repair.** Having mastered all melee weapons, you have turned to their repair. You may attempt to repair damaged weapons if you have the necessary facilities and gear.
-
-**Starting gear — choose one.**
-Weapons: Glass sword (one-handed, 1d40 — breaks if hit, blocked or on a missed attack) · Fascina (3d8, advantage on pulling an enemy impaled by it) · Retes (weighted net, disadvantage to escape).
-Or equipment: Bag of holding · Weapon sharpening kit · Snake tattoo (advantage on melee attacks while grappling, instead of disadvantage).
 
 ## Andabata
 Dodge-heavy, death by a thousand cuts.
@@ -245,7 +235,6 @@ Free or bonded, retired or still bleeding for coin, they never stop being the ch
 # Wardancer
 class: Wardancer
 
-- Gain temp hit points and improve two stats by 1 or one stat by 2.
 - **No Missed Opportunities.** Failing an attack action grants advantage on your next combat roll. Failing a climbing, running or similar roll by 5 or less lets you reroll it.
 - **Parry.** Wardancer dodges are replaced with parries, and each subclass adds an additional parry type. Parries don't need leg movement to perform.
 
@@ -386,15 +375,9 @@ Nemeses take contracts against named individuals and vanish for months at a time
 # Paladin
 class: Paladin
 
-- Gain 1d20 hit points and improve two stats by 1 or one stat by 2.
 - **Channel Divinity.** Channel some of the power of the divinity you worship; the effect depends on your divinity's powers.
 - **Righteous Shield.** Shield yourself and 1d6 allies from all attacks for one turn. Three uses a day.
 - **Ascension.** On death there's a chance to revive as an angel if you have gathered enough divine favour. Divine favour is a hidden value — the more you have, the better your chance.
-
-**Starting weapon — choose one.**
-- **Hammer of Warning** (1d12): makes the party immune to surprise attacks and wakes the party from natural sleep during night attacks (not magical sleep).
-- **Shield of the Moon:** you cannot be hit by an attack unless it does 20 damage in a turn. Once a day, inflict the sleep effect on an enemy.
-- **Sword of Kelna** (1d10): this sword does not appear to have any additional effects.
 
 ## Oath of Redemption
 
@@ -458,7 +441,6 @@ sixth: yes
 # Monk
 class: Monk
 
-- Gain 1d20 hit points and improve two stats by 1 or one stat by 2.
 - **Stances.** Subclassed monks gain a variety of stances, each with an active and a passive ability. Switching stance is a bonus action. Every monk has these two, plus their subclass's stance:
   - **Meditative Stance** — Active: heal 1d4 if your HP is above 0. Passive: −5 to damage from all magic sources.
   - **Focused Stance** — Active: for the next round, you can catch any arrows and bolts shot at you and throw them back at targets of your choice. Passive: advantage on perception rolls.
@@ -531,13 +513,8 @@ It is taught in very few monasteries and completed in fewer. A monk of the Storm
 # Rogue
 class: Rogue
 
-- Gain 1d10 hit points and improve two stats by 1 or one stat by 2.
 - **Glancing Blow.** Once per combat, take half damage from any attack made against you, including attacks you failed to dodge.
 - **Two-handed Combat Proficiency.** You can dual wield your one-handed weapons, making two attacks a turn, one with each weapon.
-
-**Starting gear — choose one.**
-Weapons: Duelling hand axes x2 (1d10 each — if both hit, apply bleed) · Duelling knives x2 (1d12 each) · Darksteel short axe (1d20).
-Or equipment: Lockpicks · Tattoo granting dark vision (see in darkness as though it were bright) · Boots of light fall.
 
 ## Natural Assassin
 
@@ -607,13 +584,8 @@ The oldest of them have given up so much of themselves in the process that they 
 # Reaper
 class: Reaper
 
-- Gain 1d10 hit points and improve two stats by 1 or one stat by 2.
 - **Pure Ethereal Form.** Once per combat, you are immune to all non-magic attacks while in ethereal form, and it now lasts 5 + 1d3 turns.
 - **Two-handed Combat Proficiency.** You can dual wield your weapons, making two attacks a turn, one with each weapon.
-
-**Starting gear — choose one.**
-Weapons: Darksteel Scythe (two-handed, 1d20) · Darksteel Kamas (two one-handed, 2d12 + 2d2 bleed) · Bloodsteel Sickles (two one-handed, 2d10, half damage dealt is lifestolen).
-Or equipment: Helm of Discord (−5 to damage from all sources within your striking distance) · Tattoo of Perceived Immortality (you are never visibly wounded) · Hidden blade scabbards (your blades are invisible to all non-magic perception).
 
 ## Shadow Reaper
 
@@ -763,7 +735,6 @@ Weapons lift off the dead. Arms rise from racks and scabbards and the hands of e
 # Cavalier
 class: Cavalier
 
-- Gain 1d12 hit points and improve two stats by 1 or one stat by 2.
 - **Lance & Charge.** Moving at least 15 ft in a straight line before a melee attack adds +2d10 to it; on a hit, you and your mount do not provoke opportunity attacks for the rest of the turn.
 - **As One.** You and your mount each take a full turn (action, move and bonus action) on your initiative. You cannot be unseated against your will except by death or magic, and you may take any saving throw your mount makes (or it takes yours), choosing the better.
 
@@ -839,11 +810,6 @@ class: Ranger
 
 - **Clean Shot.** All arrows have a 50% chance to be recovered after combat, except those with a consumable part (you can recover armour-piercing arrows, not toxic gas arrows).
 - **Greater Hail of Arrows.** Shoot 2 + 1d4 arrows in one turn.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
-
-**Starting gear — choose one bow and one arrow bundle.**
-Bows: Gilded Recurve Bow (1d12 + 1d10) · Bloodletting Bow (1d12, consecutive hits cause bleed) · Enchanted Recurve Bow (1d12, with an enchantment).
-Arrows: Better standard arrows (infinite, +5 damage) · Counterspell arrows (10, shot at spells to counter them), magic-suppressing arrows (5, mages hit can't cast for 1d6 turns) and magic-redirecting arrows (20, the next spell cast targets this arrow) · Grapple arrows (10), toxic gas arrows (5, poisons targets in the AoE) and armour-shredding arrows (5, destroys heavy armour and lower, +10 damage).
 
 ## Vanguard Hunter
 
@@ -922,9 +888,6 @@ class: Hunter
 
 - **Vital Targeting.** In a surprise attack/ambush, or when attacking a group's leader for the first 1d3 turns, your crits deal 2.5x damage and your crit range increases by 1.
 - **Fight or Flight.** When you land the last hit on a group's leader, all combatants on their side must choose to flee or fight; those who fight can no longer flee.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
-
-**Starting arrows — choose one bundle.** Better standard arrows (infinite, +5 damage) · Counterspell (10), magic-suppressing (5) and magic-redirecting (20) arrows · Grapple (10), toxic gas (5) and armour-shredding (5, +10 damage) arrows. *(Starting weapons still to be decided.)*
 
 ## Big Game Hunter
 
@@ -1078,9 +1041,6 @@ class: Waywatcher
 
 - **Enhanced Watcher.** All levels of camouflage apply one level higher. While camouflaged, your minimum perception roll is 10 and minimum ranged roll is 8. You gain perfect camouflage (equal to lesser invisibility) if you stay still for 30 mins or 2 turns in combat. You also gain the effects of a long rest from a short rest, and let the party bypass long rest requirements.
 - **Shadow Strike.** If you start your turn camouflaged, your next roll has advantage and crits on 17+.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
-
-**Starting gear — choose one bow and one arrow bundle.** Same options as the Ranger: Gilded Recurve Bow (1d12 + 1d10) · Bloodletting Bow (1d12) · Enchanted Recurve Bow (1d12); better standard arrows, the anti-magic bundle, or the grapple/toxic/armour-shredding bundle.
 
 ## Ghost of the Path
 
@@ -1138,7 +1098,6 @@ Somewhere in the decades of it, the thing they were watching started watching ba
 # Trapper
 class: Trapper
 
-- Gain 1d12 hit points and improve two stats by 1 or one stat by 2.
 - **Field Reset.** Reset or rebuild a used trap in half the normal time, if you have materials. Scavenging a battlefield or environment recovers 50% of used components, rounded up.
 - **Trap Intuition.** You automatically sense when a creature enters a trapping ground you prepared within 1 mile. You don't know details, but you know the number of intruders, their general size, and whether the trap has triggered.
 
@@ -1212,11 +1171,6 @@ class: Marksman
 
 - **Clean Shot.** All arrows have a 50% chance to be recovered after combat, except those with a consumable part.
 - **Greater Crits.** Crit on a 19 or 20.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
-
-**Starting gear — choose one bow and one arrow bundle.**
-Bows: Gilded Longbow (1d20 + 1d10) · Swarm Bow (arrows can split — 5d6 when split, 1d20 when not) · Enchanted Longbow (1d20, with an enchantment).
-Arrows: Better standard arrows (infinite, +5 damage) · Counterspell (10), magic-suppressing (5) and magic-redirecting (20) arrows · Grapple (10), toxic gas (5) and armour-shredding (5, +10 damage) arrows.
 
 ## True Shot
 
@@ -1283,21 +1237,12 @@ Academy instructors discourage the discipline; a marksman who spends a battle re
 - **Patient Eye.** Time spent Held counts as time spent still for the purpose of concealment, camouflage and rest. You may enter Held out of combat to watch a location, and gain +3 on perception rolls while doing so.
 - **The Standing Order (2/day).** Declare Held over an area rather than a line of sight. Every enemy within it knows they are covered. Triggered shots resolve before the action that caused them, rather than after, and Held is not broken by being struck for the duration. Ends immediately if you move.
 
-### Recommended bundle
-
-The Swarm Bow pairs badly here, since split arrows lose the single-shot punch Held relies on; the Gilded Longbow or an Enchanted Longbow suit it better. Counter spell and magic suppressing arrows are the natural arrow pick, since Denial already makes you the party's answer to enemy casters.
-
 # Harrier
 class: Harrier
 
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Tangle.** Your thrown restraints — bolas, nets and weighted lines — can entangle, trip or drag a target. A tangled target is restrained (STR save to break free, difficulty scaling with your dex).
 - **Master's Reach.** Your tangle weapons gain +50% range, and you may pull a tangled target up to 10 ft toward you as a bonus action.
 - **Quick Tangle.** Once per turn, make a tangle attack as a bonus action.
-
-**Starting gear — choose one.**
-Weapons: Weighted Bola Set (1d8, STR save or tripped/restrained on hit) · Chain Net (1d6, entangles up to 2 adjacent targets) · Razor Line (1d10, a thrown cutting line that pulls on a hit).
-Or equipment: Grapnel launcher (reposition up to 30 ft or yank a target) · Bottomless coil bag (never run out of nets or lines) · Tar-shot pouch (coats an area in difficult terrain on a throw).
 
 ## Ensnarer
 
@@ -1371,7 +1316,6 @@ class: Mage
 spells: Mage (Fire)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Kindled.** Once per turn, when one of your spells damages a creature, it catches light: 6 fire damage at the start of its next turn, and it can't benefit from being hidden or invisible while burning. It can spend its action to smother the flames.
 
 ## Smoke
@@ -1423,7 +1367,6 @@ class: Mage
 spells: Mage (Water)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Water Barrier.** When an ally takes damage, grant them a barrier that reduces the damage from their next attack by 12. Once a turn.
 
 ## Steam
@@ -1478,7 +1421,6 @@ class: Mage
 spells: Mage (Earth)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Bulwark.** When you take damage, make a strength roll to reduce it by your level.
 
 ## Sand
@@ -1534,7 +1476,6 @@ class: Mage
 spells: Mage (Air)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Slip Away.** When you take damage, you can become invisible until your next turn or the next time you attack.
 
 *Other mage elements are not currently available to players, but may be for the right request.*
@@ -1585,13 +1526,13 @@ Echo mages treat air as something to be listened to rather than pushed around. T
 **Feat — Every Sound Carries.**
 You hear everything spoken or struck within 100 ft of you, through walls, doors and magical silence, and can recall any sound you have heard in the last day perfectly. Once per turn, as a reaction, you can take the voice from a creature within 30 ft that is about to speak: it makes a strength save or makes no sound at all until the end of its next turn, and any spell needing spoken words fails. On a pass it still speaks, but the spell is cast at disadvantage.
 
-
 # Mage (Mind)
 class: Mage
 spells: Mage (Mind)
 
 *Mind magic works on thoughts rather than things. It reads, persuades, deceives and breaks minds, and it can unpick another caster's spell by reaching the intent behind it. Creatures without minds (constructs, mindless undead, oozes) ignore most of it.*
 
+- Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - **Foothold.** Once per turn, when one of your spells affects a creature's mind, it makes its next save against your spells at disadvantage.
 
 ## Interdiction
@@ -1640,6 +1581,7 @@ spells: Mage (Light and Dark)
 
 *Light and dark magic are two halves of one school. Light reveals, heals and burns; dark hides, chills and consumes. Every Light/Dark mage can call on both, and most lean toward one. Neither is good or evil; the sun blinds as surely as night hides.*
 
+- Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - **Dusk and Dawn.** You stand in Light or Dark at all times, and you may switch as a bonus action. In Light, allies within 15ft gain +1 to saves. In Dark, you are hidden while in dim light or darkness until you attack.
 
 ## Radiance
@@ -1688,6 +1630,7 @@ spells: Mage (Natural)
 
 *Natural magic is the magic of the living cycle: the spark of life, the stillness of death and the soul that passes between them. Natural mages see every creature as a thread of life, and they can strengthen it, cut it or move it from one body to another.*
 
+- Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - **Threads of Life.** You can see how much life each creature within 60ft has left. Once per turn, when one of your spells heals or harms a creature, add its tier to the amount.
 
 ## Vitality
@@ -1736,6 +1679,7 @@ spells: Mage (Creation and Destruction)
 
 *Creation and destruction magic is the oldest and most dangerous school: the power to make something from nothing and to return something to nothing. At its lowest tiers it conjures tools and shatters locks; at its highest it is the magic of gods. Everything it makes, it must take from somewhere.*
 
+- Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - **The Balance Must Hold.** Whenever one of your spells destroys something (kills a creature, destroys an object, summon or construct), gain 1 Essence (max 5). Spend Essence when casting a creation spell: each point adds 1d6 to its damage, healing, HP or barrier. Essence is lost at the end of the day.
 
 ## Genesis
@@ -1783,7 +1727,6 @@ class: Cleric
 spells: Cleric (Dawn)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **God's Vessel.** Attempt to convert those you meet to your god/pantheon. Your god may reward certain conversions with information, gear or other bonuses, and new converts may aid you when possible.
 
 ## Order
@@ -1837,7 +1780,6 @@ class: Cleric
 spells: Cleric (Dusk)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Dusk's Vessel.** Draw others toward your dusk god/pantheon through fear, grief, ambition or comfort rather than open conversion. Your god may reward notable acts in their name with knowledge, gear or favours, and the swayed may aid you when it suits them.
 
 ## Chaos
@@ -1893,7 +1835,6 @@ class: Warlock
 spells: Warlock (Demonic)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Quick Deal.** Take 1d12 + Xd6 self-damage, where X is the number of times you've already used this today. In exchange, choose one: grant a target a far weaker version of your otherworldly power, which they can cast 1d3 times before it fades; gain a guaranteed safe hour of game time, during which your patron manipulates the world to prevent any avoidable danger; or remove all negative status effects from a target.
 
 ## Fear
@@ -1956,7 +1897,6 @@ class: Warlock
 spells: Warlock (Celestial)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Celestial Pact.** Your patron is a being of the higher planes. Once per combat, channel them to cast a spell of your pact's domain beyond your normal slots; you're left spent (−2 to all rolls) until your next turn as the borrowed light burns through you.
 
 ## Courage
@@ -2022,7 +1962,6 @@ class: Seer
 spells: Seer
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Greater Foresight.** Your Foresight grants 4 d20s per session instead of 3, and you may assign one of them after seeing the roll it would replace.
 
 ## Past Regrets
@@ -2078,7 +2017,6 @@ class: Enhancer
 spells: Enhancer
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Greater Soul Pull.** Your Soul Pull may bring one ally into the alternate plane alongside the target, and you may end it as a free action.
 
 ## Conduit
@@ -2134,7 +2072,6 @@ class: Druid
 spells: Druid
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 9/day · Tier 3: 5/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d12 hit points and improve two stats by 1 or one stat by 2.
 - **Interconnected with Nature.** When entering a new biome, heal to max hp and learn something of the local goings-on — strange events, rare beasts nearby, etc.
 
 ## Illusion
@@ -2190,9 +2127,10 @@ You stand in one of two Seasons at all times: High Sun or Deep Dark. Each grants
 # Shaman
 class: Shaman
 spells: Shaman
+school spells: pick 12 from Fire Magic, Water Magic, Earth Magic, Air Magic, Nature Magic
 
+- **Spell list.** Build your own list of 12 spells, chosen from the school spells of Fire, Water, Earth, Air and Nature Magic.
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Prepared Ritual.** Prepare a ritual spell, then cast it whenever you choose as a bonus action. Costs 1 T2 slot for T1–T3 spells, or 1 T4 slot for T4–T6 spells.
 - **Magic Flare.** Twice a day, release a burst that nullifies magic around you (acts as a counterspell of tier 1d4).
 
@@ -2274,8 +2212,8 @@ You hold a Council of ancestors, gaining one for each long rest spent in ritual,
 class: Hemomancer
 spells: Hemomancer
 
+- Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - Hemomancers don't use spell slots; every Rite is paid in HP by tier: **T1 2 HP · T2 4 HP · T3 6 HP · T4 9 HP · T5 12 HP · T6 18 HP**. No daily limit beyond your own remaining blood.
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Blood Price.** Overpay any Rite — double its HP cost to double its effect. Spent blood returns over rests; you can never exceed your max HP.
 - **Below Half (Passive).** At or below half max HP, your Rites cost 25% less HP (round down) and deal +2 per damage die.
 - **Lifeblood.** At the start of your turn, bleed up to 10 HP to bank blood charges (1 per 2 HP). A charge pays 2 HP of any Rite's cost; charges are lost at the end of combat.
@@ -2341,6 +2279,7 @@ Any Rite may be paid from maximum HP rather than current, at half its listed cos
 class: Summoner
 spells: Summoner
 
+- Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - **Grand Binding Circle.** Increase your maximum active summons by +1 (+1 per subclass). Once per combat, ignore backlash damage when a summon is destroyed. You may reposition one summon up to 3 m at the start of your turn without breaking control or triggering attacks.
 - **Sovereign Command.** Once per turn, issue a Dominant Command (requires a successful wisdom check): one summon immediately takes an additional action; OR all summons gain advantage on their next roll; OR redirect an enemy attack to a summon within range.
 
@@ -2620,11 +2559,10 @@ Immune to poison, disease, bleed and anything targeting biology; cannot be perma
 # Tinkerer
 class: Tinkerer
 
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - You can attempt to create two things per session.
 - **Deconstruct.** Convert items back into their material components with zero loss. You have advantage when remaking that item type in future (deconstruct a claymore and you have advantage on making claymores henceforth).
 
-**Starting weapon — choose one.** Darksteel Greataxe (1d20) · Darksteel Warhammer (1d20 + 5) · Waraxe of Armour Shredding (1d12 + 1d6, shreds light armour). All new tinkerers are also offered a bag of holding with basic materials: wood, rope, iron, leather and thread.
+**Starting gear.** All new tinkerers are offered a bag of holding with basic materials: wood, rope, iron, leather and thread.
 
 ## Steam Knight
 
@@ -2701,11 +2639,10 @@ Every tinkerer builds. The arch-artificer builds the thing that should not have 
 # Beastmaster
 class: Beastmaster
 
-- Gain 1d16 hit points and improve two stats by 1 or one stat by 2.
 - Attempt to reduce a tame's wildness with a wisdom check: a pass reduces it by one; a fail can mean +1 wildness, +1 wildness to all tames, the tame duelling you, or the tame leaving.
 - Your beasts can now make saving throws when they are down.
 
-**Starting weapon — choose one.** Steel Javelin (4d4) · Darksteel spearhead spear (1d20) · Darksteel short axe (1d12). All new beastmasters are also offered an item bound with the Find Familiar spell on entering the academy.
+**Starting gear.** All new beastmasters are offered an item bound with the Find Familiar spell on entering the academy.
 
 ## Rare Beast Specialist
 
@@ -2846,7 +2783,6 @@ They are slow. They are not stealthy, not fast, and rarely first to arrive. They
 # Siege Master
 class: Siege Master
 
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Mini Siege Machines.** Create up to 2 mini siege machines to carry with you. Placing one is a bonus action; they take 2 turns to deploy.
 - **Auto Fire.** When you use a siege machine, all your other siege weapons fire at the same target too, if they can. All siege machines reload automatically.
 
@@ -2918,7 +2854,6 @@ Given a week and a hill to stand on, they will tell you the order in which a for
 # Bard
 class: Bard
 
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - You gain 5 extra uses of bardic inspiration per day, and your inspiration die is now 1d12.
 - **Wink.** Wink after any comment to confuse a target about its meaning or intention.
 
@@ -3005,7 +2940,6 @@ It costs them. Every use spends standing somewhere — a favour, a reputation, a
 # Trickster
 class: Trickster
 
-- Gain 1d6 hit points and improve two stats by 1 or one stat by 2.
 - **Three Card Pull.** When you draw a card, you may draw three instead. If they share a colour, double the damage; if they share a suit, double the effect's duration. If they share a suit and are consecutive, triple the effect and multiply their values instead of adding them (2, 3, 4 = 24 damage).
 - **Deck Mastery.** You always carry a full standard deck. Lost cards return after a short rest.
 
@@ -3077,7 +3011,6 @@ They are still gambling — they are simply gambling with cities now, and the de
 # Runesmith
 class: Runesmith
 
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Inscribe.** You don't cast in the moment. During a rest, inscribe runes onto gear, allies, the ground or objects; each lies dormant until its trigger (a word, a touch, an enemy crossing it) fires it. Carry prepared runes equal to twice your level, re-inscribed on a rest.
 - **Quick Etch.** Once per combat, inscribe a single rune on the spot as an action.
 - **Runic Sight.** Read any runes, glyphs or magical script, and detect inscribed magic at a glance.
@@ -3152,7 +3085,6 @@ Most keystones carve one in a lifetime. The ones who carve two are usually corre
 # Skinwalker
 class: Skinwalker
 
-- Gain 1d10 hit points and improve two stats by 1 or one stat by 2.
 - **Wear the Skin.** Take the full form of any creature whose skin you've claimed, gaining its stat block, movement and natural attacks while keeping your own HP, traits and subclass abilities. Changing form is a bonus action, with no penalty for shifting on a turn you act.
 - **Claim the Skin.** After a kill, spend a short rest harvesting to add the creature to your roster of forms (max forms equal to your level; trivial creatures don't count). You may also hold one boss or magical-beast form regardless of the limit.
 - **Beast Tongue.** Speak with and understand any creature whose form you currently hold; creatures of that kind treat you as one of their own unless given clear reason not to.
@@ -3227,12 +3159,9 @@ The trade is straightforward and severe: a hollow no longer needs to kill a thin
 # Pirate
 class: Pirate
 
-- Gain 1d8 hit points and improve two stats by 1 or one stat by 2.
 - **Swashbuckler's Luck.** Three times per day (five at sea), reroll an attack, dodge or daring stunt and take the better result. If the new roll is a natural 20, you gain a moment of legend — disarm a foe, rally allies or escape certain doom in style (rule of cool, doubled).
 - **Fighting Style – Cutlass & Pistol.** +2 damage when you alternate between a melee and a ranged attack in the same turn.
 - **Fighting Style – Dirty Tricks.** Once per combat, throw sand, swing from a rope or feign surrender to gain advantage on one attack or check.
-
-**Starting gear — choose one.** Flintlock & cutlass set (1d10 / 1d8) · Hook & peg (a hidden blade and an unsettling reputation — advantage on intimidation) · Spyglass & charts (advantage to navigate, spot trouble and find plunder).
 
 ## Privateer
 

@@ -202,6 +202,7 @@
         b.abil[id] = [...new Set(keys.map(k => (merged.find(a => a.parts.some(p => p.key === k)) || { key: k }).key))];
       }
       c.hpRolls = c.hpRolls || {}; c.unlocked = c.unlocked || {};
+      c.schoolPicks = Object.fromEntries(Object.entries(src.schoolPicks && typeof src.schoolPicks === 'object' ? src.schoolPicks : {}).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(String).slice(0, 40)]));
       c.lv = Object.assign({ stat: {}, hd: {}, skills: {}, feats: {}, boons: {}, fp: 0 }, c.lv || {});
       // older saves kept gear as two text boxes; turn each line into an inventory item
       if (!Array.isArray(src.items)) {
@@ -352,7 +353,9 @@
         + Object.values(b.tiers).reduce((a, x) => a + (x.length ? RULES.tierCost(x.length) : 0), 0);
       // every class adds its class HP, extra classes included (Advancement: Extra classes)
       const hpRace = num(r && r.meta.hp), hpClass = slots.reduce((a, x) => a + (x.cls ? num(x.cls.meta.hp) : 0), 0);
-      const hpRolled = liveKeys.reduce((a, k) => a + (c.hpRolls[k] || []).reduce((x, y) => x + y, 0), 0);
+      // HP rolled for class-wide benefits only counts while the benefits still give HP (HP now comes from levelling)
+      const hpKeys = new Set(slots.filter(x => x.g && /Gain \d+d\d+ hit points/i.test(x.g.intro || '')).map(x => x.groupKey));
+      const hpRolled = liveKeys.filter(k => hpKeys.has(k)).reduce((a, k) => a + (c.hpRolls[k] || []).reduce((x, y) => x + y, 0), 0);
       // Defence: the best class Defence plus worn armour's; Min hit comes from the armour (Core rules: Attacks and armour)
       const classDefence = slots.reduce((a, x) => Math.max(a, x.cls ? num(String(x.cls.meta.defence || '').replace('+', '')) : 0), 0);
       const gear = gearSummary(c, slots, GR);
@@ -493,6 +496,10 @@
       if (un) add('Stats', un === BASE_STATS.length ? 'Roll your stats' : `Roll ${pl(un, 'more stat')}`);
       const cun = COMBAT_STATS.filter(k => c.stats[k] === '' || c.stats[k] == null).length;
       if (cun) add('Stats', cun === COMBAT_STATS.length ? 'Roll your combat stats' : `Roll ${pl(cun, 'more combat stat')}`);
+      for (const s of d.slots) if (s.g && s.g.schoolPick && c.buys.general[s.g.key]) {
+        const n = ((c.schoolPicks || {})[s.g.key] || []).length, want = s.g.schoolPick.n;
+        if (n < want) add('Subclass points', `Choose ${pl(want - n, `more ${s.g.title} school spell`)}`);
+      }
       const st = d.G.stat.filter(x => !c.lv.stat[x.lvl]).length;
       if (st) add('Level-ups', `Choose ${pl(st, 'stat improvement')}`);
       const hd = d.G.hd.filter(n => c.lv.hd[n] == null).length;
@@ -528,7 +535,7 @@
       ];
       if (d.L > 0) s.push({ title: 'Level-ups', secs: ['Level-ups', 'Soft skills', 'Feats'], intro: `Choose what each level up to ${d.L} gave you.` });
       s.push({ title: 'Subclass points', secs: ['Subclass points'], intro: 'Spend SP on your class’s benefits, abilities and spells. Class-wide benefits come first.' },
-        { title: 'Gear', secs: ['Attacks and armour', 'Inventory', 'Notes'], intro: 'Add your attacks and armour, your starting gear (your subclass page lists the options) and anything else you carry.' });
+        { title: 'Gear', secs: ['Attacks and armour', 'Inventory', 'Notes'], intro: 'Add your attacks and armour, your starting gear (recommended at the top of your inventory) and anything else you carry.' });
       return s;
     }
 
@@ -897,13 +904,33 @@
       }
       return out;
     }
+    // daily spell uses, from the limits written in the class-wide benefits the character has bought
+    // ("Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day…"), for the spell tiers they've bought.
+    // Classes whose text sets no limits get none. Deep Well adds a tier 2 use; Archmagus adds one to every tier and
+    // makes tiers 1 and 2 at will.
+    function spellUses(c, d) {
+      const lim = new Map();
+      for (const slot of d.slots) {
+        if (!slot.g || !c.buys.general[slot.g.key]) continue;
+        const line = String(slot.g.intro || '').split('\n').find(l => /Tier\s*\d+\s*:\s*\d+\s*\/\s*day/i.test(l));
+        if (!line) continue;
+        const per = {};
+        for (const m of line.matchAll(/Tier\s*(\d+)\s*:\s*(\d+)\s*\/\s*day/gi)) per[+m[1]] = +m[2];
+        for (const sub of slot.g.items) for (const tier of c.buys.tiers[sub.id] || []) if (per[tier]) lim.set(tier, Math.max(lim.get(tier) || 0, per[tier]));
+      }
+      if (!lim.size) return [];
+      const feats = [...Object.values(c.lv.feats || {}), ...(d.dmFeats || []).map(f => f.name)];
+      if (feats.includes('Deep Well') && lim.has(2)) lim.set(2, lim.get(2) + 1);
+      if (feats.includes('Archmagus')) { for (const [k, v] of lim) lim.set(k, v + 1); lim.delete(1); lim.delete(2); }
+      return [...lim].sort((a, b) => a[0] - b[0]).map(([tier, max]) => ({ tier, max: Math.min(20, max) }));
+    }
     function playView(c, d) {
       const canEdit = !!(user() && (cur.owner_id === user().id || admin()));
       if (cur.dirty && !cur.readOnly) return el('div', { class: 'notice' }, 'Save your changes first: the live sheet uses the saved character.');
       return el('div', { class: 'cc-play' },
         el('p', { class: 'd-note' }, canEdit ? 'Your character at the table. Changes save at once, and the DM sees them in the combat tracker (and can change them too).' : 'This character’s live sheet. Only its player and the DM can change it.'),
         H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id) : null,
-        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null }),
+        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, spellUses: spellUses(c, d) }),
         quickRef(c),
         // the dice: checks against this character's stats, any other roll, and the table's log
         canEdit && H.Dice ? H.Dice.panel({ campaign: cur.campaign_id, charId: cur.id, stats: d.stats.filter(s => s.final != null).map(s => ({ k: s.k, v: s.final })),
@@ -1057,7 +1084,7 @@
     function clearGroup(key) {
       if (!key) return;
       const b = cur.data.buys, g = groupByKey(key);
-      delete b.general[key]; delete cur.data.hpRolls[key];
+      delete b.general[key]; delete cur.data.hpRolls[key]; if (cur.data.schoolPicks) delete cur.data.schoolPicks[key];
       if (g) for (const sub of g.items) { delete b.abil[sub.id]; delete b.feat[sub.id]; delete b.tiers[sub.id]; delete cur.data.unlocked[sub.id]; }
     }
     function setSlotClass(i, classId) {
@@ -1520,7 +1547,12 @@
             on ? el('button', { class: 'mini danger', title: 'Also removes everything bought in this class', onclick: () => { clearGroup(g.key); changed(); render(); } }, 'Remove')
               : el('button', { class: 'btn small primary', disabled: !can(RULES.costGeneral), onclick: () => { b.general[g.key] = true; changed(); render(); } }, `Buy · ${RULES.costGeneral} SP`))],
         on ? null : el('p', { class: 'cc-card-t' }, can(RULES.costGeneral) ? 'Buy this first: everything else in this class needs it.' : `Buy this first: everything else in this class needs it. You need ${RULES.costGeneral} SP left.`),
-        el('details', { class: 'cc-what' }, el('summary', {}, 'What you get'), el('div', { class: 'prose', html: md(g.intro || '') })),
+        el('details', { class: 'cc-what' }, el('summary', {}, 'What you get'), el('div', { class: 'prose', html: md(g.intro || '') }),
+          // the starter spells that come with the class-wide benefits, no subclass needed
+          (() => { const ss = g.spellsTag ? spellsWith(g.spellsTag).slice().sort((a, b) => a.tier - b.tier) : []; return ss.length ? el('p', { class: 'cc-starter' }, el('strong', {}, `Starter spells (${ss.length}): `), ss.map(s => `${s.name} (tier ${s.tier})`).join(', ')) : null; })(),
+          g.schoolPick ? el('p', { class: 'cc-starter' }, el('strong', {}, 'School spells: '), `choose ${g.schoolPick.n} from the school spells of ${listSchools(g.schoolPick.schools)}.`)
+            : (() => { const ss = schoolSpells(g, c); return ss.length ? el('p', { class: 'cc-starter' }, el('strong', {}, `${schoolSpellsLabel(g)} (${ss.length}): `), ss.map(s => `${s.name} (tier ${s.tier})`).join(', ')) : null; })()),
+        on && g.schoolPick ? schoolPicker(c, g) : null,
         on && hpDice ? el('div', { class: 'cc-hp' },
           rolls.length ? `Rolled ${hpDice[1]}: ${rolls.join(' + ')} = ${rolls.reduce((a, x) => a + x, 0)} HP` : `Roll ${hpDice[1]} for extra HP.`,
           el('button', { class: 'btn small' + (rolls.length ? '' : ' primary'), onclick: () => { const [n, sd] = hpDice[1].split('d').map(Number); cur.data.hpRolls[g.key] = roll(n, sd); changed(); render(); } }, rolls.length ? 'Reroll' : `Roll ${hpDice[1]}`)) : null);
@@ -1594,7 +1626,7 @@
 
     // the shared item catalogue (from the Market Price Ledger), loaded the first time the inventory is shown
     let catalogue = null, catLoading = false;
-    setTimeout(() => catalogueItems(), 0);
+    setTimeout(() => { catalogueItems(); startingGear(); }, 0);
     const NOT_CARRIED = new Set(['services', 'hire', 'craft', 'temple', 'arcane', 'info', 'leisure']);
     function catalogueItems() {
       if (!catalogue && !catLoading) {
@@ -1769,6 +1801,74 @@
       def = Math.max(0, def + A.def); minHit = Math.max(0, minHit + A.minHit); thp = Math.max(0, thp + A.thp);
       return { attacks, worn, ignored, def, minHit, thp, trained: T, dmArm: A.def || A.minHit || A.thp ? A : null };
     }
+    // the starting gear the builder recommends to every new character (content/starting-gear.md): a pack to take from
+    // to suit their backstory, a choice of weapons for each class, and a choice of armour for its type
+    let SG = null, sgLoading = false;
+    function startingGear() {
+      if (!SG && !sgLoading) {
+        sgLoading = true;
+        fetch('content/starting-gear.md', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '')
+          .then(text => { SG = parseStartingGear(text); if (state.tab === 'chars') render(); });
+      }
+      return SG;
+    }
+    function parseStartingGear(text) {
+      const out = { pack: [], weapons: {}, armour: {}, shields: {} };
+      const choice = s => s.split(' + ').map(p => { const m = p.trim().match(/^(.+?)\s+[×x](\d+)$/); return m ? { name: m[1].trim(), qty: num(m[2], 1) } : { name: p.trim(), qty: 1 }; }).filter(x => x.name);
+      let sec = '';
+      for (const raw of String(text || '').replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
+        const l = raw.trim(); if (!l) continue;
+        if (l.startsWith('# ')) { sec = l.slice(2).trim().toLowerCase(); continue; }
+        if (sec === 'pack') { l.split('·').forEach(s => out.pack.push(...choice(s))); continue; }
+        const k = l.indexOf(':');
+        if (k < 0 || !out[sec] || Array.isArray(out[sec])) continue;
+        out[sec][l.slice(0, k).trim()] = l.slice(k + 1).split('·').map(choice).filter(ch => ch.length);
+      }
+      return out;
+    }
+    function startingGearBox(c, d, items) {
+      const S = startingGear(), known = catalogueItems();
+      if (!S || !known.length || c.kitDone || (cur && cur.readOnly)) return null;
+      const has = n => items.some(x => x.name.trim().toLowerCase() === n.toLowerCase());
+      const ref = n => known.find(k => k.name.toLowerCase() === n.toLowerCase());
+      const label = ch => ch.map(x => `${x.name}${x.qty > 1 ? ` ×${x.qty}` : ''}`).join(' + ');
+      const tip = ch => ch.map(x => { const r = ref(x.name); const g = r && r.fight ? cleanGear(r.fight) : null; return g ? `${r.name}: ${gearLine(g)}` : ''; }).filter(Boolean).join(' · ');
+      const take = (list, equip) => {
+        for (const x of list) {
+          if (has(x.name)) continue;
+          const r = ref(x.name), g = r && r.fight ? cleanGear(r.fight) : null;
+          items.push({ id: itemId(), name: r ? r.name : x.name, qty: x.qty, notes: '', on: !!(equip && g && g.kind !== 'ammo'), ...(r ? { ref: r.id } : {}), ...(g ? { g } : {}) });
+        }
+        changed(); render();
+      };
+      const groups = [];
+      const pack = S.pack.filter(x => !has(x.name));
+      if (pack.length) groups.push(el('div', { class: 'cc-sg-g' },
+        el('div', { class: 'cc-sg-k' }, 'Pack', el('span', { class: 'hint' }, ' · take whatever suits their backstory')),
+        el('div', { class: 'cc-sugg' }, ...pack.map(x => el('button', { class: 'chip', onclick: () => take([x], false) }, label([x]))),
+          pack.length > 1 ? el('button', { class: 'btn small', onclick: () => take(pack, false) }, pack.length === S.pack.length ? 'Take the whole pack' : 'Take the rest') : null)));
+      const withCls = d.slots.filter(x => x.cls);
+      for (const slot of withCls) {
+        const nm = slot.cls.name, pre = withCls.length > 1 ? `${nm}: ` : '';
+        const pick = (title, opts, hint) => {
+          if (!opts || !opts.length) return;
+          const chosen = opts.find(ch => ch.every(x => has(x.name)));
+          groups.push(el('div', { class: 'cc-sg-g' },
+            el('div', { class: 'cc-sg-k' }, pre + title, el('span', { class: 'hint' }, chosen ? ` · ${label(chosen)}, equipped. Remove it below to choose again.` : ` · ${hint}`)),
+            chosen ? null : el('div', { class: 'cc-sugg' }, ...opts.map(ch => el('button', { class: 'chip', title: tip(ch), onclick: () => take(ch, true) }, label(ch))))));
+        };
+        pick('Weapon', S.weapons[nm], opts1(S.weapons[nm]));
+        pick('Armour', S.armour[nm] || S.armour[slot.cls.category], opts1(S.armour[nm] || S.armour[slot.cls.category]));
+        pick('Shield', S.shields[nm], 'optional, as your class is trained in shields');
+      }
+      if (!groups.length) return null;
+      return el('div', { class: 'cc-sg' },
+        el('div', { class: 'cc-sg-h' }, el('strong', {}, 'Recommended starting gear'),
+          el('button', { class: 'mini', title: 'Hide these suggestions for this character', onclick: () => { c.kitDone = true; changed(); render(); } }, 'Hide')),
+        ...groups);
+    }
+    const opts1 = o => o && o.length > 1 ? 'pick one' : 'your class’s usual choice';
+
     // a class's starting weapons and equipment, from its subclass page ("Weapons: A (1d20) · B (3d8) …")
     function startingKit(d) {
       const out = [];
@@ -1812,10 +1912,49 @@
     // dice like 1d8, 2d6+3 or 12 (the same forms the dice roller takes)
     // up to six terms; the table's dice go up to 50 dice of 1000 sides (supabase/setup.sql: roll_dice)
     const diceOk = t => { const x = String(t || '').replace(/\s/g, ''); return /^[+-]?(\d{0,2}d\d{1,4}|\d{1,4})([+-](\d{0,2}d\d{1,4}|\d{1,4})){0,5}$/i.test(x) && [...x.matchAll(/(\d*)d(\d+)/gi)].every(m => +m[2] >= 2 && +m[2] <= 1000 && (+m[1] || 1) <= 50); };
+    // the school a magic path belongs to: where its starter spells are (or, with none, most of its subclasses' spells)
+    function schoolsOf(g) {
+      const starter = g.spellsTag ? spellsWith(g.spellsTag) : [];
+      if (starter.length) return [...new Set(starter.map(s => s.school))];
+      const n = new Map();
+      for (const s of g.items.flatMap(x => x.spellsTag ? spellsWith(x.spellsTag) : [])) n.set(s.school, (n.get(s.school) || 0) + 1);
+      const top = [...n].sort((a, b) => b[1] - a[1])[0];
+      return top ? [top[0]] : [];
+    }
+    // the school-wide spells (no class or subclass named) that a path's class-wide benefits give, like its starter spells.
+    // A path with "school spells: pick N from …" (the Shaman) builds its own list from those schools instead.
+    const pickPool = g => DB.items.filter(i => i.type === 'spell' && !i.sources.length && g.schoolPick.schools.includes(i.school));
+    function schoolSpells(g, c) {
+      if (g.schoolPick) { const ids = new Set(((c && c.schoolPicks) || {})[g.key] || []); return pickPool(g).filter(s => ids.has(s.id)).sort((a, b) => a.tier - b.tier); }
+      const sc = schoolsOf(g);
+      return DB.items.filter(i => i.type === 'spell' && !i.sources.length && sc.includes(i.school)).sort((a, b) => a.tier - b.tier);
+    }
+    const schoolSpellsLabel = g => g.schoolPick ? `${g.title} chosen spells` : `${schoolsOf(g).join(' and ')} spells`;
+    const listSchools = xs => xs.length > 1 ? `${xs.slice(0, -1).map(s => s.replace(/ Magic$/, '')).join(', ')} and ${xs[xs.length - 1]}` : (xs[0] || '');
+    // the picker for a path that builds its own list, under its class-wide benefits once they're bought
+    function schoolPicker(c, g) {
+      const P = g.schoolPick, ro = cur && cur.readOnly;
+      const picks = ((c.schoolPicks = c.schoolPicks || {})[g.key] = (c.schoolPicks[g.key] || []).filter(id => DB.byId.has(id)));
+      const full = picks.length >= P.n;
+      const toggle = id => { const k = picks.indexOf(id); if (k >= 0) picks.splice(k, 1); else if (!full) picks.push(id); changed(); render(); };
+      const pool = pickPool(g);
+      return el('details', { class: 'cc-what cc-pick', open: picks.length < P.n },
+        el('summary', {}, `School spells: ${picks.length} of ${P.n} chosen`),
+        el('p', { class: 'hint' }, `Choose ${P.n} from the school spells of ${listSchools(P.schools)}.${full ? ' Untick one to swap it.' : ''}`),
+        ...P.schools.map(sc => {
+          const ss = pool.filter(s => s.school === sc).sort((a, b) => a.tier - b.tier);
+          if (!ss.length) return null;
+          return el('div', { class: 'cc-pick-sc' }, el('span', { class: 'cc-pick-h' }, sc),
+            el('div', { class: 'cc-sugg' }, ...ss.map(s => { const onIt = picks.includes(s.id); return el('button', {
+              class: 'chip' + (onIt ? ' on' : ''), 'aria-pressed': String(onIt), disabled: ro || (!onIt && full), title: s.desc,
+              onclick: () => toggle(s.id) }, `${s.name} · T${s.tier}`); })));
+        }));
+    }
     function knownSpellsWithDice(c, d) {
       const out = [];
       for (const slot of d.slots) {
         if (!slot.g) continue;
+        if (c.buys.general[slot.g.key]) out.push(...schoolSpells(slot.g, c));
         if (c.buys.general[slot.g.key] && slot.g.spellsTag) out.push(...spellsWith(slot.g.spellsTag));
         for (const sub of slot.g.items) { const tiers = c.buys.tiers[sub.id] || []; if (tiers.length) out.push(...spellsWith(sub.spellsTag).filter(sp => tiers.includes(sp.tier))); }
       }
@@ -1961,6 +2100,7 @@
       const kit = startingKit(d).filter(k => !items.some(x => x.name.trim().toLowerCase() === k.name.toLowerCase()));
       const eq = items.filter(x => x.on).length;
       return [
+        startingGearBox(c, d, items),
         el('p', { class: 'd-note' }, items.length ? `${items.length} item${items.length === 1 ? '' : 's'}${eq ? ` · ${eq} equipped` : ''}. Tick Equipped for what you’re wearing or holding: equipped weapons become attacks, and equipped armour adds to your Defence.` : 'Add your starting gear (from your subclass) and anything else you carry.'),
         rows.length ? el('div', { class: 'cc-inv' }, ...rows) : null,
         el('div', { class: 'cc-inv-add' }, name, qty, el('button', { class: 'btn small', onclick: add }, 'Add item')),
@@ -2198,6 +2338,10 @@
         if (c.buys.general[slot.g.key] && slot.g.spellsTag) {
           const ss = spellsWith(slot.g.spellsTag);
           if (ss.length) spellGroups.push({ name: `${slot.g.title} spells`, spells: ss });
+        }
+        if (c.buys.general[slot.g.key]) {
+          const ss = schoolSpells(slot.g, c);
+          if (ss.length) spellGroups.push({ name: schoolSpellsLabel(slot.g), spells: ss });
         }
         for (const sub of slot.g.items) {
           const tiers = c.buys.tiers[sub.id] || [];

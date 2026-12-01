@@ -1,6 +1,6 @@
 /* Site effects: small bits of theatre (dice that tumble, status seals, draining HP, candles for death saves, a
    level-up flourish, character seals, glowing Marks, illuminated drop caps, page turns, gods' heraldry, bestiary
-   danger ribbons, seasonal touches and a Candlelight theme). The DM switches each on or off for everyone under
+   danger ribbons, gilded tier 6 spells, school marginalia, seasonal touches and a Candlelight theme). The DM switches each on or off for everyone under
    DM → Site → Effects; the choice lives in Supabase (site_settings, key 'fx') and is cached on each device.
    Every effect is a body class (fx-<name>) that the CSS hangs off, plus a little DOM work below for the ones that
    need to remember what was there before (a roll that just landed, an HP bar that just fell). Anyone who has asked
@@ -24,6 +24,8 @@ window.HandbookFX = function (H) {
     ['heraldry', 'Gods’ heraldry', 'Gods with a full entry get a banner in their sacred colours with a charge for what they hold.'],
     ['ribbons', 'Bestiary danger ribbons', 'Monster cards get a ribbon coloured by kill rating: humble to terrifying.'],
     ['seasonal', 'Seasonal touches', 'Snow on the header from 1 December to 6 January; embers from 20 October to 2 November.'],
+    ['gild', 'Gilded tier 6 spells', 'Tier 6 spells get a gold-leaf border and a corner flourish in their school’s colour, and an illuminated capital on their own page.'],
+    ['margins', 'School marginalia', 'Spell, school and magic subclass pages get faint drawings down both edges in the school’s colour: rays for Light and Dark, vines for Natural, waves for Water and so on.'],
     ['candle', 'Candlelight theme', 'Lets players pick Candlelight in Settings: the dark theme with a warm glow that follows the pointer.'],
   ];
   const KEY = 'hb-fx';

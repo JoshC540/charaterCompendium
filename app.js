@@ -221,6 +221,8 @@
       const group = {
         title: g.title, key: slug(g.title), className: g.meta.class || g.title,
         spellsTag: g.meta.spells || null, intro: g.body, items: [],
+        // "school spells: pick 12 from Fire Magic, Water Magic, …": the path builds its own list instead of taking one school's
+        schoolPick: (() => { const m = String(g.meta['school spells'] || '').match(/pick\s+(\d+)\s+from\s+(.+)/i); return m ? { n: +m[1], schools: m[2].split(',').map(s => s.trim()).filter(Boolean) } : null; })(),
       };
       DB.subGroups.push(group);
       if (group.spellsTag) DB.sourceIndex.set(group.spellsTag, { classId: `class/${slug(group.className)}`, group });
@@ -309,7 +311,7 @@
 
   const state = {
     tab: 'all', q: '', qin: '', sel: null, ses: '', char: '', camp: '', acct: '', ent: '', pick: '',
-    classCat: '', subClass: '', showUpcoming: true, school: '', tier: 0, source: '',
+    classCat: '', subClass: '', showUpcoming: true, school: '', tier: 0, source: '', kind: '', cmp: '',
   };
 
   function readHash() {
@@ -323,6 +325,8 @@
     state.school = p.get('school') || '';
     state.tier = parseInt(p.get('tier') || '0', 10) || 0;
     state.source = p.get('source') || '';
+    state.kind = state.tab === 'spell' ? (p.get('kind') || '') : '';
+    state.cmp = state.tab === 'spell' ? (p.get('cmp') || '') : '';
     state.showUpcoming = p.get('announced') !== '0';
     state.ses = state.tab === 'notes' ? (p.get('ses') || '') : '';
     state.char = state.tab === 'chars' ? (p.get('char') || '') : '';
@@ -342,6 +346,8 @@
     if (s.school) p.set('school', s.school);
     if (s.tier) p.set('tier', s.tier);
     if (s.source) p.set('source', s.source);
+    if (s.tab === 'spell' && s.kind) p.set('kind', s.kind);
+    if (s.tab === 'spell' && s.cmp) p.set('cmp', s.cmp);
     if (!s.showUpcoming) p.set('announced', '0');
     if (s.sel) p.set('item', s.sel);
     if (s.tab === 'notes' && s.ses) p.set('ses', s.ses);
@@ -381,7 +387,7 @@
     t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
   }
   function showSpells(filters) {
-    go({ tab: 'spell', q: '', school: '', tier: 0, source: '', sel: null, ...filters }, true);
+    go({ tab: 'spell', q: '', school: '', tier: 0, source: '', kind: '', cmp: '', sel: null, ...filters }, true);
     window.scrollTo({ top: 0 });
   }
 
@@ -421,7 +427,9 @@
       if (state.school) items = items.filter(i => inSchool(i, state.school)).map((i, n) => [i, n]).sort((a, b) => a[0].tier - b[0].tier || (a[0].school !== state.school) - (b[0].school !== state.school) || a[1] - b[1]).map(x => x[0]);
       if (state.tier) items = items.filter(i => i.tier === state.tier);
       if (state.source === '__general') items = items.filter(i => !i.sources.length);
+      else if (state.source.startsWith('=')) items = items.filter(i => i.sources.includes(state.source.slice(1)));
       else if (state.source) items = items.filter(i => i.sources.some(s => s === state.source || s.startsWith(state.source + ' –')));
+      if (state.kind && Spellbook) items = items.filter(i => Spellbook.kinds(i).has(state.kind));
     }
     const qn = norm(state.q);
     if (!qn) return { items, ranked: false };
@@ -553,22 +561,33 @@
     }
     if (state.tab === 'spell') {
       kids.push(select([{ value: '', label: 'All schools' }, ...DB.schools.map(s => ({ value: s, label: s }))], state.school, v => go({ school: v }, false), 'School'));
-      kids.push(select(sourceOptions(), state.source, v => go({ source: v }, false), 'Available to'));
+      if (!state.cmp) kids.push(select(sourceOptions(), state.source, v => go({ source: v }, false), 'Available to'));
       kids.push(el('span', { class: 'filter-sep' }));
       kids.push(el('div', { class: 'chip-row', role: 'group', 'aria-label': 'Tier' }, ...[0, 1, 2, 3, 4, 5, 6].map(t =>
         el('button', { class: 'chip' + (state.tier === t ? ' on' : ''), 'aria-pressed': String(state.tier === t), onclick: () => go({ tier: t }, false) }, t ? `Tier ${t}` : 'All tiers'))));
+      if (Spellbook) {
+        // what a spell does, read from its own text: damage, healing, control, utility, reactions, bonus actions
+        const kinds = [['', 'Any type'], ...Spellbook.KINDS.filter(([k]) => k !== 'fresh' || Spellbook.activeLabel())];
+        kids.push(el('div', { class: 'chip-row kind-row', role: 'group', 'aria-label': 'Type of spell' }, ...kinds.map(([k, label]) =>
+          el('button', { class: 'chip' + (state.kind === k ? ' on' : '') + (k === 'fresh' ? ' fresh' : ''), 'aria-pressed': String(state.kind === k), onclick: () => go({ kind: state.kind === k ? '' : k }, false) }, label))));
+      }
     }
     f.replaceChildren(...kids);
   }
+
+  // a class-wide spell tag ("Mage (Mind)"): the starter spells every member of that group gets with the
+  // class-wide benefits, before choosing a subclass
+  const starterGroup = tag => { const r = DB.sourceIndex.get(tag); return r && !r.subId && r.group ? r.group : null; };
+  const sourceText = tag => starterGroup(tag) ? `${tag} starter` : tag;
 
   function sourceOptions() {
     const all = new Set();
     for (const i of DB.items) if (i.type === 'spell') i.sources.forEach(s => all.add(s));
     const heads = [...new Set([...all].map(s => s.split(' – ')[0]))];
-    const opts = [{ value: '', label: 'Anyone / any source' }, { value: '__general', label: 'General school spells only' }];
+    const opts = [{ value: '', label: 'Anyone / any source' }, { value: '__general', label: 'School spells only (every caster of the school)' }];
     for (const h of heads) {
       const subs = [...all].filter(s => s.startsWith(h + ' – ')).map(s => ({ value: s, label: s.split(' – ')[1] }));
-      opts.push({ group: h, items: [{ value: h, label: `All ${h} spells` }, ...subs] });
+      opts.push({ group: h, items: [{ value: h, label: `All ${h} spells` }, ...(all.has(h) && starterGroup(h) ? [{ value: '=' + h, label: 'Starter spells (no subclass needed)' }] : []), ...subs] });
     }
     return opts;
   }
@@ -684,7 +703,7 @@
       case 'race': return i.prime ? `Prime variant of ${i.base}` : [i.meta.hp && `HP ${i.meta.hp}`, i.meta.imp && `I.M.P. ${i.meta.imp}`].filter(Boolean).join(' · ');
       case 'class': return [i.category, i.meta.hp && `HP ${i.meta.hp}`, i.meta['hit die'] && `${i.meta['hit die']} hit die`].filter(Boolean).join(' · ');
       case 'subclass': return i.group.title;
-      case 'spell': return `Tier ${i.tier} · ${i.school}${i.sources.length ? ' · ' + i.sources.join(', ') : ''}`;
+      case 'spell': return `Tier ${i.tier} · ${i.school}${i.sources.length ? ' · ' + i.sources.map(sourceText).join(', ') : ''}`;
       case 'adv': case 'god': case 'patch': return i.name === i.chapter ? '' : i.chapter;
     }
     return '';
@@ -700,7 +719,7 @@
     }
     const sp = i.type === 'spell';
     return el('button', {
-      class: 'card' + (state.sel === i.id ? ' sel' : '') + (i.upcoming ? ' dim' : '') + (sp ? ' sch sp-card' : ''),
+      class: 'card' + (state.sel === i.id ? ' sel' : '') + (i.upcoming ? ' dim' : '') + (sp ? ' sch sp-card' : '') + (sp && i.tier === 6 ? ' t6' : ''),
       style: sp ? schoolStyle(i.school) : null,
       'data-id': i.id, onclick: () => openItem(i.id),
     },
@@ -709,17 +728,22 @@
         showType ? el('span', { class: `badge ${i.type}` }, TYPE_ONE[i.type]) : null,
         el('span', { class: 'card-name', html: highlight(i.name, tokens) }),
         i.type === 'spell' && i.dice ? el('span', { class: 'dice' }, i.dice) : null,
+        sp && Spellbook ? Spellbook.seal(i) : null,
         sp && i.alsoSchools && i.alsoSchools.length ? el('span', { class: 'sh-with' }, 'Shared with ' + sharedWith(i, state.tab === 'spell' && state.school).map(x => x.replace(/ Magic$/, '')).join(', ')) : null,
         i.upcoming ? el('span', { class: 'badge soon' }, 'Coming soon') : null,
         i.sixth ? lockBadge('sixth', 'Sixth') : null,
         i.prime ? lockBadge('prime', 'Prime') : null,
         el('span', { class: 'card-sub' }, cardSub(i))),
       i.snippet ? el('div', { class: 'card-snip' }, i.snippet) : null,
+      sp && i.tier === 6 ? gildOrn() : null,
       tokens && i.heads && i.heads.length ? (() => {
         const hits = i.heads.filter(h => tokens.every(t => norm(h).includes(t)));
         return hits.length ? el('div', { class: 'card-hits', html: 'Includes ' + hits.slice(0, 4).map(h => highlight(h, tokens)).join(' · ') }) : null;
       })() : null);
   }
+
+  // the corner flourish on a tier 6 spell (site effects: gilded tier 6)
+  const gildOrn = () => el('span', { class: 'gild-orn', 'aria-hidden': 'true', html: '<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M38 2H14Q2 2 2 14v24"/><path d="M33 7H17Q7 7 7 17v16" opacity=".55"/><path d="M26 12q-7-3-11 2t3 9q6 1 6-5" opacity=".9"/><circle cx="38" cy="2" r="1.6" fill="currentColor"/><circle cx="2" cy="38" r="1.6" fill="currentColor"/><path d="M12 12l-5-5" opacity=".6"/></svg>' });
 
   function sectionKey(i) {
     switch (i.type) {
@@ -919,8 +943,14 @@
       box.replaceChildren(...renderHome());
       return;
     }
-    if (state.tab === 'spell' && !state.q && !state.school && !state.tier && !state.source) {
+    if (state.tab === 'spell' && state.cmp && Spellbook) {
+      box.replaceChildren(Spellbook.compareView(meta));
+      return;
+    }
+    if (state.tab === 'spell' && !state.q && !state.school && !state.tier && !state.source && !state.kind) {
       meta.textContent = 'Choose a school of magic, or use the filters above.';
+      const nf = Spellbook ? Spellbook.freshCount() : 0;
+      if (nf) meta.append(' ', el('button', { class: 'mini wax-btn', onclick: () => go({ kind: 'fresh' }, false) }, `${nf} spell${nf === 1 ? '' : 's'} new or changed since your last visit`));
       box.replaceChildren(el('div', { class: 'home-grid schools' }, ...DB.schools.map(sc => el('button', { class: 'home-tile spell sch sch-tile', style: schoolStyle(sc), onclick: () => go({ school: sc }, true) },
         sigil(sc, 'seal'),
         el('span', { class: 'lbl' }, sc.replace(/ Magic\b/, '')),
@@ -974,6 +1004,8 @@
     box.replaceChildren(...kids);
     if (state.tab === 'race' && state.sel && !ranked) meta.append(' ', el('button', { class: 'mini ov-back', onclick: () => go({ sel: null }, true) }, 'Races overview'));
     if (state.tab === 'spell' && state.school && state.sel && !ranked) meta.append(' ', el('button', { class: 'mini ov-back', onclick: () => go({ sel: null }, true) }, `${state.school} overview`));
+    // compare this school's subclasses (shown here as well as on the overview, which phones don't see)
+    if (state.tab === 'spell' && state.school && !ranked && Spellbook && Spellbook.candidates(state.school).length >= 2) meta.append(' ', el('button', { class: 'mini cmp-open', onclick: () => { go({ cmp: '1', sel: null }, true); window.scrollTo(0, 0); } }, 'Compare subclasses'));
   }
 
   function atlasCard(r) {
@@ -995,9 +1027,10 @@
     for (const s of spells) { if (!byTier.has(s.tier)) byTier.set(s.tier, []); byTier.get(s.tier).push(s); }
     return [...byTier.keys()].sort((a, b) => a - b).map(t => el('div', { class: 'spell-tier' },
       el('h3', {}, `Tier ${t}`),
-      ...byTier.get(t).map(s => el('div', { class: 'spell-row sch', style: schoolStyle(s.school), role: 'button', tabindex: '0', onclick: () => openItem(s.id), onkeydown: e => { if (e.key === 'Enter') openItem(s.id); } },
-        el('div', { class: 'sr-top' }, sigil(s.school, 'xs'), el('span', { class: 'nm' }, s.name), s.dice ? el('span', { class: 'dice' }, s.dice) : null),
-        el('div', { class: 'ds' }, s.desc)))));
+      ...byTier.get(t).map(s => el('div', { class: 'spell-row sch' + (s.tier === 6 ? ' t6' : ''), style: schoolStyle(s.school), role: 'button', tabindex: '0', onclick: () => openItem(s.id), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) openItem(s.id); } },
+        el('div', { class: 'sr-top' }, sigil(s.school, 'xs'), el('span', { class: 'nm' }, s.name), s.dice ? el('span', { class: 'dice' }, s.dice) : null, Spellbook ? Spellbook.seal(s) : null),
+        el('div', { class: 'ds' }, s.desc),
+        s.tier === 6 ? gildOrn() : null))));
   }
 
   function detailRace(i) {
@@ -1025,10 +1058,20 @@
       kv,
       el('div', { class: 'prose', html: md(i.body) }),
       schools.length ? section('Spells', el('div', { class: 'linklist' }, ...schools.map(s => linkBtn(s, () => showSpells({ school: s }))))) : null,
+      starterSection(groups),
       groups.length ? section('Subclasses', ...groups.map(g => el('div', { class: 'linkgroup' },
         (groups.length > 1 || g.title !== i.name) ? el('h3', {}, g.title) : null,
         el('div', { class: 'linklist' }, ...g.items.map(s => linkBtn(s.name + (s.upcoming ? ' · soon' : ''), () => openItem(s.id), s.upcoming, s.sixth)))))) : null,
     ];
+  }
+
+  // what each path of a magic class gets before choosing a subclass: the class-wide benefits' starter spells
+  function starterSection(groups) {
+    const gs = groups.filter(g => g.spellsTag && spellsFor(g.spellsTag).length);
+    if (!gs.length) return null;
+    return section('Starter spells', el('p', { class: 'd-note' }, `Buying a path's class-wide benefits gives you its starter spells straight away, with no subclass needed, along with every spell its school gives all its casters.`),
+      ...gs.map(g => { const ss = spellsFor(g.spellsTag);
+        return el('details', { class: 'starter' }, el('summary', {}, el('strong', {}, g.title), el('span', { class: 'starter-names' }, ss.map(s => s.name).join(', '))), ...spellList(ss)); }));
   }
 
   function detailSubclass(i) {
@@ -1045,16 +1088,32 @@
       (g.intro || shared.length) ? section(`Shared by all ${g.title} subclasses`,
         el('div', { class: 'shared' },
           g.intro ? el('div', { class: 'prose', html: md(g.intro) }) : null,
-          shared.length ? el('details', {}, el('summary', {}, `${shared.length} extra ${g.title} spells`), ...spellList(shared)) : null)) : null,
-      siblings.length ? section(`Other ${g.title} subclasses`, el('div', { class: 'linklist' }, ...siblings.map(s => linkBtn(s.name, () => openItem(s.id), s.upcoming, s.sixth)))) : null,
+          shared.length ? el('div', { class: 'starter-block' },
+            el('h3', { class: 'starter-h' }, `Starter spells`),
+            el('p', { class: 'd-note' }, `Every ${g.title} gets these ${shared.length} with the class-wide benefits, before choosing a subclass.`),
+            ...spellList(shared)) : null)) : null,
+      siblings.length ? section(`Other ${g.title} subclasses`, el('div', { class: 'linklist' }, ...siblings.map(s => linkBtn(s.name, () => openItem(s.id), s.upcoming, s.sixth))),
+        compareLink(i)) : null,
       cls ? section('Class', el('div', { class: 'linklist' }, linkBtn(`${cls.name} (${cls.category})`, () => openItem(cls.id)))) : null,
     ];
   }
+
+  // from a magic subclass's page: its school's subclasses side by side, this one first
+  function compareLink(i) {
+    const sc = schoolOfSub(i);
+    if (!sc || !Spellbook || !i.spellsTag) return null;
+    const cands = Spellbook.candidates(sc);
+    if (cands.length < 2 || !cands.includes(i)) return null;
+    const other = cands.find(c => c !== i);
+    return el('p', { class: 'cmp-link' }, el('button', { type: 'button', class: 'linkbtn', onclick: () => { go({ tab: 'spell', school: sc, cmp: `${i.id},${other.id}`, sel: null, tier: 0, source: '', kind: '', q: '' }, true); window.scrollTo(0, 0); } }, `Compare ${g0(i)} subclasses side by side`));
+  }
+  const g0 = i => i.group.title;
 
   function detailSpell(i) {
     const avail = i.sources.map(tag => {
       const ref = DB.sourceIndex.get(tag);
       if (ref && ref.subId) return linkBtn(tag, () => openItem(ref.subId));
+      if (ref && ref.classId && ref.group && ref.group.items.length) return linkBtn(`${tag}: starter spell, no subclass needed`, () => openItem(ref.group.items[0].id));
       if (ref && ref.classId && DB.byId.has(ref.classId)) return linkBtn(tag, () => openItem(ref.classId));
       return linkBtn(tag, () => showSpells({ source: tag }));
     });
@@ -1063,10 +1122,11 @@
         el('div', { class: 'sp-seal-t' }, el('span', { class: 'sch-name' }, i.school),
           el('span', { class: 'pips', title: `Tier ${i.tier} of 9`, 'aria-label': `Tier ${i.tier}` }, ...Array.from({ length: 9 }, (_, k) => el('span', { class: k < i.tier ? 'on' : '' }))))),
       el('div', { class: 'stats' }, stat('Tier', String(i.tier)), stat('School', i.school), i.alsoSchools && i.alsoSchools.length ? stat('Shared with', i.alsoSchools.join(', ')) : null, stat('Dice / effect', i.dice)),
-      el('div', { class: 'prose' }, el('p', {}, i.desc)),
+      el('div', { class: 'prose' }, el('p', { class: 'sp-desc' }, i.desc)),
+      Spellbook ? Spellbook.rollRow(i) : null,
       section('Available to', i.sources.length
         ? el('div', { class: 'linklist' }, ...avail)
-        : el('p', { class: 'notice' }, `A general ${i.school} spell — any caster with access to ${i.school} can learn it.`)),
+        : el('p', { class: 'notice' }, `A ${i.school} school spell: every caster of ${i.school} gets it with their class-wide benefits, no subclass needed.`)),
       section('More', el('div', { class: 'linklist' },
         linkBtn(`All ${i.school} spells`, () => showSpells({ school: i.school })),
         ...(i.alsoSchools || []).map(sc => linkBtn(`All ${sc} spells`, () => showSpells({ school: sc }))),
@@ -1094,9 +1154,18 @@
     const pane = $('#detail');
     const layout = $('.layout');
     if (state.tab !== 'chars') document.body.classList.remove('cc-open');
+    layout.classList.toggle('cmp-wide', state.tab === 'spell' && !!state.cmp);
     // a spell, a school or a magic subclass tints the reading page in its school's colours
-    const tint = school => { pane.classList.toggle('sch', !!school); pane.classList.toggle('sch-pane', !!school); if (school) { const L = lookOf(school); pane.style.setProperty('--sc-l', L.l); pane.style.setProperty('--sc-d', L.d); } else { pane.style.removeProperty('--sc-l'); pane.style.removeProperty('--sc-d'); } };
-    { const it = state.sel && DB.byId.get(state.sel); tint(it && it.type === 'spell' ? it.school : it && it.type === 'subclass' ? schoolOfSub(it) : !it && state.tab === 'spell' && state.school ? state.school : null); }
+    const MG = ['--mg-ll', '--mg-lr', '--mg-dl', '--mg-dr'];
+    const tint = school => {
+      pane.classList.toggle('sch', !!school); pane.classList.toggle('sch-pane', !!school);
+      if (school) { const L = lookOf(school); pane.style.setProperty('--sc-l', L.l); pane.style.setProperty('--sc-d', L.d); } else { pane.style.removeProperty('--sc-l'); pane.style.removeProperty('--sc-d'); }
+      // the school's marginalia down both edges of the page (site effects: school marginalia)
+      const mg = school && Spellbook ? Spellbook.marginStyle(school) : '';
+      pane.classList.toggle('mg', !!mg);
+      if (mg) for (const kv of mg.split(';')) { const k = kv.indexOf(':'); pane.style.setProperty(kv.slice(0, k), kv.slice(k + 1)); } else MG.forEach(k => pane.style.removeProperty(k));
+    };
+    { const it = state.sel && DB.byId.get(state.sel); pane.classList.toggle('t6-pane', !!(it && it.type === 'spell' && it.tier === 6)); tint(it && it.type === 'spell' ? it.school : it && it.type === 'subclass' ? schoolOfSub(it) : !it && state.tab === 'spell' && state.school ? state.school : null); }
     if (!DM_TABS.includes(state.tab)) document.body.classList.remove('bs-wide', 'bs-card-open');
     if (state.tab !== 'craft') document.body.classList.remove('cf-wide');
     if (state.tab !== 'all' || state.q) document.body.classList.remove('hm-wide');
@@ -1163,6 +1232,12 @@
       if (!state.ses) document.title = 'Session notes · Player’s Handbook';
       return;
     }
+    if (state.tab === 'spell' && state.cmp) {   // comparing subclasses: the comparison takes the full width
+      pane.replaceChildren(); pane.classList.remove('overview');
+      layout.classList.add('no-detail'); document.body.classList.remove('has-detail');
+      document.title = 'Compare subclasses · Player’s Handbook';
+      return;
+    }
     const i = state.sel && DB.byId.get(state.sel);
     document.body.classList.toggle('has-detail', !!i);
     const noDetail = !i && state.tab === 'all' && !state.q;
@@ -1186,7 +1261,7 @@
     if (i.type === 'class') kicker.push(i.category);
     if (i.type === 'race') kicker.push(i.group);
     if (i.type === 'subclass') kicker.push(i.group.title);
-    if (i.type === 'spell') kicker.push(`${i.school} · Tier ${i.tier}`);
+    if (i.type === 'spell') { kicker.push(`${i.school} · Tier ${i.tier}`); const sl = Spellbook && Spellbook.seal(i, true); if (sl) kicker.push(sl); }
     if (DOC_TYPES.includes(i.type) && i.name !== i.chapter) kicker.push(i.chapter);
     if (i.upcoming) kicker.push(el('span', { class: 'badge soon' }, 'Coming soon'));
     if (i.sixth) kicker.push(lockBadge('sixth', 'Sixth'));
@@ -1235,7 +1310,7 @@
       const src = new Map();
       const ownSchool = t => { const m = t.match(/\(([^)]+)\)/); return !m || `${m[1]} Magic` === state.school || !DB.schools.includes(`${m[1]} Magic`); };
       for (const x of all) for (const t of (x.sources.length ? x.sources : ['__general'])) if (t === '__general' || ownSchool(t)) src.set(t, (src.get(t) || 0) + 1);
-      const label = t => t === '__general' ? `Anyone with ${state.school}` : t;
+      const label = t => t === '__general' ? `School spells: every ${state.school} caster` : starterGroup(t) ? `${t}: starter spells` : t;
       return [
         el('div', { class: 'd-kicker' }, el('span', { class: 'badge spell' }, 'School'), `${all.length} spells`),
         el('div', { class: 'sp-seal' }, sigil(state.school, 'lg'), el('h1', { class: 'd-title' }, state.school)),
@@ -1243,8 +1318,11 @@
           class: 'stat ov-stat' + (state.tier === t ? ' on' : ''), title: `Show only tier ${t}`, onclick: () => go({ tier: state.tier === t ? 0 : t }, false),
         }, el('span', { class: 'k' }, `Tier ${t}`), el('span', { class: 'v' }, String(tiers.get(t)))))),
         section('Who learns these', el('div', { class: 'linklist' }, ...[...src.entries()].sort((a, b) => b[1] - a[1] || label(a[0]).localeCompare(label(b[0])))
-          .map(([t, n]) => el('button', { class: 'linkbtn' + (state.source === t ? ' on' : ''), onclick: () => go({ source: state.source === t ? '' : t }, false) }, label(t), el('span', { class: 'ov-n' }, ` ${n}`))))),
+          .map(([t, n]) => { const v = starterGroup(t) ? '=' + t : t; return el('button', { class: 'linkbtn' + (state.source === v ? ' on' : ''), onclick: () => go({ source: state.source === v ? '' : v }, false) }, label(t), el('span', { class: 'ov-n' }, ` ${n}`)); }))),
         nShared ? el('p', { class: 'd-note' }, `${nShared} of these are shared with another school, and are marked in the list.`) : null,
+        Spellbook && Spellbook.candidates(state.school).length >= 2 ? section('Compare', el('div', { class: 'linklist' },
+          linkBtn('Compare subclasses side by side', () => go({ cmp: '1' }, true)))) : null,
+        (() => { const nf = Spellbook ? Spellbook.freshCount(state.school) : 0; return nf ? el('p', { class: 'd-note' }, el('button', { class: 'mini wax-btn', onclick: () => go({ kind: 'fresh' }, false) }, `${nf} new or changed since your last visit`)) : null; })(),
         el('p', { class: 'd-note ov-hint' }, 'Pick a spell on the left to read it. The tiers and names above filter the list.'),
       ];
     }
@@ -1252,6 +1330,9 @@
   }
 
   function render() {
+    if (Spellbook && state.tab === 'spell' && state.sel) Spellbook.markRead(state.sel);
+    // the character a player last opened rolls their spells' dice (spellbook.js)
+    if (state.tab === 'chars' && state.char && state.char !== 'new') { try { localStorage.setItem('hb-last-char', JSON.stringify(state.char)); } catch (e) { /* fine */ } }
     const input = $('#q');
     if (input.value !== state.q) input.value = state.q;
     if (!state.sel) document.title = 'Player’s Handbook';
@@ -1260,6 +1341,7 @@
     renderResults();
     renderDetail();
     renderFoot();
+    if (Spellbook) Spellbook.decorate();
   }
 
 
@@ -1316,6 +1398,7 @@
     $('#results').replaceChildren(el('div', { class: 'empty' }, 'Loading the handbook…'));
     try {
       const stP = fetch('content/statuses.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      const chP = fetch('content/spell-changes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
       const entries = await Promise.all(TYPES.map(async t => {
         const r = await fetch(FILES[t], { cache: 'no-cache' });
         if (!r.ok) throw new Error(`${FILES[t]}: ${r.status}`);
@@ -1325,6 +1408,7 @@
       const texts = Object.fromEntries(entries);
       texts.adv = texts.adv.replace('{{status-effects}}', () => statusMd(STATUSES));
       build(texts);
+      if (Spellbook) Spellbook.loadChanges(await chP);
     } catch (err) {
       console.error(err);
       $('#results').replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Couldn’t load the content files'),
@@ -1392,6 +1476,7 @@
   const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
   const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, sealStyle, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes }) : null;

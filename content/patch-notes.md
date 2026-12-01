@@ -7,6 +7,36 @@
 
 # 2026
 
+## 1 Dec 2026
+
+- **Mind, Light and Dark, Natural, and Creation and Destruction class-wide benefits:** their school's feature only → also no daily limit on tier 1 spells and daily limits for tiers 2–6, like every other caster
+- **Summoner and Hemomancer class-wide benefits:** no daily spell limits → the same daily limits as every other caster
+- **Class-wide benefits:** extra hit points and stat increases → removed; HP and stats come from levelling up
+- **Starting gear:** a choice of weapons or gear for most classes → removed, except Bard, Runesmith and Skinwalker gear, the Tinkerer's bag of materials and the Beastmaster's familiar item
+- **Character builder:** — → recommended starting gear for every character: pick from an adventurer's pack to suit your backstory, one of two or three weapons for your class, and armour for your class
+- **School spells:** left off characters → every caster gets their school's spells with their class-wide benefits, on the sheet and in the attack suggestions
+- **Shaman spells:** none of the school spells → build your own list of 12 from the school spells of Fire, Water, Earth, Air and Nature Magic, chosen in the character builder
+- **Starter spells:** six extra spells folded away on subclass pages → shown as each path's starter spells on its subclass pages, the class page, spell cards and pages, the spell filters and the character builder
+- **Game terms:** statuses and a few rules terms → every term the rules define, each school's and class's own mechanics, and every class trait, explained wherever they're used
+- **Core rules terms:** — → bonus action, concentration, boss, non-boss, AoE, resistance, immunity, crit, short rest, long rest, hidden and invisible
+
+## 30 Nov 2026
+
+- **Mage spells (Light and Dark, Mind, Natural, Creation and Destruction):** mostly plain damage, healing and status effects → every Mage spell in these schools reworked, many renamed, each with its own twist
+- **Light and Dark tier 6:** Second Sun, Endless Dusk, Dusk Unending, Spectrum Storm, The Void Opens → Noon Eternal, Every Shadow a Door, The Scales, The Prism, Unwritten
+- **Mind tier 6:** Mind Over Magic, The Dream Made Real, Throne of Minds, Mind of the Many, Psychic Cataclysm → Unlearning, The Waking Dream, Wear the Crown, One Mind, Breaking Point
+- **Natural tier 6:** Font of Vitality, Death's Door Opens, Soulstorm, The Green Wakes, The Great Cycle → Undying Spring, The Appointed Hour, The Great Exchange, Take Root, Wheel of Rebirth
+- **Creation and Destruction tier 6:** Let There Be, Total Annihilation, The Great Change, The Long Decay, Remake the Land → First Breath, Cascade, Inversion, The End Comes Early, Fold the World
+- **Tier 6 length:** 1d4 turns for nearly all → each its own: some instant, some two or three turns, some until combat ends, one at a moment you name
+- **Spell dice:** read off the page → tap them on a spell's page to roll; signed in with a character in a campaign, the roll goes in the table's dice log
+- **Game terms:** — → statuses and rules terms in spells and subclasses are underlined; hover or tap one to read what the rules say
+- **Spell filters:** school, tier and who learns it → also by type: damage, healing, control, utility, reaction, bonus action, and new or changed
+- **New and changed spells:** — → a wax seal on each one until you open it
+- **Subclasses:** one at a time → compare two or three of a school's subclasses side by side, spell by spell
+- **Spell uses:** added by hand in Play mode → classes with daily spell limits get a row of uses per tier, with New day to bring them back
+- **Tier 6 spells:** — → gilded, with a gold border and an illuminated capital
+- **Spell and subclass pages:** — → each school's own drawings down the margins
+
 ## 29 Nov 2026
 
 - **Gods' banners:** one simple symbol each → the Primordials, the Erased and the Thrones each carry their own holy symbol on a full standard

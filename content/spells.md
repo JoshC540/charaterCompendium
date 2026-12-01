@@ -6,7 +6,8 @@
     - Spell name | dice/effect | source | description
 
   "dice/effect" and "source" can be left empty, e.g.  - Manalight | | | Using pure mana you create an orb of light.
-  "source" says which class or subclass gets the spell. Leave it empty for spells anyone in the school can learn.
+  "source" says which class or subclass gets the spell. Leave it empty for a school spell: every caster of the school
+  gets those with their class-wide benefits, like the starter spells.
   A spell shared by several subclasses lists them separated by ";".
   Subclass pages show every spell whose source matches their "spells:" line.
 -->
@@ -459,94 +460,94 @@
 - Force Dart |  |  | 1d2 force to a target.
 - Shape Matter |  |  | Reshape a small object of wood, stone or metal by hand.
 - Spark of Making |  |  | Create light, heat or a small flame from nothing for an hour.
-- Make Do |  | Mage (Creation and Destruction) | Conjure any simple tool for a minute.
-- Crack |  | Mage (Creation and Destruction) | A lock, chain or hinge you touch breaks.
-- Sense Making |  | Mage (Creation and Destruction) | Learn what an object is made of and how it was made.
-- Conjure Tool |  | Mage (Creation and Destruction) – Genesis | Create any tool or weapon you know well for an hour.
-- Spark of Life |  | Mage (Creation and Destruction) – Genesis | Animate a small object to follow simple orders for an hour.
-- Bridge of Force |  | Mage (Creation and Destruction) – Genesis | Create a 20ft bridge of solid force for 1d4 turns.
-- Erase |  | Mage (Creation and Destruction) – Annihilation | 1d6 force; on a kill the target is disintegrated.
-- Unmake Lock |  | Mage (Creation and Destruction) – Annihilation | A lock, seal or barrier of tier 1 magic or lower is destroyed.
-- Crumble |  | Mage (Creation and Destruction) – Annihilation | A small wall or structure up to 5ft across collapses.
-- Alter |  | Mage (Creation and Destruction) – Transmutation | Change the colour, texture or temperature of an object.
-- Stone to Mud |  | Mage (Creation and Destruction) – Transmutation | Turn a 5ft patch of stone to mud for a minute.
-- Sharpen |  | Mage (Creation and Destruction) – Transmutation | A weapon becomes razor sharp: +1d4 on its next hit.
-- Rust |  | Mage (Creation and Destruction) – Entropy | A non-magical metal object rusts badly; armour loses 1 min hit, weapons lose 1 damage.
-- Weariness |  | Mage (Creation and Destruction) – Entropy | A target takes -1 to all rolls until its next turn.
-- Rot Wood |  | Mage (Creation and Destruction) – Entropy | A wooden object or structure up to 5ft across rots and gives way.
-- Door From Nothing |  | Mage (Creation and Destruction) – Worldshaping | Create a door through a wall up to 5ft thick for a minute.
-- Level Ground |  | Mage (Creation and Destruction) – Worldshaping | Flatten or smooth a 10ft area of ground.
-- Mark the Place |  | Mage (Creation and Destruction) – Worldshaping | Mark a location; you always know the way back to it.
+- Make Do |  | Mage (Creation and Destruction) | Conjure any simple tool for a minute. It always looks slightly second-hand.
+- Crack |  | Mage (Creation and Destruction) | A lock, chain or hinge you touch breaks with a sound like a knuckle. Gain 1 Essence the first time each day.
+- Maker's Mark |  | Mage (Creation and Destruction) | Touch an object and learn what it is made of, how it was made and who made it, if they left anything of themselves in it.
+- Conjure Tool |  | Mage (Creation and Destruction) – Genesis | Create any tool or weapon you know well, for an hour. The better you know it, the better it is: one you own comes out with your initials on it.
+- Little Helper |  | Mage (Creation and Destruction) – Genesis | Animate a small object to follow simple orders for an hour. It takes its job very seriously.
+- Bridge of Force |  | Mage (Creation and Destruction) – Genesis | Create a 20ft bridge of solid force for 1d4 turns. Spend 1 Essence and it has a handrail and lasts an hour.
+- Erase | 1d6 force | Mage (Creation and Destruction) – Annihilation | 1d6 force, rubbing the target out at the edges. On a kill it is disintegrated, and nothing is left but its outline in dust.
+- Unmake Lock |  | Mage (Creation and Destruction) – Annihilation | A lock, seal or barrier of tier 1 magic or lower simply stops existing. The door is still shut, but there is nothing holding it.
+- Crumble |  | Mage (Creation and Destruction) – Annihilation | A wall or structure up to 5ft across falls in on itself as if it had been empty inside all along.
+- Alter |  | Mage (Creation and Destruction) – Transmutation | Change the colour, texture or temperature of an object for an hour: a hot handle, a soft sword hilt, a blue loaf.
+- Stone to Mud |  | Mage (Creation and Destruction) – Transmutation | A 5ft patch of stone turns to mud for a minute. Anything standing on it when it sets again is stuck fast.
+- Hone |  | Mage (Creation and Destruction) – Transmutation | Change the edge of a weapon into the idea of sharpness: +1d4 on its next hit, and it cuts paper just by falling on it.
+- Rust | 1 | Mage (Creation and Destruction) – Entropy | Years of rust in a heartbeat: a non-magical metal object corrodes, armour loses 1 Min hit, weapons lose 1 damage. It smells of old rain.
+- Weariness |  | Mage (Creation and Destruction) – Entropy | Give a target a week's tiredness at once: -1 to all rolls until its next turn, and a strong urge to sit down.
+- Rot Wood |  | Mage (Creation and Destruction) – Entropy | A wooden object or structure up to 5ft across rots through and gives way, beetles and all.
+- Door From Nothing |  | Mage (Creation and Destruction) – Worldshaping | Draw a door on a wall up to 5ft thick and it opens, for a minute. Knock first; you never quite know what is on the other side.
+- Level Ground |  | Mage (Creation and Destruction) – Worldshaping | Smooth a 10ft area of ground flat as a table. Dropped coins roll to the middle.
+- Mark the Place |  | Mage (Creation and Destruction) – Worldshaping | Mark a place in the world. You always know the way back to it, and you can feel it if someone else is standing there.
 
 ## Tier 2
 - Conjure Barrier |  |  | A wall of force 10ft across with 20 HP, lasting 1d4 turns.
 - Disintegrating Touch |  |  | 3d6 force to a creature or object you touch.
 - Fabricate |  |  | Turn raw materials into a finished item in a minute.
 - Shatterpoint |  |  | Every brittle object in a 10ft area breaks; constructs there take 3d6.
-- Force Shield (Reaction) |  | Mage (Creation and Destruction) | Block the next 1d10 damage to an ally.
-- Unmake Weapon |  | Mage (Creation and Destruction) | A non-magical weapon held by a target crumbles (STR save resists).
-- Conjured Blade |  | Mage (Creation and Destruction) – Genesis | Create a weapon of force for the combat (1d10 force, counts as magic).
-- Wall of Making |  | Mage (Creation and Destruction) – Genesis | A 20ft wall of stone or wood rises from nothing (40 HP).
-- Disintegrating Bolt |  | Mage (Creation and Destruction) – Annihilation | 1d12 force; non-magical armour struck loses 2 min hit for the combat.
-- Break Barrier |  | Mage (Creation and Destruction) – Annihilation | Destroy a magical barrier or shield of tier 3 or lower.
-- Turn Weapon |  | Mage (Creation and Destruction) – Transmutation | A non-magical weapon turns to wood or glass for 1d3 turns (STR save resists).
-- Water to Wine |  | Mage (Creation and Destruction) – Transmutation | Change one liquid into another for an hour.
-- Decay Strike |  | Mage (Creation and Destruction) – Entropy | 1d10, and the target takes 1d4 at the start of each turn for 1d3 turns.
-- Fade |  | Mage (Creation and Destruction) – Entropy | A magical effect of tier 2 or lower ends early.
-- Fold Room |  | Mage (Creation and Destruction) – Worldshaping | Make a room seem larger or smaller inside than outside for an hour.
-- Raise Earth |  | Mage (Creation and Destruction) – Worldshaping | Raise a 10ft platform or pillar of earth.
+- Force Shield (Reaction) |  | Mage (Creation and Destruction) | Make a pane of force in front of an ally: it blocks the next 1d10 damage to them. Spend 1 Essence and it blocks 1d10 + 1d6.
+- Unmake Weapon |  | Mage (Creation and Destruction) | A non-magical weapon in a target's hand crumbles to its raw parts (STR save resists): a sword becomes ore, a bow becomes a stick and some string.
+- Conjured Blade | 1d10 force | Mage (Creation and Destruction) – Genesis | Make a weapon of force for the combat (1d10 force, counts as magic), in any shape you can picture. Spend Essence on it and each point adds 1d6 to its first hit.
+- Wall of Making |  | Mage (Creation and Destruction) – Genesis | A 20ft wall of stone or wood rises from nothing (40 HP), complete with any doors, arrow slits or windows you want in it.
+- Disintegrating Bolt | 1d12 force | Mage (Creation and Destruction) – Annihilation | 1d12 force, and any non-magical armour it hits loses 2 Min hit for the combat where a hole has been erased through it.
+- Break Barrier |  | Mage (Creation and Destruction) – Annihilation | Destroy a magical barrier or shield of tier 3 or lower. It does not shatter; it just is not there any more. Gain 1 Essence.
+- Turn Weapon |  | Mage (Creation and Destruction) – Transmutation | A non-magical weapon turns to wood, glass or bread for 1d3 turns (STR save resists). Bread is funnier.
+- Water to Wine |  | Mage (Creation and Destruction) – Transmutation | Change one liquid into another for an hour: water to wine, wine to water, poison to milk. It changes back inside whoever drank it.
+- Decay Strike | 1d10 + 1d4/turn | Mage (Creation and Destruction) – Entropy | 1d10, and the wound keeps getting older: 1d4 at the start of each of the target's turns for 1d3 turns.
+- Fade |  | Mage (Creation and Destruction) – Entropy | Hurry a magical effect of tier 2 or lower to its end. It runs out early, as everything does eventually.
+- Fold Room |  | Mage (Creation and Destruction) – Worldshaping | Make a room bigger or smaller inside than outside for an hour. A cupboard can hold a bed; a hall can feel like a cupboard.
+- Raise Earth |  | Mage (Creation and Destruction) – Worldshaping | Raise a 10ft platform or pillar of earth. Anyone standing on the spot goes up with it.
 
 ## Tier 3
 - Genesis |  |  | Create a construct from nothing (30 HP, 1d10) that serves you for a day.
 - Annihilation Ray |  |  | 10d6 force in a line; non-magical objects in the line are destroyed.
 - Remake |  |  | Turn a non-magical object into another object of similar size.
-- Pocket of Nothing |  | Mage (Creation and Destruction) | Create a small extradimensional space that holds up to a chest's worth of items for a day.
-- Created Servant |  | Mage (Creation and Destruction) – Genesis | Create a humanoid construct (40 HP, 2d8) that serves you until combat ends.
-- Armour From Nothing |  | Mage (Creation and Destruction) – Genesis | An ally gains created armour: min hit +6 for 1d4 turns.
-- Annihilating Touch |  | Mage (Creation and Destruction) – Annihilation | 2d10 force to a target you touch; ignores min hit.
-- Unmaking Wave |  | Mage (Creation and Destruction) – Annihilation | 2d8 force in a 15ft cone; non-magical objects in it are destroyed.
-- Flesh to Stone |  | Mage (Creation and Destruction) – Transmutation | A creature's limbs stiffen; it is slowed for 1d3 turns (STR save each turn).
-- Lead to Gold |  | Mage (Creation and Destruction) – Transmutation | Turn a small amount of base metal into a precious one for a day.
-- Crumbling Touch |  | Mage (Creation and Destruction) – Entropy | 2d8, and the target's armour min hit drops by 3 until it rests.
-- Slow Time |  | Mage (Creation and Destruction) – Entropy | A target is slowed: it can act only every other turn for 1d3 turns (WIS save resists).
-- Pocket Realm |  | Mage (Creation and Destruction) – Worldshaping | Open a small realm 20ft across that only you can enter, for a day.
-- Seal Space |  | Mage (Creation and Destruction) – Worldshaping | Seal a room so that nothing can enter or leave it by any means of tier 3 or lower, for an hour.
+- Pocket of Nothing |  | Mage (Creation and Destruction) | Fold a small space out of nothing that holds a chest's worth of things for a day. Whatever is left in it when the day ends is gone; you gain 1 Essence for it.
+- Made Servant |  | Mage (Creation and Destruction) – Genesis | Create a humanoid construct (40 HP, 2d8) that serves you until combat ends. Spend Essence and each point gives it +1d6 HP and a little more personality.
+- Armour From Nothing |  | Mage (Creation and Destruction) – Genesis | Build armour onto an ally plate by plate: Min hit +6 for 1d4 turns. It fits better than anything they own.
+- Annihilating Touch | 2d10 force | Mage (Creation and Destruction) – Annihilation | 2d10 force to a target you touch, ignoring Min hit. Where you touched, there is a hand-shaped absence.
+- Unmaking Wave | 2d8 force (15ft cone) | Mage (Creation and Destruction) – Annihilation | 2d8 force in a 15ft cone. Non-magical objects in it are destroyed, and you gain 1 Essence however many there were.
+- Flesh to Stone |  | Mage (Creation and Destruction) – Transmutation | A creature's limbs start turning to stone: slowed for 1d3 turns (STR save each turn). Grey creeps up from its feet as it goes.
+- Lead to Gold |  | Mage (Creation and Destruction) – Transmutation | Turn a small amount of base metal into a precious one for a day. It turns back at the worst possible moment.
+- Crumbling Touch | 2d8 | Mage (Creation and Destruction) – Entropy | 2d8, and the target's armour ages decades: its Min hit drops by 3 until it rests.
+- Slow Time |  | Mage (Creation and Destruction) – Entropy | Wind down a target's clock: it can act only every other turn for 1d3 turns (WIS save resists). Its words come out long and low.
+- Pocket Realm |  | Mage (Creation and Destruction) – Worldshaping | Open a little realm 20ft across that only you can enter, for a day. You choose its weather; it remembers what you chose last time.
+- Seal Space |  | Mage (Creation and Destruction) – Worldshaping | Seal a room so that nothing can enter or leave it by any means of tier 3 or lower, for an hour. From inside, the doors are painted on.
 
 ## Tier 4
-- Siege of Creation |  | Mage (Creation and Destruction) – Genesis | Create a ballista or catapult of force that fires each turn for 1d4 turns (3d8).
-- House From Nothing |  | Mage (Creation and Destruction) – Genesis | Create a stone house with beds, doors and a hearth that lasts a day.
-- Many Hands |  | Mage (Creation and Destruction) – Genesis | Create four small constructs (15 HP, 1d8) until combat ends.
-- Erasure |  | Mage (Creation and Destruction) – Annihilation | 3d10 force; a non-boss reduced to 0 is erased from existence.
-- Bring Down |  | Mage (Creation and Destruction) – Annihilation | A structure up to a large building's size collapses.
-- Unmade Ground |  | Mage (Creation and Destruction) – Annihilation | A 20ft area of ground vanishes, leaving a pit 20ft deep.
-- Lesser Shape |  | Mage (Creation and Destruction) – Transmutation | A non-boss makes a WIS save or becomes a harmless animal for 1d3 turns.
-- Transmute Terrain |  | Mage (Creation and Destruction) – Transmutation | Change a 30ft area of ground into stone, mud, water or sand.
-- Iron Body |  | Mage (Creation and Destruction) – Transmutation | An ally's body turns to living iron for 1d4 turns: damage taken is reduced by 10.
-- Entropic Field |  | Mage (Creation and Destruction) – Entropy | For 1d4 turns, enemies within 20ft take 2d8 at the start of each turn and their buffs end twice as fast.
-- Age Foe |  | Mage (Creation and Destruction) – Entropy | A non-boss ages decades in a moment: -3 to all rolls until it rests.
-- Wear Down |  | Mage (Creation and Destruction) – Entropy | Destroy a non-magical object up to the size of a door, or deal 3d8 to a construct.
-- Reshape Battlefield |  | Mage (Creation and Destruction) – Worldshaping | Raise or lower ground in a 40ft area: walls, pits, ramps and cover where you choose.
-- Bridge the Gap |  | Mage (Creation and Destruction) – Worldshaping | Fold space to make two points up to 300ft apart touch for 1d4 turns.
-- Labyrinth |  | Mage (Creation and Destruction) – Worldshaping | A target makes a WIS save or is lost in a maze of folded space for 1d3 turns.
+- Siege Engine | 3d8/turn | Mage (Creation and Destruction) – Genesis | Build a ballista or catapult of force that fires each turn for 1d4 turns (3d8). Spend Essence and each point adds a turn.
+- House From Nothing |  | Mage (Creation and Destruction) – Genesis | Raise a stone house with beds, doors, a hearth and a kettle already warm. It lasts a day.
+- Many Hands |  | Mage (Creation and Destruction) – Genesis | Make four small constructs (15 HP, 1d8) until combat ends. They argue among themselves about who you like best.
+- Erasure | 3d10 force | Mage (Creation and Destruction) – Annihilation | 3d10 force. A non-boss reduced to 0 is erased from existence, and the people who knew it have trouble remembering its face.
+- Bring It Down |  | Mage (Creation and Destruction) – Annihilation | Unmake the one stone that holds everything else up: a structure up to the size of a large building collapses. Gain 1 Essence.
+- Unmade Ground |  | Mage (Creation and Destruction) – Annihilation | A 20ft area of ground stops being there, leaving a pit 20ft deep with very clean sides.
+- Into a Toad |  | Mage (Creation and Destruction) – Transmutation | A non-boss makes a WIS save or becomes a harmless animal of your choice for 1d3 turns. It keeps its own eyes.
+- Transmute Terrain |  | Mage (Creation and Destruction) – Transmutation | Turn a 30ft area of ground into stone, mud, water, sand or glass.
+- Iron Body |  | Mage (Creation and Destruction) – Transmutation | An ally's body turns to living iron for 1d4 turns: damage taken is reduced by 10. They ring when hit.
+- Entropic Field | 2d8/turn | Mage (Creation and Destruction) – Entropy | For 1d4 turns, time runs fast within 20ft of you: enemies take 2d8 at the start of each turn, and their buffs end twice as fast.
+- Age Foe |  | Mage (Creation and Destruction) – Entropy | A non-boss ages decades in a moment: -3 to all rolls until it rests. Its weapons age with it.
+- Wear Down | 3d8 to constructs | Mage (Creation and Destruction) – Entropy | A thousand years of weather in a minute: destroy a non-magical object up to the size of a door, or deal 3d8 to a construct.
+- Reshape Battlefield |  | Mage (Creation and Destruction) – Worldshaping | Raise or lower ground across a 40ft area: walls, pits, ramps and cover wherever you choose.
+- Bridge the Gap |  | Mage (Creation and Destruction) – Worldshaping | Fold space so two points up to 300ft apart touch for 1d4 turns. Arrows fired through it come out the other end.
+- Labyrinth |  | Mage (Creation and Destruction) – Worldshaping | A target makes a WIS save or is lost in a maze of folded space for 1d3 turns. When it gets out, it is somewhere you chose.
 
 ## Tier 5
-- Greater Genesis |  | Mage (Creation and Destruction) – Genesis | Create a great construct (80 HP, 3d10) until combat ends.
-- Made Whole |  | Mage (Creation and Destruction) – Genesis | Recreate a destroyed object or limb exactly as it was.
-- Oblivion Ray |  | Mage (Creation and Destruction) – Annihilation | 4d12 force in a 60ft line, ignoring all barriers.
-- Unmake Magic Item |  | Mage (Creation and Destruction) – Annihilation | Destroy a magic item (the holder makes a STR save to keep hold of it; legendary items cannot be destroyed).
-- Petrify |  | Mage (Creation and Destruction) – Transmutation | A non-boss makes a STR save or turns to stone until it is restored. A boss is slowed for 1d3 turns.
-- True Transmutation |  | Mage (Creation and Destruction) – Transmutation | Permanently change one non-magical object into another of similar size.
-- Heat Death |  | Mage (Creation and Destruction) – Entropy | 4d10 cold; the target cannot gain heat, light or fire effects for 1d4 turns.
-- End of Days |  | Mage (Creation and Destruction) – Entropy | For 1d4 turns, every effect an enemy within 30ft has ends one turn early, every turn.
-- Raise an Island |  | Mage (Creation and Destruction) – Worldshaping | Lift land or seabed 60ft across up to 30ft over a day; it stays.
-- Demiplane |  | Mage (Creation and Destruction) – Worldshaping | Create a realm up to 100ft across with weather and features you choose, lasting a week.
+- Greater Genesis |  | Mage (Creation and Destruction) – Genesis | Build a great construct (80 HP, 3d10) until combat ends, in any shape you can picture. Spend Essence and each point gives it one feature: wings, a second set of arms, a voice.
+- Made Whole |  | Mage (Creation and Destruction) – Genesis | Remake a destroyed object or lost limb exactly as it was, down to the scratches and the freckles.
+- Oblivion Ray | 4d12 force (60ft line) | Mage (Creation and Destruction) – Annihilation | 4d12 force in a 60ft line, ignoring all barriers. The line it leaves through walls and trees stays perfectly straight and perfectly clean.
+- Unmake Magic Item |  | Mage (Creation and Destruction) – Annihilation | Destroy a magic item (the holder makes a STR save to keep hold of it; legendary items cannot be destroyed). Gain Essence equal to its tier.
+- Set in Stone |  | Mage (Creation and Destruction) – Transmutation | A non-boss makes a STR save or turns to stone until it is restored, mid-step and mid-expression. A boss is slowed for 1d3 turns.
+- True Transmutation |  | Mage (Creation and Destruction) – Transmutation | Permanently change one non-magical object into another of similar size. A table can become a boat; a statue can become the man it was carved from, for better or worse.
+- Heat Death | 4d10 cold | Mage (Creation and Destruction) – Entropy | Show a target the cold at the end of time: 4d10 cold, and it cannot gain heat, light or fire effects for 1d4 turns.
+- End of Days |  | Mage (Creation and Destruction) – Entropy | For 1d4 turns, every effect on an enemy within 30ft ends one turn early, every turn. Their candles burn down as you watch.
+- Raise an Island |  | Mage (Creation and Destruction) – Worldshaping | Lift land or seabed 60ft across up to 30ft over a day. It stays, and it will be on the next map someone draws.
+- Demiplane |  | Mage (Creation and Destruction) – Worldshaping | Create a realm up to 100ft across with weather and features you choose, lasting a week. It has one door, and you decide where it opens.
 
 ## Tier 6
-- Let There Be |  | Mage (Creation and Destruction) – Genesis | Create anything that fits in a 40ft cube and could plausibly be built by hand: a fort, a ship, a tower, a bridge. It lasts a day; once per long rest you may make it permanent by spending all your Essence.
-- Total Annihilation |  | Mage (Creation and Destruction) – Annihilation | A sphere 40ft across is erased: everything inside takes 6d10 force, non-magical objects vanish, and non-bosses reduced to 0 leave no trace.
-- The Great Change |  | Mage (Creation and Destruction) – Transmutation | For 1d4 turns, change the nature of everything in a 40ft area: water to fire, stone to air, steel to glass. Enemies inside take 5d10 and suffer whatever the change implies.
-- The Long Decay |  | Mage (Creation and Destruction) – Entropy | For 1d4 turns, everything within 40ft decays: enemies take 5d10 each turn, structures crumble and non-magical gear falls apart. You age a year.
-- Remake the Land |  | Mage (Creation and Destruction) – Worldshaping | Over an hour, reshape a mile of land as you wish: valleys, hills, rivers and roads. The change is permanent.
+- First Breath |  | Mage (Creation and Destruction) – Genesis | Breathe a new living being into existence: any form up to large size, with a mind and a soul of its own. It is permanent, it is a person rather than a summon, and it is not bound to you, though it knows who made it. Spend Essence and each point gives it one gift (a talent, a strength, a resistance).
+- Cascade | 6d10 force | Mage (Creation and Destruction) – Annihilation | Unmake a single point within 60ft: 6d10 force to everything within 10ft of it. Anything it destroys or kills becomes a new point, and the unmaking spreads another 10ft from there, chaining on until nothing new is destroyed. Gain 1 Essence for each link in the chain.
+- Inversion |  | Mage (Creation and Destruction) – Transmutation | For two turns, choose two opposites and swap them for enemies within 40ft: healing and harm, fire and cold, up and down, friend and foe, light and dark. Each turn you may choose a new pair.
+- The End Comes Early |  | Mage (Creation and Destruction) – Entropy | Everything within 60ft jumps to its ending at once. Enemy buffs and effects end, your damage-over-time and curses deal all their remaining turns at once, and non-magical structures fall to ruin. You age 1d10 years.
+- Fold the World |  | Mage (Creation and Destruction) – Worldshaping | Lift the whole battlefield, 60ft around you and everyone on it, and set it down anywhere you have been. Or fold two places you have stood in together for good, with a door between them that anyone can use.
 
 # Dawn Magic
 
@@ -1036,94 +1037,94 @@
 - Radiant Mote |  |  | 1d2 radiant to a target.
 - Shadow Bolt |  |  | 1d2 necrotic to a target.
 - Twilight Eyes |  |  | See in darkness and through bright light without being blinded, for an hour.
-- Candleflame |  | Mage (Light and Dark) | Light or snuff any non-magical light within sight.
-- Shadow Hop (Bonus Action) |  | Mage (Light and Dark) | Step from one shadow to another within 15ft.
-- Warm Light |  | Mage (Light and Dark) | Heal a target 1d4.
-- Sunspark |  | Mage (Light and Dark) – Radiance | 1d6 radiant; the target sheds light and cannot hide for 1 turn.
-- Ray of Warmth |  | Mage (Light and Dark) – Radiance | Heal a target 1d6.
-- Daylight Orb |  | Mage (Light and Dark) – Radiance | An orb of true daylight lights 40ft for an hour.
-- Night Bolt |  | Mage (Light and Dark) – Shadow | 1d6 necrotic; the target takes -1 to its next roll.
-- Shadow Cloak |  | Mage (Light and Dark) – Shadow | Become hidden in any dim light until you attack.
-- Darkvision |  | Mage (Light and Dark) – Shadow | See perfectly in darkness for an hour.
-- Dusk Bolt |  | Mage (Light and Dark) – Twilight | 1d6 radiant or necrotic, your choice, matching your current stance.
-- Half-Light |  | Mage (Light and Dark) – Twilight | An ally becomes hard to see (+2 dodge) but can see perfectly, until your next turn.
-- Shift (Bonus Action) |  | Mage (Light and Dark) – Twilight | Switch between Light and Dark and heal 1d4.
-- Colour Spray |  | Mage (Light and Dark) – Spectrum | A spray of colour; 1d3 targets make a WIS save or are dazzled (-2 to attacks) for 1 turn.
-- Lightbend |  | Mage (Light and Dark) – Spectrum | Bend light around a small object or creature, making it invisible for a minute while it stays still.
-- Hue |  | Mage (Light and Dark) – Spectrum | Change the colour of any object or creature for an hour.
-- Void Mote |  | Mage (Light and Dark) – Void | 1d6 necrotic that ignores light-based protections.
-- Silence of the Void |  | Mage (Light and Dark) – Void | A 10ft area allows no sound for a minute.
-- Lightless Eye |  | Mage (Light and Dark) – Void | See through any darkness, including your own void.
+- Lamplighter |  | Mage (Light and Dark) | Light or snuff any non-magical light you can see. A flame you light burns the colour of your stance (gold in Light, deep violet in Dark) and will not go out in wind or rain until you leave.
+- Shadow Hop (Bonus Action) |  | Mage (Light and Dark) | Sink into one shadow and step out of another within 15ft. In Light you leave a flash behind: the creature you left takes -1 to its next attack.
+- Hearthglow | Heal 1d4 | Mage (Light and Dark) | Heal a target 1d4. In Light the warmth lingers and they shrug off cold weather until they rest; in Dark the wound knits shut with shadow and leaves no blood to follow.
+- Sunspark | 1d6 radiant | Mage (Light and Dark) – Radiance | Flick a spark of noon at a target. It glows like a lantern until the end of its next turn and cannot hide.
+- Morning Ray | Heal 1d6 | Mage (Light and Dark) – Radiance | Heal a target 1d6. If they are asleep, unconscious or frightened, they wake or steady as if the sun had just come through the window.
+- Bottled Noon |  | Mage (Light and Dark) – Radiance | Seal true daylight in any glass container. Uncorked within a day, it lights 40ft as if it were midday for an hour, and anything harmed by sunlight treats it as the real thing.
+- Cold Hand | 1d6 necrotic | Mage (Light and Dark) – Shadow | A hand reaches out of the target's own shadow and grips it: 1d6 necrotic and -1 to its next roll. It cannot tell where the hand came from.
+- Fold Into Dark |  | Mage (Light and Dark) – Shadow | Fold yourself into any dim light and become hidden until you attack or step into bright light. Your footsteps fold in with you.
+- Night Eyes |  | Mage (Light and Dark) – Shadow | For an hour, darkness is as clear to you as a grey morning. Your eyes shine like a cat's to anyone who looks your way.
+- Dusk Bolt | 1d6 radiant or necrotic | Mage (Light and Dark) – Twilight | 1d6 of your current stance. If you switched stance this turn, it deals both.
+- Half-Seen |  | Mage (Light and Dark) – Twilight | Wrap an ally in half-light until your next turn: +2 to dodge, and an attack that misses them hits nothing else at all.
+- Turn the Coin (Bonus Action) | Heal 1d4 | Mage (Light and Dark) – Twilight | Switch between Light and Dark, heal 1d4 and flip a coin. Heads: heal another 1d4. Tails: your next spell deals +1 per die.
+- Colour Spray |  | Mage (Light and Dark) – Spectrum | A fan of colour: 1d3 targets make a WIS save or are dazzled (-2 to attacks) for 1 turn, seeing only spots of the colour you chose.
+- Bent Light |  | Mage (Light and Dark) – Spectrum | Bend light around a small object or creature: it is invisible for a minute while it stays still. If it moves, it shows as a ripple, like heat over a road.
+- Hue |  | Mage (Light and Dark) – Spectrum | Repaint an object or creature for an hour. Match it to what is behind it and it gains +2 to stealth while it stays still.
+- Void Mote | 1d6 necrotic | Mage (Light and Dark) – Void | A speck of nothing: 1d6 necrotic that ignores light-based protections. It leaves a tiny hole in the target that light will not enter until its next turn.
+- Swallowed Sound |  | Mage (Light and Dark) – Void | For a minute, the void eats every sound in a 10ft area, even heartbeats. Nothing inside can cast a spoken spell.
+- Lightless Eye |  | Mage (Light and Dark) – Void | For an hour, see through any darkness, your own void included. While you do, your eyes are black from edge to edge.
 
 ## Tier 2
 - Sunlance |  |  | 3d6 radiant to a target.
 - Umbral Grasp |  |  | Shadows hold a target in place for 1 turn (STR save resists).
 - Veil of Night |  |  | Become invisible while in darkness or dim light for 1d4 turns.
 - Blinding Burst |  |  | 1d3 targets make a WIS save or are blinded for 1 turn.
-- Dazzling Flash |  | Mage (Light and Dark) | A target makes a WIS save or takes -2 to its next attack.
-- Cloak of Shadow |  | Mage (Light and Dark) | An ally gains +2 to stealth rolls and dodge until your next turn.
-- Searing Ray |  | Mage (Light and Dark) – Radiance | 1d10 radiant, doubled against undead.
-- Glow of Life |  | Mage (Light and Dark) – Radiance | Heal every ally within 10ft for 1d6.
-- Shadow Blade |  | Mage (Light and Dark) – Shadow | Conjure a blade of shadow for the combat (1d10 necrotic, counts as magic).
-- Grasp of Night |  | Mage (Light and Dark) – Shadow | Shadows hold a target for 1d3 turns (STR save each turn).
-- Twin Rays |  | Mage (Light and Dark) – Twilight | Two rays, one radiant and one necrotic, each deal 1d8 to the same or different targets.
-- Mirror Day and Night |  | Mage (Light and Dark) – Twilight | Swap the light level in two 10ft areas you can see.
-- Split Beam |  | Mage (Light and Dark) – Spectrum | A beam deals 1d10 radiant and splits to a second target for half.
-- Rainbow Bridge |  | Mage (Light and Dark) – Spectrum | A bridge of solid light up to 60ft long for 1d4 turns.
-- Swallow Light |  | Mage (Light and Dark) – Void | Every light within 30ft goes out, and a light-based creature takes 1d10.
-- Void Grip |  | Mage (Light and Dark) – Void | A target is pulled 15ft toward you by the void (STR save resists).
+- Glare |  | Mage (Light and Dark) | Catch the light off anything bright and throw it in a target's eyes: WIS save or -2 to its next attack. In Dark you throw a smear of shadow instead, and it also loses sight of you until it moves.
+- Borrowed Shadow |  | Mage (Light and Dark) | Drape your shadow over an ally: +2 to stealth and dodge until your next turn. While they wear it you cast no shadow, and they cast two.
+- Burning Glass | 1d10 radiant | Mage (Light and Dark) – Radiance | Focus light through your hand like a lens onto one target: 1d10 radiant, doubled against undead. Cast it on the same target two turns running and the second sets it alight (1d4 fire each turn until put out).
+- Hearth Circle | Heal 1d6 (10ft) | Mage (Light and Dark) – Radiance | You shine like a fire on a cold night. Every ally within 10ft heals 1d6 and cannot be frightened until your next turn.
+- Blade of Dusk | 1d10 necrotic | Mage (Light and Dark) – Shadow | Draw a blade out of your own shadow for the combat (1d10 necrotic, counts as magic). It weighs nothing, makes no sound and cannot be disarmed, but it fades in bright light until you are back in shade.
+- Pinned Shadow |  | Mage (Light and Dark) – Shadow | Drive a spike of night through a target's shadow: it cannot move for 1d3 turns (STR save each turn). Light shone straight down on it frees it at once.
+- Day and Night | 1d8 + 1d8 | Mage (Light and Dark) – Twilight | Two rays, one gold and one black: 1d8 radiant and 1d8 necrotic at the same or different targets. A target hit by both cannot tell what time it is and loses its reaction.
+- Swap the Hours |  | Mage (Light and Dark) – Twilight | Swap the light in two 10ft areas you can see: the lit room goes dark and the dark corridor lights up. Creatures in each area swap whether they are hidden.
+- Split Beam | 1d10 radiant | Mage (Light and Dark) – Spectrum | A beam of 1d10 radiant splits through your hand like a prism, and a second target takes half. Roll its colour separately.
+- Rainbow Bridge |  | Mage (Light and Dark) – Spectrum | A bridge of solid light up to 60ft long for 1d4 turns. Each band is a different colour, and you choose which bands hold weight; anyone standing on the others falls through.
+- Swallow Light | 1d10 | Mage (Light and Dark) – Void | Breathe in, and every light within 30ft goes out and pours into your mouth. A light-based creature takes 1d10. Within the hour you can breathe it back out as a 1d10 radiant beam.
+- The Pull |  | Mage (Light and Dark) – Void | The void behind you inhales: a target is pulled 15ft toward you (STR save resists), and loose objects within 10ft of it come too.
 
 ## Tier 3
 - Radiant Nova |  |  | 10d6 radiant to every creature in a 20ft radius around a point.
 - Living Shadow |  |  | Your shadow peels away and fights beside you for 1d4 turns (20 HP, 1d10 necrotic).
 - Total Darkness |  |  | Magical darkness fills 40ft for 1d4 turns; only you can see through it.
-- Twilight Shift |  | Mage (Light and Dark) | Swap Light and Dark for every creature within 30ft: their light sources go dark and their darkness lights up, for 1d3 turns.
-- Burning Halo |  | Mage (Light and Dark) – Radiance | For 1d3 turns, enemies adjacent to you at the start of their turn take 2d6 radiant.
-- Sun Shield |  | Mage (Light and Dark) – Radiance | An ally gains 2d10 temp HP and is immune to blindness for 1d3 turns.
-- Shadow Walk |  | Mage (Light and Dark) – Shadow | Step from any shadow to another within 60ft.
-- Chill of the Grave |  | Mage (Light and Dark) – Shadow | 2d8 necrotic, and the target cannot heal until its next turn.
-- Grey Ward |  | Mage (Light and Dark) – Twilight | For 1d3 turns, an ally takes half damage from radiant and necrotic spells.
-- Dusk Veil |  | Mage (Light and Dark) – Twilight | A 20ft area becomes twilight: allies inside gain +2 to dodge and saves for 1d3 turns.
-- Refraction (Reaction) |  | Mage (Light and Dark) – Spectrum | Redirect a beam, ray or light-based spell to a new target.
-- Prismatic Shield |  | Mage (Light and Dark) – Spectrum | An ally gains resistance to one damage type of your choice for 1d3 turns.
-- Black Hole Mote |  | Mage (Light and Dark) – Void | A tiny point of void pulls every creature within 15ft 10ft toward it and deals 2d6.
-- Nothing Here |  | Mage (Light and Dark) – Void | An area 10ft across becomes a void that no creature can see into or hear through for 1d3 turns.
+- Turn the Day |  | Mage (Light and Dark) | For 1d3 turns, every light within 30ft goes dark and every darkness lights up. Whoever was hiding is suddenly in the open, and whoever was in the open suddenly cannot see.
+- Halo | 2d6 radiant | Mage (Light and Dark) – Radiance | A ring of fire crowns your head for 1d3 turns. Enemies who start their turn next to you take 2d6 radiant, and anyone striking you in melee has to look at you to do it (-1 to the attack).
+- Dawn Shield | 2d10 temp HP | Mage (Light and Dark) – Radiance | Wrap an ally in morning light: 2d10 temp HP and immune to blindness for 1d3 turns. When the temp HP breaks, it flares: adjacent enemies make a WIS save or are blinded for 1 turn.
+- Shadow Road |  | Mage (Light and Dark) – Shadow | Step into any shadow and out of any other within 60ft. Up to two allies holding your hand come with you.
+- Gravecold | 2d8 necrotic | Mage (Light and Dark) – Shadow | 2d8 necrotic, and frost spreads across the target's skin: it cannot heal until its next turn, and its breath shows even in summer, so it cannot hide for 1d3 turns.
+- Grey Ward |  | Mage (Light and Dark) – Twilight | For 1d3 turns an ally takes half damage from radiant and necrotic. When it ends, they heal 1d6 for every hit it halved.
+- Gloaming |  | Mage (Light and Dark) – Twilight | A 20ft area becomes the last ten minutes before dark for 1d3 turns. Allies inside gain +2 to dodge and saves; enemies inside misjudge every distance and take -2 to ranged attacks.
+- Refraction (Reaction) |  | Mage (Light and Dark) – Spectrum | Catch a beam, ray or light-based spell as it passes and turn it toward a new target. It picks up a Seven Colours rider on the way.
+- Coloured Glass |  | Mage (Light and Dark) – Spectrum | Wrap an ally in stained glass: resistance to one damage type of your choice for 1d3 turns. The glass takes that type's colour, so enemies can see what it guards against.
+- Little Hole | 2d6 | Mage (Light and Dark) – Void | A point of void the size of a coin pulls every creature within 15ft 10ft toward it and deals 2d6. Anything small enough to touch it is gone.
+- Nothing Here |  | Mage (Light and Dark) – Void | For 1d3 turns a 10ft area simply is not there to anyone outside it. They cannot see, hear or aim into it, and they walk around it without knowing why.
 
 ## Tier 4
-- Noonfire |  | Mage (Light and Dark) – Radiance | 3d8 radiant in a 20ft radius; undead that fail a WIS save flee for 1d3 turns.
-- Lighthouse |  | Mage (Light and Dark) – Radiance | For 1d4 turns, allies within 30ft of you heal 1d6 at the start of each turn.
-- Light of Truth |  | Mage (Light and Dark) – Radiance | Every illusion and disguise within 30ft is revealed and suppressed for 1d4 turns.
-- Shadow Puppets |  | Mage (Light and Dark) – Shadow | Up to three enemies' shadows rise and attack them for 3d6 necrotic each (WIS save halves).
-- Moonless Night |  | Mage (Light and Dark) – Shadow | A 30ft area becomes deep darkness for 1d4 turns; you and allies you choose can see in it.
-- Drain Light |  | Mage (Light and Dark) – Shadow | Extinguish every light within 60ft, magical lights of tier 4 or lower included.
-- Eclipse Bolt |  | Mage (Light and Dark) – Twilight | 3d8, half radiant and half necrotic; ignores resistance to either.
-- Twilight Mend |  | Mage (Light and Dark) – Twilight | Heal an ally 3d8; enemies adjacent to them take the same as necrotic.
-- Balance of Day |  | Mage (Light and Dark) – Twilight | Every creature within 30ft has its HP percentage moved halfway toward the average of everyone in the area (WIS save resists for enemies).
-- Prismatic Spray |  | Mage (Light and Dark) – Spectrum | 3d8 radiant in a 20ft cone; each target gets a random Seven Colours rider.
-- Kaleidoscope |  | Mage (Light and Dark) – Spectrum | Every enemy within 20ft makes a WIS save or is confused for 1d3 turns.
-- Spectrum Lance |  | Mage (Light and Dark) – Spectrum | 3d8 radiant that ignores all resistance.
-- Void Rift |  | Mage (Light and Dark) – Void | A 20ft rift of void: 3d8 necrotic to everything inside, and it pulls creatures 10ft toward its centre each turn for 1d3 turns.
-- Unlight |  | Mage (Light and Dark) – Void | For 1d4 turns, a target cannot be healed by light-based or radiant magic.
-- Hollow Out |  | Mage (Light and Dark) – Void | 3d8 necrotic, and the target's max HP drops by half the damage until it rests.
+- High Noon | 3d8 radiant (20ft) | Mage (Light and Dark) – Radiance | Call midday down on a 20ft circle: 3d8 radiant, no shadows inside for 1d3 turns, and undead that fail a WIS save flee.
+- Lighthouse | Heal 1d6/turn | Mage (Light and Dark) – Radiance | For 1d4 turns you become a lighthouse. Allies within 30ft heal 1d6 at the start of each turn, and any ally who can see you always knows the way back to you, through fog, darkness or illusion.
+- Unclouded |  | Mage (Light and Dark) – Radiance | For 1d4 turns nothing within 30ft can be hidden: illusions and disguises fall away, invisible creatures are outlined in gold, and anyone who lies inside glows faintly as they say it.
+- Shadow Puppets | 3d6 necrotic each | Mage (Light and Dark) – Shadow | Up to three enemies' shadows rise off the ground and turn on their owners: 3d6 necrotic each (WIS save halves). On a failed save the shadow also trips its owner prone.
+- Moonless Night |  | Mage (Light and Dark) – Shadow | For 1d4 turns a 30ft area becomes a night with no moon. You and allies you choose see perfectly; everyone else is blinded inside, and every sound seems to come from the wrong direction.
+- Lights Out |  | Mage (Light and Dark) – Shadow | Every light within 60ft dies at once, magical lights of tier 4 or lower included. For 1d4 turns nothing will relight: something keeps blowing it out.
+- Eclipse | 3d8 | Mage (Light and Dark) – Twilight | 3d8, half radiant and half necrotic, ignoring resistance to either. For a moment the sun goes out over the target: everything within 10ft of it is in darkness until your next turn.
+- Mend and Mar | Heal 3d8 | Mage (Light and Dark) – Twilight | Heal an ally 3d8, and whoever hurt them pays: the last enemy to damage that ally takes the same amount as necrotic.
+- The Even Hour |  | Mage (Light and Dark) – Twilight | Every creature within 30ft has its HP percentage moved halfway toward the average of everyone in the area (WIS save resists for enemies). For a moment everyone is exactly as tired as everyone else.
+- Prismatic Spray | 3d8 radiant (20ft cone) | Mage (Light and Dark) – Spectrum | 3d8 radiant in a 20ft cone, and each target gets a random Seven Colours rider. Two targets who roll the same colour are bound by it: whatever happens to one this turn happens to both.
+- Kaleidoscope |  | Mage (Light and Dark) – Spectrum | The world shatters into colour around you. Every enemy within 20ft makes a WIS save or is confused for 1d3 turns, and while confused it attacks whatever colour you call out.
+- Unseen Colour | 3d8 radiant | Mage (Light and Dark) – Spectrum | A lance of a colour no one has ever seen: 3d8 radiant that ignores all resistance. The target takes -1 to its next roll while it tries to work out what it just saw.
+- Rift | 3d8 necrotic | Mage (Light and Dark) – Void | Tear a 20ft rift in the air: 3d8 necrotic to everything inside, and it pulls creatures 10ft toward its centre each turn for 1d3 turns. Something on the other side presses against it.
+- Unlight |  | Mage (Light and Dark) – Void | For 1d4 turns a target cannot be healed by light-based or radiant magic. Healing light falls into it and goes out.
+- Hollow Out | 3d8 necrotic | Mage (Light and Dark) – Void | 3d8 necrotic, and the void moves in: the target's max HP drops by half the damage until it rests. It feels lighter, and a little less there.
 
 ## Tier 5
-- Sunstrike |  | Mage (Light and Dark) – Radiance | A pillar of light: 4d10 radiant, and the target is blinded for 1 turn (WIS save resists the blindness).
-- Radiant Renewal |  | Mage (Light and Dark) – Radiance | Heal an ally 4d10 and end every curse and darkness effect on them.
-- Shadow Self |  | Mage (Light and Dark) – Shadow | For 1d4 turns you become a living shadow: immune to physical damage, able to pass through walls, but unable to touch objects.
-- Night's Embrace of Death |  | Mage (Light and Dark) – Shadow | 4d10 necrotic; a non-boss reduced to 0 by it is swallowed by darkness and gone.
-- Sundown |  | Mage (Light and Dark) – Twilight | For 1d4 turns, each time you switch stance, every enemy within 20ft takes 2d10 of the stance you leave.
-- Equal Measure |  | Mage (Light and Dark) – Twilight | 4d10 radiant and 4d10 necrotic, split as you choose between up to two targets.
-- Prismatic Wall |  | Mage (Light and Dark) – Spectrum | A 40ft wall of colour for 1d4 turns; creatures passing through take 4d10 and every Seven Colours rider.
-- White Light |  | Mage (Light and Dark) – Spectrum | Combine all colours: 4d10 radiant and every Seven Colours rider on one target.
-- Event Horizon |  | Mage (Light and Dark) – Void | For 1d4 turns, any creature that enters the 20ft area around a point you choose cannot leave it without a STR save.
-- Devouring Dark |  | Mage (Light and Dark) – Void | 4d10 necrotic; you heal half and gain the rest as temp HP.
+- Pillar of Day | 4d10 radiant | Mage (Light and Dark) – Radiance | A column of sunlight falls on one target: 4d10 radiant, and a WIS save or blinded for 1 turn. The ground where it landed stays sunlit for a day, and undead will not cross it.
+- Second Dawn | Heal 4d10 | Mage (Light and Dark) – Radiance | Heal an ally 4d10 and burn away every curse, darkness and possession on them. Whatever was cast out takes 4d10 radiant if it is still nearby.
+- Become Shadow |  | Mage (Light and Dark) – Shadow | For 1d4 turns you are a living shadow lying flat on the ground: immune to physical damage and able to slide under doors and through cracks, but unable to touch objects. Bright light pins you where you are.
+- Swallowed by Night | 4d10 necrotic | Mage (Light and Dark) – Shadow | 4d10 necrotic. A non-boss reduced to 0 sinks into its own shadow and is gone. Its shadow stays behind on the ground, and you may ask it one question.
+- Sundown and Sunrise | 2d10 | Mage (Light and Dark) – Twilight | For 1d4 turns, each time you switch stance, every enemy within 20ft takes 2d10 of the stance you leave and every ally within 20ft heals 1d10.
+- Equal Measure | 4d10 + 4d10 | Mage (Light and Dark) – Twilight | 4d10 radiant and 4d10 necrotic, split as you choose between up to two targets. Split them evenly and neither target can be healed until your next turn.
+- Prismatic Wall | 4d10 | Mage (Light and Dark) – Spectrum | A 40ft wall of colour for 1d4 turns. Anything passing through takes 4d10 and every Seven Colours rider. From your side it is clear glass; from theirs it is every colour at once.
+- White Light | 4d10 radiant | Mage (Light and Dark) – Spectrum | Fold every colour back into one beam: 4d10 radiant and every Seven Colours rider on one target. For a moment afterwards everything else looks grey.
+- Event Horizon |  | Mage (Light and Dark) – Void | For 1d4 turns, a creature that enters the 20ft area around a point you choose cannot leave it without a STR save. Time runs slow near the centre: creatures there act last.
+- Devour | 4d10 necrotic | Mage (Light and Dark) – Void | 4d10 necrotic; you heal half and keep the rest as temp HP. For a turn afterwards you are not hungry, which is the strangest part.
 
 ## Tier 6
-- Second Sun |  | Mage (Light and Dark) – Radiance | For 1d4 turns a second sun hangs over a 40ft area: enemies inside take 5d10 radiant each turn, nothing can hide there, and allies heal 1d10 each turn.
-- Endless Dusk |  | Mage (Light and Dark) – Shadow | For 1d4 turns darkness covers a 60ft area: enemies inside are blinded and take 5d10 necrotic each turn, while you and allies are hidden and see clearly.
-- Dusk Unending |  | Mage (Light and Dark) – Twilight | For 1d4 turns you hold Light and Dark at once: both benefits apply, your spells deal both radiant and necrotic, and enemies within 40ft take 4d10 each turn.
-- Spectrum Storm |  | Mage (Light and Dark) – Spectrum | For 1d4 turns, rays of every colour strike every enemy within 40ft: 5d10 radiant each turn and a random rider each.
-- The Void Opens |  | Mage (Light and Dark) – Void | For 1d4 turns, a 40ft sphere of void: everything inside takes 5d10 necrotic each turn, is pulled toward its centre and cannot see or hear. Something in the void notices you; the GM decides what.
+- Noon Eternal | 3d10 radiant/turn | Mage (Light and Dark) – Radiance | For the rest of combat there is no shadow within 60ft. Nothing inside can hide, turn invisible or stay disguised, and no one can stand in Dark. Undead and fiends take 3d10 radiant at the start of each of their turns, and allies heal 1d10 at the start of theirs. You cannot enter Dark for a day afterwards.
+- Every Shadow a Door |  | Mage (Light and Dark) – Shadow | Until combat ends, or until you step into bright light, every shadow you can see is the same shadow. You and your allies may step from any one to any other as part of a move, and attacks made coming out of a shadow are at advantage. Once per turn you may drag an enemy standing in shadow down into the dark between (STR save resists); it comes back where it fell in at the start of your next turn, blinded for 1d3 turns.
+- The Scales |  | Mage (Light and Dark) – Twilight | For exactly three turns, keep a tally of all the healing and all the damage your side does. When it ends, the lower total is raised to match the higher: the difference is healed among your allies or dealt to enemies within 40ft, split as you choose. For a moment the world is perfectly balanced, and everyone within 40ft feels it.
+- The Prism |  | Mage (Light and Dark) – Spectrum | For as long as you stand still (up to five turns), every spell cast within 60ft, by ally or enemy, passes through you first. You may bend it to a new target, split a single-target spell between two targets at half each, and add a Seven Colours rider of your choice.
+- Unwritten |  | Mage (Light and Dark) – Void | A hole opens in the world within 40ft of you and stays open until it has eaten three things. At the start of each of your turns, name one thing inside it and the void eats it: a non-boss creature (STR save resists), a sound, a colour, a spell or effect, a memory, a word. Whatever is eaten is gone for good, and nobody quite remembers it. When the hole closes, the GM names one thing it takes from you.
 
 # Mind Magic
 
@@ -1133,94 +1134,94 @@
 - Phantasm |  |  | Create a small illusion of sound or image for a minute; it cannot touch or be touched.
 - Mind Prick |  |  | 1d2 psychic, and the target takes -1 to its next roll.
 - Daze |  |  | A target loses its reaction until its next turn (WIS save resists).
-- Calm Mind |  | Mage (Mind) | End one fear or charm effect on an ally.
-- Mask |  | Mage (Mind) | Cover your face with an illusion of another face for an hour.
-- Mind Ward |  | Mage (Mind) | An ally makes their next save against a mental effect at advantage.
-- Break Focus |  | Mage (Mind) – Interdiction | A caster within 60ft makes a WIS save or loses concentration on a spell.
-- Sense Casting |  | Mage (Mind) – Interdiction | For an hour you know whenever a spell is cast within 120ft, and its tier.
-- Stammer (Bonus Action) |  | Mage (Mind) – Interdiction | A target's next spell takes twice as long to cast and can be countered at any point before it lands.
-- Phantom Sound |  | Mage (Mind) – Phantasm | A sound of your choice from anywhere within 120ft, as loud as a shout or as quiet as a whisper.
-- Shimmer |  | Mage (Mind) – Phantasm | Your outline blurs until your next turn; the first attack against you is made at disadvantage.
-- Illusory Object |  | Mage (Mind) – Phantasm | Create an illusion of an object up to 5ft across for an hour.
-- Command |  | Mage (Mind) – Domination | A non-boss makes a WIS save or obeys a one-word command on its next turn.
-- Befriend |  | Mage (Mind) – Domination | A creature makes a WIS save or regards you as a friend for an hour.
-- Lower Your Guard |  | Mage (Mind) – Domination | A target makes a WIS save or takes -2 to defence until its next turn.
-- Hostile Thought |  | Mage (Mind) – Telepathy | Learn whether a creature means you harm.
-- Shared Senses |  | Mage (Mind) – Telepathy | See and hear through a willing ally's senses for a minute.
-- Mental Shout |  | Mage (Mind) – Telepathy | Every ally within a mile hears a short message from you.
-- Mind Spike |  | Mage (Mind) – Psionics | 1d6 psychic.
-- Telekinetic Push |  | Mage (Mind) – Psionics | Push a creature or object up to 10ft (STR save resists).
-- Float |  | Mage (Mind) – Psionics | An object up to your weight floats and follows you for an hour.
+- Still Water |  | Mage (Mind) | Lay a hand on an ally and their mind goes still as a pond: end one fear or charm on them. For a moment they hear nothing but their own breathing.
+- Borrowed Face |  | Mage (Mind) | Wear an illusion of any face you have seen, for an hour. Anyone who knew its owner well feels a small wrongness they cannot name.
+- Locked Door |  | Mage (Mind) | Picture a door in an ally's mind and lock it: their next save against a mental effect is at advantage. If it holds, whatever tried it hears the door slam and takes 1 psychic.
+- Lose the Thread |  | Mage (Mind) – Interdiction | Pull the thread out of a caster's concentration (WIS save resists): it loses concentration on a spell and forgets, for a moment, what it was doing.
+- Magic Ears |  | Mage (Mind) – Interdiction | For an hour you feel every spell cast within 120ft like a draught on the back of your neck, and you know its tier.
+- Stammer (Bonus Action) |  | Mage (Mind) – Interdiction | Tangle a caster's tongue: its next spell takes twice as long to cast and can be countered at any point before it lands. It keeps tripping over the first word.
+- Thrown Voice |  | Mage (Mind) – Phantasm | Make any sound come from anywhere within 120ft, as loud as a shout or as quiet as a whisper. A voice you have heard, you can copy exactly.
+- Mirage |  | Mage (Mind) – Phantasm | Your outline wavers like air over a hot road until your next turn: the first attack against you is at disadvantage, and if it misses, the attacker swears it went straight through you.
+- Painted Thing |  | Mage (Mind) – Phantasm | Create an illusion of an object up to 5ft across for an hour. A creature that fails a WIS save to doubt it can pick it up, and it feels real in their hands.
+- Word of Command |  | Mage (Mind) – Domination | A non-boss makes a WIS save or obeys a one-word command on its next turn. It thinks it was its own idea.
+- Old Friend |  | Mage (Mind) – Domination | A creature makes a WIS save or is sure it has known you for years, for an hour. It will lend you money.
+- Lower Your Guard |  | Mage (Mind) – Domination | Ask nicely: a target makes a WIS save or takes -2 to defence until its next turn.
+- Ill Intent |  | Mage (Mind) – Telepathy | Learn whether a creature means you harm. If it does, you also hear the one word it most wants to say to you.
+- Borrowed Eyes |  | Mage (Mind) – Telepathy | See and hear through a willing ally's senses for a minute. You get their sense of smell too, for better or worse.
+- Call Home |  | Mage (Mind) – Telepathy | Every ally within a mile hears a short message from you in your own voice, and knows which direction it came from.
+- Headache | 1d6 psychic | Mage (Mind) – Psionics | A sharp pain behind the eyes: 1d6 psychic. Hit the same target two turns running and the second also makes it drop what it is holding (STR save resists).
+- Shove |  | Mage (Mind) – Psionics | Push a creature or object up to 10ft without touching it (STR save resists). A door you shove stays shut until your next turn.
+- Float |  | Mage (Mind) – Psionics | An object up to your weight floats along behind you for an hour, like a well-trained dog.
 
 ## Tier 2
 - Suggestion |  |  | A non-boss makes a WIS save or carries out one reasonable, non-harmful action you suggest.
 - Mirrored Self |  |  | Two illusory copies of you appear for 1d4 turns; each attack against you has a 1d3 chance (on a 1) of hitting you, otherwise it destroys a copy.
 - Psychic Lash |  |  | 3d6 psychic to a target.
 - Forget |  |  | A target forgets the last minute of its life (WIS save resists).
-- Thought Link |  | Mage (Mind) | Link the minds of up to four willing creatures for an hour; they can speak silently to each other at any range.
-- Unseen |  | Mage (Mind) | One creature you choose cannot see you for 1d3 turns (WIS save resists).
-- Countermind (Reaction) |  | Mage (Mind) – Interdiction | Counter a tier 3 or lower spell.
-- Spell Echo Sense |  | Mage (Mind) – Interdiction | Learn every spell a caster has cast in the last hour.
-- Phantom Blade |  | Mage (Mind) – Phantasm | An illusory blade strikes a target for 1d10 psychic; if it fails a WIS save, it believes it is wounded and takes -2 to its next attack.
-- False Terrain |  | Mage (Mind) – Phantasm | Make a 20ft area look like different terrain (a pit, a wall, open ground) for an hour.
-- Hold Person |  | Mage (Mind) – Domination | A humanoid makes a WIS save or cannot move for 1d3 turns; it repeats the save each turn.
-- Turncoat |  | Mage (Mind) – Domination | A non-boss makes a WIS save or attacks a creature of your choice on its next turn.
-- Deep Read |  | Mage (Mind) – Telepathy | Read a creature's deeper memories about one topic (WIS save resists).
-- Warning (Reaction) |  | Mage (Mind) – Telepathy | Allies within 60ft gain +2 to their next dodge as you feel the attack coming.
-- Crushing Thought |  | Mage (Mind) – Psionics | 1d10 psychic, and the target makes a STR save or is knocked prone.
-- Kinetic Shield (Reaction) |  | Mage (Mind) – Psionics | Block the next 1d10 damage to you or an ally.
+- Thought Link |  | Mage (Mind) | Link the minds of up to four willing creatures for an hour; they can speak silently at any range. Linked creatures start finishing each other's sentences, which helps about half the time.
+- Blind Spot |  | Mage (Mind) | Slip into one creature's blind spot: it cannot see you for 1d3 turns (WIS save resists). It still sees your footprints, your shadow and the door you opened, and has no idea how.
+- No (Reaction) |  | Mage (Mind) – Interdiction | Counter a tier 3 or lower spell with one firm thought. The caster hears your voice say it.
+- Read the Residue |  | Mage (Mind) – Interdiction | Touch a caster, or the place it cast from, and learn every spell cast there in the last hour, in order, and how each one felt to cast.
+- Phantom Blade | 1d10 psychic | Mage (Mind) – Phantasm | An illusory blade strikes a target for 1d10 psychic. On a failed WIS save it believes it is bleeding (-2 to its next attack) and stops to bind a wound that is not there.
+- Painted Ground |  | Mage (Mind) – Phantasm | Make a 20ft area look, sound and smell like other terrain (a pit, a wall, a river, open ground) for an hour. Anyone who believes in the river comes out wet.
+- Freeze |  | Mage (Mind) – Domination | A humanoid makes a WIS save or cannot move for 1d3 turns, repeating the save each turn. Its eyes can still move, and they are furious.
+- Turncoat |  | Mage (Mind) – Domination | A non-boss makes a WIS save or attacks a creature of your choice on its next turn, apologising as it does.
+- Deep Read |  | Mage (Mind) – Telepathy | Read a creature's deeper memories about one topic (WIS save resists). You come away with one detail it had forgotten it knew.
+- Heads Up (Reaction) |  | Mage (Mind) – Telepathy | You feel an attack coming a moment early and tell everyone: allies within 60ft gain +2 to their next dodge.
+- Pressure | 1d10 psychic | Mage (Mind) – Psionics | Press down on a target with your mind: 1d10 psychic and a STR save or it is knocked prone. Your nose may bleed.
+- Catch (Reaction) |  | Mage (Mind) – Psionics | Stop the next 1d10 damage to you or an ally in mid-air. If it was something thrown or shot, it drops at your feet and you may keep it.
 
 ## Tier 3
 - Dominate |  |  | A non-boss makes a WIS save or obeys your commands for 1d4 turns; it repeats the save at the end of each of its turns.
 - Mind Blast |  |  | 10d6 psychic in a 20ft cone; targets make a WIS save or are stunned for 1 turn.
 - Grand Illusion |  |  | Create an illusion of anything up to the size of a building, fooling every sense, for an hour.
-- Thought Shield |  | Mage (Mind) | For an hour, your party's minds cannot be read and they make saves against mental effects at advantage.
-- Unspoken Counter (Reaction) |  | Mage (Mind) – Interdiction | Counter a tier 4 or lower spell, even one cast silently or without moving.
-- Backlash |  | Mage (Mind) – Interdiction | The next spell you counter rebounds on its caster at half effect.
-- Phantom Beast |  | Mage (Mind) – Phantasm | An illusory beast attacks a target each turn for 1d3 turns, dealing 2d6 psychic if it fails a WIS save.
-- Invisibility |  | Mage (Mind) – Phantasm | A target becomes invisible until it attacks or for an hour.
-- Mass Command |  | Mage (Mind) – Domination | Up to 1d4 non-bosses make WIS saves or obey a one-word command.
-- Puppet Strings |  | Mage (Mind) – Domination | Take control of a held or charmed non-boss's movement for 1d3 turns.
-- Mind Network |  | Mage (Mind) – Telepathy | For 1d3 turns, every linked ally knows what every other ally is doing; they may act in any order on your turn.
-- Psychic Pursuit |  | Mage (Mind) – Telepathy | Mark a mind you have read; you always know its direction and distance for a day.
-- Psychic Spear |  | Mage (Mind) – Psionics | 2d8 psychic that passes through up to three targets in a line.
-- Lift |  | Mage (Mind) – Psionics | Lift a creature of medium size or smaller 20ft into the air for 1d3 turns (STR save resists).
+- Thought Shield |  | Mage (Mind) | For an hour, your party's minds cannot be read, and they make saves against mental effects at advantage. Anyone who tries to read them hears only a song of your choice, over and over.
+- Unspoken Counter (Reaction) |  | Mage (Mind) – Interdiction | Counter a tier 4 or lower spell, even one cast silently or without moving. You catch it in the thought, before the gesture.
+- Return to Sender |  | Mage (Mind) – Interdiction | The next spell you counter today rebounds on its caster at half effect.
+- Nightmare Hound | 2d6 psychic | Mage (Mind) – Phantasm | An illusory hound hunts a target for 1d3 turns: 2d6 psychic each turn it fails a WIS save. Only the target can see it, which makes its screaming hard to explain.
+- Not There |  | Mage (Mind) – Phantasm | A target becomes invisible until it attacks or for an hour. Its footprints do not show either, though it still cannot open doors quietly.
+- Parade Ground |  | Mage (Mind) – Domination | Up to 1d4 non-bosses make WIS saves or obey the same one-word command, all in step.
+- Puppet Strings |  | Mage (Mind) – Domination | Take control of a held or charmed non-boss's movement for 1d3 turns. You can see the strings; nobody else can.
+- Mind Network |  | Mage (Mind) – Telepathy | For 1d3 turns, every linked ally knows what every other ally is doing, and they may act in any order on your turn.
+- Scent of a Mind |  | Mage (Mind) – Telepathy | Mark a mind you have read: for a day you always know its direction, its distance and its mood.
+- Psychic Spear | 2d8 psychic | Mage (Mind) – Psionics | 2d8 psychic that passes through up to three targets in a line, leaving each of them with the same headache.
+- Up |  | Mage (Mind) – Psionics | Lift a creature of medium size or smaller 20ft into the air for 1d3 turns (STR save resists). It is very hard to fight while turning slowly on the spot.
 
 ## Tier 4
-- Greater Countermind (Reaction) |  | Mage (Mind) – Interdiction | Counter a spell of tier 5 or lower.
-- Silent Zone |  | Mage (Mind) – Interdiction | For 1d4 turns no spell of tier 3 or lower can be cast within 20ft of you, except yours.
-- Locked Mind |  | Mage (Mind) – Interdiction | A caster makes a WIS save or cannot cast spells of its highest tier for 1d3 turns.
-- Phantasmal Killer |  | Mage (Mind) – Phantasm | A target sees its worst fear: 3d8 psychic each turn for 1d3 turns, WIS save each turn ends it.
-- Hall of Illusions |  | Mage (Mind) – Phantasm | A 30ft area becomes a maze of illusions for 1d4 turns; enemies inside must pass a WIS check to find their way out.
-- Double |  | Mage (Mind) – Phantasm | An illusory double of you acts on your turn for 1d4 turns and can cast your tier 1 spells.
-- Domination |  | Mage (Mind) – Domination | A non-boss makes a WIS save or obeys you for 1d4 turns; bosses are instead charmed for 1 turn.
-- Break the Will |  | Mage (Mind) – Domination | 3d8 psychic and the target takes -3 to all WIS saves until it rests.
-- Loyal Hound |  | Mage (Mind) – Domination | A beast or monster of medium size or smaller makes a WIS save or serves you for a day.
-- Mind Probe |  | Mage (Mind) – Telepathy | Learn one secret a creature is hiding (WIS save at disadvantage resists).
-- Overload Senses |  | Mage (Mind) – Telepathy | A target makes a WIS save or is blinded and deafened by a flood of thoughts for 1d3 turns.
-- Hive Strike |  | Mage (Mind) – Telepathy | Every linked ally may immediately make one attack against a target you choose.
-- Mind Shatter |  | Mage (Mind) – Psionics | 3d8 psychic, and the target makes a WIS save or is stunned for 1 turn.
-- Telekinetic Storm |  | Mage (Mind) – Psionics | Debris whirls in a 20ft area: 3d6 to every enemy inside for 1d3 turns.
-- Fling |  | Mage (Mind) – Psionics | Throw a creature you are lifting 30ft; it and anything it hits take 3d8.
+- Not Today (Reaction) |  | Mage (Mind) – Interdiction | Counter a spell of tier 5 or lower. Its caster cannot try that spell again this combat.
+- Quiet Room |  | Mage (Mind) – Interdiction | For 1d4 turns no spell of tier 3 or lower can be cast within 20ft of you except yours. Casters who try feel the words slide out of their heads.
+- Locked Drawer |  | Mage (Mind) – Interdiction | A caster makes a WIS save or cannot cast spells of its highest tier for 1d3 turns. It knows exactly where they are; it just cannot open the drawer.
+- Worst Fear | 3d8 psychic/turn | Mage (Mind) – Phantasm | A target sees the thing it fears most: 3d8 psychic each turn for 1d3 turns, and a WIS save each turn ends it. You catch a glimpse of it too.
+- Hall of Mirrors |  | Mage (Mind) – Phantasm | A 30ft area becomes a maze of mirrors for 1d4 turns. Enemies inside must pass a WIS check to find their way out, and each one that fails attacks a reflection instead of its next target.
+- Understudy |  | Mage (Mind) – Phantasm | An illusory double of you acts on your turn for 1d4 turns and can cast your tier 1 spells. Enemies have to guess which is you, and the double is the better liar.
+- Bend the Knee |  | Mage (Mind) – Domination | A non-boss makes a WIS save or obeys you for 1d4 turns; a boss is charmed for 1 turn instead. Either way, it bows the moment it notices you.
+- Break the Will | 3d8 psychic | Mage (Mind) – Domination | 3d8 psychic, and the target takes -3 to all WIS saves until it rests. It starts asking permission for small things.
+- Good Dog |  | Mage (Mind) – Domination | A beast or monster of medium size or smaller makes a WIS save or serves you for a day. When the day is up, it may decide to stay (GM's call).
+- The Locked Room |  | Mage (Mind) – Telepathy | Learn one secret a creature is hiding (WIS save at disadvantage resists). It knows you found it.
+- Too Many Voices |  | Mage (Mind) – Telepathy | A target makes a WIS save or hears every thought within a mile at once: blinded and deafened for 1d3 turns.
+- All at Once |  | Mage (Mind) – Telepathy | Every linked ally may immediately make one attack against a target you choose, all landing on the same heartbeat.
+- Snap | 3d8 psychic | Mage (Mind) – Psionics | 3d8 psychic, and a WIS save or stunned for 1 turn. Everyone nearby hears a sound like a twig breaking.
+- Whirlwind of Junk | 3d6/turn | Mage (Mind) – Psionics | Everything loose in a 20ft area rises and whirls: 3d6 to every enemy inside for 1d3 turns. The more cluttered the room, the worse it is (+1d6 in a kitchen, forge or library).
+- Fling | 3d8 | Mage (Mind) – Psionics | Throw a creature you are lifting 30ft; it and anything it hits take 3d8.
 
 ## Tier 5
-- Absolute Interdiction (Reaction) |  | Mage (Mind) – Interdiction | Counter any spell of any tier. A tier 7 or higher spell is only weakened to half effect.
-- Stolen Spell (Reaction) |  | Mage (Mind) – Interdiction | Counter a spell of tier 4 or lower and cast it yourself on your next turn without using a use.
-- Mass Illusion |  | Mage (Mind) – Phantasm | Every enemy within 60ft sees a scene of your choosing for 1d4 turns (WIS save resists).
-- Phantom Army |  | Mage (Mind) – Phantasm | An illusory army appears for 1d4 turns; non-bosses that fail a WIS save flee or waste their attacks on it.
-- Mass Domination |  | Mage (Mind) – Domination | Up to three non-bosses make WIS saves or obey you for 1d4 turns.
-- Implanted Order |  | Mage (Mind) – Domination | Plant an order in a creature's mind; it carries it out when a trigger you set occurs, within a week, and does not know why.
-- Steal Knowledge |  | Mage (Mind) – Telepathy | Take a skill, language or memory from a creature's mind and keep it for a day.
-- Collective Mind |  | Mage (Mind) – Telepathy | For 1d4 turns, your party shares the best stat each has for every save.
-- Brainburn |  | Mage (Mind) – Psionics | 4d10 psychic, and the target cannot cast spells for 1 turn.
-- Kinetic Barrier |  | Mage (Mind) – Psionics | A 20ft dome of force for 1d4 turns blocks all projectiles and 40 damage of attacks.
+- Absolute Interdiction (Reaction) |  | Mage (Mind) – Interdiction | Counter any spell of any tier. A tier 7 or higher spell is only weakened to half effect, and its caster feels exactly where you pushed.
+- Finders Keepers (Reaction) |  | Mage (Mind) – Interdiction | Counter a spell of tier 4 or lower and keep it: cast it yourself on your next turn without using a use, while its caster watches.
+- Shared Dream |  | Mage (Mind) – Phantasm | Every enemy within 60ft sees a scene of your choosing for 1d4 turns (WIS save resists). They all see the same thing, and will argue about it afterwards.
+- Phantom Army |  | Mage (Mind) – Phantasm | An illusory army marches in for 1d4 turns, with banners, drums and a general who looks a lot like you. Non-bosses that fail a WIS save flee or waste their attacks on it.
+- Crowd Rule |  | Mage (Mind) – Domination | Up to three non-bosses make WIS saves or obey you for 1d4 turns. They move in perfect unison, which is unsettling to watch.
+- Sleeper Word |  | Mage (Mind) – Domination | Plant an order and a trigger word in a creature's mind. If it hears the word within a week, it carries out the order, and does not know why.
+- Pickpocket Mind |  | Mage (Mind) – Telepathy | Take a skill, language or memory from a creature's mind and keep it for a day. It is left with a gap where it was.
+- Collective Mind |  | Mage (Mind) – Telepathy | For 1d4 turns, your party shares the best stat each has for every save, and the same song is stuck in all their heads.
+- Brainburn | 4d10 psychic | Mage (Mind) – Psionics | 4d10 psychic, and the target cannot cast spells for 1 turn. It smells burning toast.
+- Hold the Line |  | Mage (Mind) – Psionics | A 20ft dome of force for 1d4 turns blocks all projectiles and 40 damage of attacks. Arrows stop in mid-air and hang there; when the dome drops, they fly back at whoever shot them (1d6 each).
 
 ## Tier 6
-- Mind Over Magic |  | Mage (Mind) – Interdiction | For 1d4 turns, every spell an enemy casts within 60ft must first pass a WIS save against you or fail, and you know what it was going to be.
-- The Dream Made Real |  | Mage (Mind) – Phantasm | For 1d4 turns, one illusion you create up to 40ft across is real for anyone who fails a WIS save: its walls stop them, its fire burns them for 5d10, its monsters strike them.
-- Throne of Minds |  | Mage (Mind) – Domination | For 1d4 turns, every non-boss within 40ft that fails a WIS save fights for you; bosses lose their next action.
-- Mind of the Many |  | Mage (Mind) – Telepathy | For 1d4 turns you hear every mind within a mile, cannot be surprised, and may cast spells through any ally's eyes as if you stood where they are.
-- Psychic Cataclysm |  | Mage (Mind) – Psionics | 5d10 psychic to every enemy within 30ft, and they make a WIS save or are stunned for 1d3 turns. You take 2d6 from the strain.
+- Unlearning |  | Mage (Mind) – Interdiction | Reach into a creature's mind and start pulling out what it knows. You see every spell and ability it has, and it makes three WIS saves; for each one it fails, it forgets one you name. A non-boss forgets it for good, a boss for a day. You keep the first one you take and may use it until your next long rest.
+- The Waking Dream |  | Mage (Mind) – Phantasm | For three turns a 40ft area becomes a dream, and nothing inside it is certain. When it ends, go through every death, wound and broken thing that happened inside, one by one, and decide whether it was real or only dreamed. Whatever was dreamed is undone. Bosses are harder to fool: the GM keeps one thing real for each of them.
+- Wear the Crown |  | Mage (Mind) – Domination | Step out of your body and into a creature you can see; a boss makes a WIS save at disadvantage to keep you out. Until combat ends you are it: you use its abilities, speak with its voice and command its followers. Your own body falls limp where it stands, and if the host dies with you inside, you take the killing blow.
+- One Mind |  | Mage (Mind) – Telepathy | For two turns your party thinks as one. You all take your turns at the same time, and any ally may use any other ally's abilities and spells, spending that ally's uses. Damage taken by one of you is split evenly across all of you.
+- Breaking Point | 2d10, 4d10, 6d10… | Mage (Mind) – Psionics | Push your mind as hard as it will go. At the start of each of your turns, every enemy within 30ft takes psychic damage that grows each turn (2d10, then 4d10, 6d10, 8d10, 10d10), and you take 1d6, then 2d6, 3d6 and so on. You may stop at the end of any turn. If you drop while it is running, everything you were holding back goes off at once: the next step's damage to every creature within 30ft, allies included.
 
 # Natural Magic
 
@@ -1230,94 +1231,94 @@
 - Soul Glimpse |  |  | Learn whether a creature is alive, undead, soulless or possessed.
 - Hasten Bloom |  |  | Make a plant grow, flower or fruit in moments.
 - Wilt |  |  | A small plant or insect dies, or a creature's minor wound festers (1d2).
-- Vital Sense |  | Mage (Natural) | Sense every living creature within 60ft.
-- Stabilise |  | Mage (Natural) | A dying creature stops dying.
-- Grave Whisper |  | Mage (Natural) | Ask a corpse one question it knew the answer to in life.
-- Pulse of Life |  | Mage (Natural) – Vitality | Heal 1d8.
-- Clear Blood |  | Mage (Natural) – Vitality | Remove poison or disease from a target.
-- Quick Breath (Bonus Action) |  | Mage (Natural) – Vitality | An ally regains their reaction.
-- Grave Chill |  | Mage (Natural) – Mortality | 1d6 necrotic; the target cannot heal until its next turn.
-- Age |  | Mage (Natural) – Mortality | A non-living object ages a century in a moment, rusting or rotting.
-- Death's Eye |  | Mage (Natural) – Mortality | Learn how long a creature has left to live if nothing changes.
-- Soul Spark |  | Mage (Natural) – Soulbinding | 1d6 damage directly to the soul, ignoring armour.
-- Spirit Sight |  | Mage (Natural) – Soulbinding | See souls, spirits and the soulless for an hour.
-- Tug |  | Mage (Natural) – Soulbinding | A target's soul is pulled half out of its body; it takes -1 to all rolls until its next turn.
-- Thorn Whip |  | Mage (Natural) – Verdance | 1d6 piercing, and you may pull the target 5ft toward you.
-- Entangle |  | Mage (Natural) – Verdance | Grass and roots hold a target in place for 1 turn (STR save resists).
-- Seedling |  | Mage (Natural) – Verdance | Plant a seed that becomes a sapling within a minute.
-- Exchange |  | Mage (Natural) – The Cycle | Deal 1d4 necrotic to an enemy and heal an ally the same.
-- Turning Leaf |  | Mage (Natural) – The Cycle | Know which creature within 60ft is closest to death, and which is healthiest.
-- Compost |  | Mage (Natural) – The Cycle | A corpse decays to rich soil in a minute, and plants nearby flourish.
+- Heartbeats |  | Mage (Natural) | For a minute you hear every heartbeat within 60ft, and can tell the frightened ones from the calm ones and the sleeping from the dead.
+- Hold On |  | Mage (Natural) | A dying creature stops dying. It feels a hand on its shoulder, even if yours is nowhere near.
+- Grave Whisper |  | Mage (Natural) | Ask a corpse one question it knew the answer to in life. It answers in the voice it had, and it may not like you.
+- Quickening | Heal 1d8 | Mage (Natural) – Vitality | Heal 1d8. For a moment the target feels like it did at its best age, and its next roll gets +1.
+- Clean Blood |  | Mage (Natural) – Vitality | Push poison or disease out of a target. It leaves through the skin as a black sweat, and you know what it was.
+- Second Wind (Bonus Action) |  | Mage (Natural) – Vitality | Fill an ally's lungs with life: they regain their reaction.
+- Grave Chill | 1d6 necrotic | Mage (Natural) – Mortality | 1d6 necrotic, and the cold of the grave settles in the target: it cannot heal until its next turn.
+- A Hundred Years |  | Mage (Natural) – Mortality | A non-living object ages a century in a breath: iron rusts, rope rots, bread turns to dust and wine turns to vinegar.
+- Death's Eye |  | Mage (Natural) – Mortality | Learn how long a creature has left to live if nothing changes. You also see roughly how it ends.
+- Soul Spark | 1d6 | Mage (Natural) – Soulbinding | 1d6 straight to the soul, ignoring armour. The body flinches a moment after the soul does.
+- Spirit Sight |  | Mage (Natural) – Soulbinding | For an hour you see souls, spirits and the soulless, and which souls sit loose in their bodies.
+- Tug |  | Mage (Natural) – Soulbinding | Pull a target's soul half out of its body: -1 to all rolls until its next turn, and it sees itself from a foot to the left.
+- Thorn Whip | 1d6 piercing | Mage (Natural) – Verdance | A whip of thorny vine: 1d6 piercing, and you may pull the target 5ft toward you. The whip roots where you drop it and is a bramble by morning.
+- Grasping Grass |  | Mage (Natural) – Verdance | The grass under a target grows round its ankles and holds it in place for 1 turn (STR save resists). Indoors, it comes up through the floorboards.
+- Seedling |  | Mage (Natural) – Verdance | Plant a seed and it is a sapling within a minute. Plant it in a crack and the wall has a problem.
+- Exchange | 1d4 | Mage (Natural) – The Cycle | Take 1d4 from an enemy as necrotic and give it to an ally as healing. Nothing is made or lost, only moved.
+- Turning Leaf |  | Mage (Natural) – The Cycle | Know which creature within 60ft is closest to death and which is healthiest. The answer comes to you as a falling leaf and a green bud.
+- Compost |  | Mage (Natural) – The Cycle | A corpse returns to rich soil in a minute, and everything planted in it grows three times as fast for a season.
 
 ## Tier 2
 - Mend Flesh |  |  | Heal a target 3d6.
 - Drain Life |  |  | 3d6 necrotic; you heal half.
 - Soul Tether |  |  | Link to an ally's soul for an hour; you know their health and location.
 - Rot |  |  | A target's healing is halved for 1d3 turns.
-- Vigour |  | Mage (Natural) | An ally gains 2d6 temp HP and ignores fatigue for an hour.
-- Wither Touch |  | Mage (Natural) | 1d10 necrotic, and the target's movement is halved for a turn.
-- Bloom of Health |  | Mage (Natural) – Vitality | Heal every ally within 10ft for 1d8.
-- Brimming Health |  | Mage (Natural) – Vitality | An ally's max HP rises by 2d6 until combat ends.
-- Decay |  | Mage (Natural) – Mortality | 1d10 necrotic, and the target's armour min hit drops by 2 for 1d3 turns as it rots.
-- Last Words |  | Mage (Natural) – Mortality | A creature that has just died speaks for a minute.
-- Soul Link |  | Mage (Natural) – Soulbinding | Link two creatures' souls for 1d3 turns; damage to one is shared at half with the other.
-- Ghostly Hand |  | Mage (Natural) – Soulbinding | A spectral hand can touch and carry objects up to 60ft away for a minute.
-- Barkskin |  | Mage (Natural) – Verdance | An ally's min hit rises by 4 for 1d3 turns.
-- Spore Cloud |  | Mage (Natural) – Verdance | A 10ft cloud; creatures inside make a STR save or are poisoned for 1 turn.
-- Life for Life |  | Mage (Natural) – The Cycle | Move up to 2d8 HP from an enemy to an ally.
-- Seasons Turn |  | Mage (Natural) – The Cycle | An ally's negative status becomes a positive one of the same strength (poison becomes regeneration, for example).
+- Vigour | 2d6 temp HP | Mage (Natural) | An ally gains 2d6 temp HP and ignores fatigue for an hour. They are a little too cheerful about it.
+- Wither Touch | 1d10 necrotic | Mage (Natural) | 1d10 necrotic, and the life drains out of the target's legs: its movement is halved for a turn.
+- Bloom of Health | Heal 1d8 (10ft) | Mage (Natural) – Vitality | Life spills out of you like pollen: every ally within 10ft heals 1d8, and cuts on them close without a scar.
+- Brimming |  | Mage (Natural) – Vitality | Pour more life into an ally than they can hold: their max HP rises by 2d6 until combat ends, and they glow faintly with health.
+- Rot Through | 1d10 necrotic | Mage (Natural) – Mortality | 1d10 necrotic, and whatever the target wears starts to rot: its armour's Min hit drops by 2 for 1d3 turns.
+- Last Words |  | Mage (Natural) – Mortality | A creature that has just died speaks for one more minute. It knows it is dead, and talks accordingly.
+- Soul Knot |  | Mage (Natural) – Soulbinding | Knot two creatures' souls together for 1d3 turns: damage to one is shared at half with the other. Each knows what the other is feeling.
+- Ghostly Hand |  | Mage (Natural) – Soulbinding | Your soul reaches out of your arm as a pale hand that can touch and carry things up to 60ft away for a minute. Your real arm goes numb meanwhile.
+- Barkskin |  | Mage (Natural) – Verdance | An ally's skin turns to bark: Min hit +4 for 1d3 turns. Small birds may try to land on them.
+- Spore Cloud |  | Mage (Natural) – Verdance | Burst a fungus into a 10ft cloud: creatures inside make a STR save or are poisoned for 1 turn. Mushrooms come up wherever the spores settle.
+- Life for Life | 2d8 | Mage (Natural) – The Cycle | Move up to 2d8 HP from an enemy to an ally. The enemy looks older and the ally looks younger, just for a moment.
+- Seasons Turn |  | Mage (Natural) – The Cycle | Winter becomes spring: an ally's negative status becomes a positive one of the same strength (poison becomes regeneration, slow becomes haste).
 
 ## Tier 3
 - Restore Life |  |  | Return a creature that died within the last minute to life at 1 HP.
 - Death Wave |  |  | 10d6 necrotic to every creature in a 20ft radius around a point; you choose which allies are spared.
 - Soul Cage |  |  | Trap the soul of a creature that has just died in a gem; it can be spoken to, released or used in rituals.
-- Soul Ward |  | Mage (Natural) | For an hour, an ally's soul cannot be stolen, possessed or trapped.
-- Revive |  | Mage (Natural) – Vitality | A downed ally stands at 2d8 HP.
-- Regrowth |  | Mage (Natural) – Vitality | An ally regenerates 1d6 at the start of each turn for 1d3 turns.
-- Wasting |  | Mage (Natural) – Mortality | A target loses 1d8 at the start of each of its turns for 1d3 turns.
-- Marked for Death |  | Mage (Natural) – Mortality | For 1d3 turns, every hit on a target deals +1d6 necrotic.
-- Soul Rend |  | Mage (Natural) – Soulbinding | 2d8 to the soul; the target cannot use reactions for 1 turn.
-- Spirit Vessel |  | Mage (Natural) – Soulbinding | Bind a stored soul into an object; it can speak and grant one minor ability.
-- Wall of Thorns |  | Mage (Natural) – Verdance | A 20ft wall of thorns; crossing it deals 2d8.
-- Sudden Forest |  | Mage (Natural) – Verdance | Trees burst up in a 20ft area, giving full cover where you choose.
-- Wheel of Life |  | Mage (Natural) – The Cycle | For 1d3 turns, every hit an ally lands heals another ally for 1d4.
-- Death into Life |  | Mage (Natural) – The Cycle | A creature that died this combat is consumed; heal every ally 2d8.
+- Soul Ward |  | Mage (Natural) | For an hour, an ally's soul cannot be stolen, possessed or trapped. Anything that tries gets a firm push back out.
+- Up You Get | 2d8 | Mage (Natural) – Vitality | Shout life back into a downed ally: they stand at 2d8 HP and may act at once if they have not had their turn.
+- Regrowth | Regen 1d6/turn | Mage (Natural) – Vitality | An ally regenerates 1d6 at the start of each turn for 1d3 turns. Lost teeth, nails and hair grow back while it lasts.
+- Wasting | 1d8/turn | Mage (Natural) – Mortality | A target withers: it loses 1d8 at the start of each of its turns for 1d3 turns, and anything it eats or drinks turns to ash in its mouth.
+- Marked for Death |  | Mage (Natural) – Mortality | Draw a line of death across a target for 1d3 turns: every hit on it deals +1d6 necrotic. Animals give it a wide berth.
+- Soul Rend | 2d8 | Mage (Natural) – Soulbinding | 2d8 straight to the soul, and for 1 turn the target's body cannot react without it: no reactions.
+- Spirit Vessel |  | Mage (Natural) – Soulbinding | Bind a stored soul into an object. It can speak, grants one minor ability, and has opinions about how you use it.
+- Wall of Thorns | 2d8 | Mage (Natural) – Verdance | A 20ft hedge of thorns bursts from the ground; crossing it deals 2d8. It flowers when the fight is over.
+- Sudden Forest |  | Mage (Natural) – Verdance | Trees burst up in a 20ft area, giving full cover wherever you choose. Anyone standing where a tree grows ends up in its branches.
+- Wheel of Life | Heal 1d4 | Mage (Natural) – The Cycle | For 1d3 turns, every hit an ally lands heals another ally for 1d4.
+- Death into Life | Heal 2d8 | Mage (Natural) – The Cycle | A creature that died this combat crumbles to soil and green shoots, and every ally heals 2d8.
 
 ## Tier 4
-- Mass Vitality |  | Mage (Natural) – Vitality | Heal every ally within 30ft for 3d8.
-- Lifeguard |  | Mage (Natural) – Vitality | An ally cannot drop below 1 HP for 1d3 turns.
-- Mend the Body |  | Mage (Natural) – Vitality | Restore a lost limb or organ.
-- Death's Reach |  | Mage (Natural) – Mortality | 3d8 necrotic to every enemy within 20ft.
-- Hasten the End |  | Mage (Natural) – Mortality | A creature below a quarter of its HP makes a STR save or drops to 0 (non-boss only).
-- Unliving Ward |  | Mage (Natural) – Mortality | For 1d4 turns, you and allies within 10ft take half damage from necrotic spells and drain.
-- Soul Swap |  | Mage (Natural) – Soulbinding | Swap the souls of two willing creatures for an hour (an unwilling one makes a WIS save).
-- Possess |  | Mage (Natural) – Soulbinding | Your soul enters a non-boss body for 1d3 turns (WIS save resists); your body is helpless meanwhile.
-- Spirit Chains |  | Mage (Natural) – Soulbinding | Bind a ghost, spirit or possessing soul; it cannot move or act for 1d4 turns.
-- Strangler Vines |  | Mage (Natural) – Verdance | Vines hold every enemy in a 20ft area (STR save) and deal 3d6 each turn for 1d3 turns.
-- Awaken Tree |  | Mage (Natural) – Verdance | A tree fights for you for 1d4 turns (50 HP, 2d8).
-- Fruit of Life |  | Mage (Natural) – Verdance | Grow three fruits; each heals 3d8 when eaten, for a day.
-- Great Exchange |  | Mage (Natural) – The Cycle | Move 3d8 HP from every enemy within 20ft to your allies, split as you choose.
-- Rebirth (Reaction) |  | Mage (Natural) – The Cycle | An ally who drops to 0 HP this turn instead returns at half HP.
-- Balance |  | Mage (Natural) – The Cycle | Average the HP of two creatures you can see (an unwilling creature makes a WIS save).
+- Flood of Life | Heal 3d8 (30ft) | Mage (Natural) – Vitality | Life floods out of you: every ally within 30ft heals 3d8, and grass grows where you stand.
+- Not Yet |  | Mage (Natural) – Vitality | Hold an ally's life in your fist: they cannot drop below 1 HP for 1d3 turns. You feel every blow they take.
+- Grow It Back |  | Mage (Natural) – Vitality | Regrow a lost limb, eye or organ. It grows back as it was at its best, scars and all gone.
+- Death's Reach | 3d8 necrotic | Mage (Natural) – Mortality | Death reaches out from you in a cold breath: 3d8 necrotic to every enemy within 20ft. Flowers nearby close.
+- Hasten the End |  | Mage (Natural) – Mortality | A creature below a quarter of its HP makes a STR save or drops to 0 (non-boss only). It hears a bell as it falls.
+- Deathless |  | Mage (Natural) – Mortality | For 1d4 turns, you and allies within 10ft take half damage from necrotic spells and drain. Death knows your names and is in no hurry.
+- Soul Swap |  | Mage (Natural) – Soulbinding | Swap the souls of two creatures for an hour (an unwilling one makes a WIS save). Each gets the other's body, and the other's aches.
+- Ride Along |  | Mage (Natural) – Soulbinding | Your soul climbs into a non-boss's body for 1d3 turns (WIS save resists). Your own body lies helpless, and keeps breathing.
+- Spirit Chains |  | Mage (Natural) – Soulbinding | Bind a ghost, spirit or possessing soul in chains only souls can see: it cannot move or act for 1d4 turns.
+- Strangler Vines | 3d6/turn | Mage (Natural) – Verdance | Vines grab every enemy in a 20ft area (STR save) and squeeze for 3d6 each turn for 1d3 turns.
+- Awaken Tree |  | Mage (Natural) – Verdance | Wake a tree and it fights for you for 1d4 turns (50 HP, 2d8). It is old, slow to anger and very slow to forgive.
+- Fruit of Life | Heal 3d8 each | Mage (Natural) – Verdance | Grow three fruits; each heals 3d8 when eaten, for a day. They taste of whatever the eater loved as a child.
+- Great Exchange | 3d8 | Mage (Natural) – The Cycle | Take 3d8 from every enemy within 20ft and give it to your allies, split as you choose.
+- Rebirth (Reaction) |  | Mage (Natural) – The Cycle | An ally who drops to 0 HP this turn instead comes back at half HP, gasping, as if they had just been born.
+- Even Scales |  | Mage (Natural) – The Cycle | Average the HP of two creatures you can see (an unwilling creature makes a WIS save). What one loses, the other gains.
 
 ## Tier 5
-- Life Surge |  | Mage (Natural) – Vitality | Heal an ally to full; any excess is given to another ally.
-- Return from the Brink |  | Mage (Natural) – Vitality | Revive a creature that died within the last hour at half HP.
-- Final Breath |  | Mage (Natural) – Mortality | 4d10 necrotic; a non-boss reduced to 0 cannot be revived by tier 5 or lower magic.
-- Plague of Years |  | Mage (Natural) – Mortality | Every enemy within 30ft ages, taking -2 to all rolls for 1d4 turns.
-- Soul Theft |  | Mage (Natural) – Soulbinding | A non-boss below a quarter of its HP makes a WIS save or loses its soul, collapsing into an empty body.
-- Return the Soul |  | Mage (Natural) – Soulbinding | Put a stored soul back into its body, if the body is whole, bringing it back to life.
-- Overgrowth |  | Mage (Natural) – Verdance | A 40ft area becomes impassable jungle for enemies for 1d4 turns.
-- Treant |  | Mage (Natural) – Verdance | Raise a treant (70 HP, 3d10) until combat ends.
-- Turn of the Wheel |  | Mage (Natural) – The Cycle | For 1d4 turns, whenever an enemy takes damage, an ally heals half that amount.
-- Life Debt |  | Mage (Natural) – The Cycle | A non-boss you have harmed makes a WIS save or gives all its remaining HP to an ally and falls unconscious.
+- Overflowing Cup | Heal to full | Mage (Natural) – Vitality | Heal an ally to full; whatever is left over spills into another ally.
+- Return from the Brink |  | Mage (Natural) – Vitality | Bring back a creature that died within the last hour, at half HP. It remembers where it was, and will not talk about it.
+- Final Breath | 4d10 necrotic | Mage (Natural) – Mortality | 4d10 necrotic. A non-boss reduced to 0 breathes out its last, and nothing of tier 5 or lower can bring it back.
+- Plague of Years |  | Mage (Natural) – Mortality | Every enemy within 30ft ages before your eyes: -2 to all rolls for 1d4 turns, and grey hair that does not go away.
+- Soul Theft |  | Mage (Natural) – Soulbinding | A non-boss below a quarter of its HP makes a WIS save or loses its soul to you, leaving an empty body that still stands and blinks.
+- Return the Soul |  | Mage (Natural) – Soulbinding | Put a stored soul back into its body, if the body is whole, and it lives again. It may have picked up habits while it was with you.
+- Overgrowth |  | Mage (Natural) – Verdance | A 40ft area becomes jungle for 1d4 turns: impassable for enemies, open ground for you and your allies.
+- Treant |  | Mage (Natural) – Verdance | Raise a treant from the nearest tree (70 HP, 3d10) until combat ends. Afterwards it plants itself somewhere with a view.
+- Turn of the Wheel |  | Mage (Natural) – The Cycle | For 1d4 turns, whenever an enemy takes damage, an ally of your choice heals half that amount. Each time, you hear a great wheel creak a little further round.
+- Life Debt |  | Mage (Natural) – The Cycle | A non-boss you have harmed makes a WIS save or gives all its remaining HP to an ally and falls unconscious, owing you nothing more.
 
 ## Tier 6
-- Font of Vitality |  | Mage (Natural) – Vitality | For 1d4 turns, allies within 40ft heal 2d10 at the start of each turn and cannot drop below 1 HP from a single hit.
-- Death's Door Opens |  | Mage (Natural) – Mortality | For 1d4 turns, enemies within 40ft cannot be healed and take 5d10 necrotic each turn; any that die cannot be raised.
-- Soulstorm |  | Mage (Natural) – Soulbinding | For 1d4 turns, every soul within 40ft is pulled half out of its body: enemies take 5d10 and -3 to all rolls each turn, and you may move one soul between bodies per turn (WIS save resists).
-- The Green Wakes |  | Mage (Natural) – Verdance | For 1d4 turns, every plant within 60ft fights for you: enemies take 5d10 each turn and are held on a failed STR save.
-- The Great Cycle |  | Mage (Natural) – The Cycle | For 1d4 turns, every point of damage dealt to enemies within 60ft heals your allies, and every enemy that dies returns an ally who has fallen this combat at half HP.
+- Undying Spring |  | Mage (Natural) – Vitality | For the rest of combat, no ally within 60ft can die. They keep acting below 0 HP, counting down into the negatives. When combat ends you must heal each of them back above 0 before they next rest, or they fall unconscious; anyone still below minus their max HP dies.
+- The Appointed Hour |  | Mage (Natural) – Mortality | Name a creature and a moment within the next week. At that moment it dies, wherever it is, and from now until then it knows exactly when. A boss instead drops to a quarter of its HP at the hour. Nothing short of tier 7 magic can change the appointment.
+- The Great Exchange |  | Mage (Natural) – Soulbinding | Swap the souls of two creatures for good (an unwilling one makes a WIS save), or put a stored soul into any body or object. The change is permanent, and only a soulbinder can undo it.
+- Take Root |  | Mage (Natural) – Verdance | Over the next three turns, every enemy within 60ft makes a STR save at the start of its turn as roots climb its legs. A non-boss that fails all three becomes a tree for good; a boss that fails all three is rooted until combat ends. Wooden weapons and arrows in the area sprout and grow into the ground.
+- Wheel of Rebirth |  | Mage (Natural) – The Cycle | For the rest of combat, everything that dies within 60ft is held on the wheel. When the fight ends, it is all reborn: allies come back at full HP in a new body you roll for, and enemies come back as something small and harmless that remembers nothing.
 
 # Nature Magic
 

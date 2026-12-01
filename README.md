@@ -12,6 +12,8 @@ All content lives in plain markdown files in `content/`. Edit them on GitHub (pe
 | `content/classes.md` | Classes, grouped by Melee / Ranged / Magic / Other |
 | `content/subclasses.md` | Subclasses, grouped by class |
 | `content/spells.md` | Every spell, grouped by school and tier |
+| `content/spell-changes.json` | Which spells each update made new or reworded (for the seals, see Spellbook below) |
+| `content/starting-gear.md` | The starting gear the character builder recommends: the pack, each class's weapon choices, armour by class type, and shields |
 
 Each file has a short comment at the top explaining its format. In short:
 
@@ -31,10 +33,40 @@ Spells use one line each:
 - Cinderbrand | 1d10 + 1d4/turn | Mage (Fire) – Hellfire | Set a target alight...
 ```
 
-The fields are: name | dice/effect | who gets it | description. Leave "who gets it" empty for general school spells. A spell for subclasses of two elements (say `Mage (Air) – Sand; Mage (Earth) – Sand`) only needs writing once: the site lists it under both schools and marks it "Shared with".
+The fields are: name | dice/effect | who gets it | description. Leave "who gets it" empty for school spells, which every caster of the school gets with their class-wide benefits. A spell for subclasses of two elements (say `Mage (Air) – Sand; Mage (Earth) – Sand`) only needs writing once: the site lists it under both schools and marks it "Shared with".
 
 - To link a subclass to its spells, give the subclass a `spells:` line that matches the spell's source exactly (e.g. `spells: Mage (Fire) – Hellfire`).
 - To mark a subclass as announced but not yet written, add `status: upcoming` under its heading.
+
+## Spellbook
+
+`spellbook.js` adds these to the spell pages. None of them change the content files; they read them.
+
+- **Roll from a spell.** A spell's page has a **Roll** button for each set of dice in its dice column or its text (`6d10 force`, `1d4 turns`). Signed in, with a character in a campaign, the roll goes into the table's dice log as the character the player last opened. Otherwise it's rolled on the device and only they see it. Statuses aren't applied there; the note under the button says to roll from Play mode when they matter.
+- **Game terms explained.** On spell, subclass and class pages and in the comparison, game terms get a dotted underline; hover, focus or tap one to read what the rules say, word for word, with a link to where it's defined. That covers every status, the core rules' terms (advantage, +X, improving a stat, Defence, Min hit, temp HP, saves, stats, combat stats, reactions, per rest and per day, arcs, I.M.P., Renown, hard control), each school's and class's own mechanics (Kindled, Foothold, Light and Dark, Essence, Seven Colours, Pressure, Strain, Fear and Resolve Stacks, Soul Shards, Wisps, Rungs, Foresight, Seasons, Rites, Parry, Challenge, Pin stacks, Tells, Beats, the Ledger, Cycle and Confluence, Held and the rest) and every class trait. A word that means something else elsewhere only counts on its own group's pages ("stance" is Light and Dark's on theirs, and the Monk's Stances on the Monk's). The quotes are read from the content when the page loads, so editing the rules updates them.
+  - **Adding a term:** list it under the core rules' **Stats and terms** as `- **Bonus action:** what it means.` and it's explained everywhere it's used, with nothing else to change. A new class trait (`### Name` in a class) is picked up the same way. Mechanics inside a subclass are listed in `GLOSS` in `spellbook.js`, with the sentence that defines each; one whose sentence can't be found is left out.
+  - **Defined for this:** bonus action, concentration, boss, non-boss, AoE, resistance, immunity, crit, short rest, long rest, hidden and invisible are in the core rules' **Stats and terms**, so they're explained everywhere (as are "resistant", "immune", "critical", "invisibility" and "area of effect"). Berserk points to the Berserker's own trait, on Berserker pages.
+- **Spell types.** Under the tier chips: **Damage**, **Healing**, **Control**, **Utility**, **Reaction**, **Bonus action** and **New & changed**. They're worked out from each spell's name, dice and wording, so a few will sit in a type you wouldn't pick; the rules for it are `RX` and `kinds()` at the top of `spellbook.js`.
+- **New and Changed seals.** `content/spell-changes.json` lists, for each update, the spells it made new and the ones it reworded. A spell from an update since a player's last visit gets a small wax seal in lists, and the date on its page; the seal clears once they open the spell, and unread ones clear when the next update arrives. **New & changed** in the type chips shows them all. When you change spells, add an entry at the top of `updates` with the date, a label and the spell ids (`spell/<school>/<tier>/<name>`, as in the page's address).
+- **Compare subclasses.** **Compare subclasses** on a school's spell list (or its overview, or a magic subclass's page) shows two or three of that school's subclasses side by side: their introduction and feat, then their spells tier by tier. The tier and type chips narrow the comparison too.
+- **Spell uses in Play mode.** Classes whose shared benefits give daily limits (`Tier 2: 10/day · Tier 3: 6/day…`) get a **Spell uses** row of pips per tier the character has bought, with **New day** to bring them back. Deep Well adds a tier 2 use; Archmagus adds one to every tier and makes tiers 1 and 2 at will. Classes whose text gives no limits (Summoner, and Hemomancer, whose Rites cost HP) get none.
+
+## Starting gear
+
+The character builder's **Gear** step opens with **Recommended starting gear** for every character, from `content/starting-gear.md`:
+
+- **Pack:** backpack, bedroll, waterskin, tinderbox, torches, rope, trail rations, traveller's clothes, a belt pouch and a healing salve. Players take whichever suit their backstory, one at a time or all at once.
+- **Weapon:** two or three choices for each class, from its weapons line (a bow comes with its arrows). Pick one.
+- **Armour:** a choice for the class's type (Melee, Ranged, Magic, Other), or for the class itself where it differs (Monk, Bard). Pick one.
+- **Shield:** offered as well to the classes trained in shields.
+
+Everything comes from the item list, so weapons arrive with their dice and become attacks, and armour adds its Defence, Min hit and temp HP; the weapon and armour picked are equipped straight away. Each choice disappears once taken (remove the item to choose again), and **Hide** puts the box away for that character. To change the lists, edit the file: the names must match the item list exactly; `×5` gives five, and `A + B` is one choice that gives both.
+
+## Starter spells
+
+A magic path's group-wide spells (a `spells:` line on the group, like `spells: Mage (Mind)`) are its **starter spells**: buying the class-wide benefits gives them straight away, with no subclass needed. The site calls them that everywhere: on every subclass page of the path (under **Shared by all … subclasses**), in a **Starter spells** section on the class page (one fold-out per path, its spells named in the heading), on spell cards and spell pages ("Mage (Mind): starter spell, no subclass needed"), as **Starter spells (no subclass needed)** in the spell list's **Available to** menu and the school overview, and under **What you get** in the character builder. Every mage path has six: three at tier 1, two at tier 2 and one at tier 3. The same purchase also gives every **school spell** (the spells with no "who gets it", usually twelve per school), and the builder lists both under **What you get**, in the attack suggestions and on the sheet. A path's school is where its starter spells are.
+
+A path can build its own list instead, with a settings line on its group in `content/subclasses.md`: the Shaman has `school spells: pick 12 from Fire Magic, Water Magic, Earth Magic, Air Magic, Nature Magic` (and a **Spell list** line saying so for players). Once its class-wide benefits are bought, the builder shows those schools' spells to choose from, counts them ("7 of 12 chosen"), locks the rest when the list is full, and keeps a to-do until it is. The chosen ones go on the sheet as "Shaman chosen spells" and into the attack suggestions.
 
 ## Previewing locally
 
@@ -166,7 +198,7 @@ The rules it applies are at the top of `creator.js` (`RULES`), so they're easy t
 | Rule | Value |
 | --- | --- |
 | Stats | 6d4, add the lowest 5 (roll-under) |
-| HP | race HP + class HP (+ the class-wide hit dice, rolled in the builder, + any extra) |
+| HP | race HP + class HP + the hit dice rolled on levelling (+ any extra). Class-wide benefits no longer give HP or stats; HP rolled for them on older characters stops counting once the text is gone |
 | SP | 1 on every level ending 1, 3, 5, 7, 9 and 0; 0 at level 0; plus drawbacks (max 2, max 3 SP) |
 | Extra classes (multiclassing) | 1 SP each, no limit; each class then has its own class-wide benefits, abilities, feats and spells to buy. Every class adds its class HP; hit dice are the highest of your classes' |
 | Class-wide subclass benefits | 1 SP per class, before anything else in that class |
@@ -185,6 +217,7 @@ Every saved character has a **Play** view (Characters → the character → **Pl
 - **HP:** damage and healing (damage takes temp HP first; HP never goes below 0 or above max), temp HP, and back to full. At 0 HP it shows death-save pips (3 passed, 3 failed) to tick, with **Stable** or **Dead** at three; the DM rules on them at the table. Death saves also show in the combat tracker, the players' fight view and the table screen.
 - **Rests:** **Short rest** rolls the character's hit die (into the dice log) for HP and brings back per-combat and per-rest uses. **Long rest** gives full HP, clears death saves, sets temp HP to what the equipped armour gives, and brings back per-combat, per-rest and per-long-rest uses.
 - **Statuses:** add any status from the shared list, with stacks capped at each status's max and its rules beside it.
+- **Spell uses:** for classes whose rules set daily spell limits, a row of pips per tier the character has bought, read from the class's text, with **New day** to bring them back (see Spellbook above).
 - **Uses:** anything used a set number of times (a feat, a skill, spells of a tier), each resetting after a combat, a rest, a long rest, a day, a session, an arc or never. **End of combat**, **New day**, **New session** and **New arc** appear when something resets that way. Feats whose text says "once per rest", and bought subclass abilities that say "three times a combat", "twice per long rest" and so on, are offered as one-tap suggestions.
 - **Table notes:** a free box for concentration, debts, anything.
 - **Dice:** check buttons for every stat, To hit and Damage for every attack, and any dice (`2d6+3`). Rolls are made by the database (`roll_dice` in `setup.sql`), so nobody can type a result in, and every roll goes in the campaign's dice log, which everyone in the campaign sees. Exhaustion 1 (−2), 2 (disadvantage), 3 and 4 (the extra dice) and Freeze (halved dice) are applied for you; Fear and Poisoned show as reminders. The DM rolls from the Session screen and can roll in secret.
@@ -311,13 +344,13 @@ Signed in, the home page is your table: the campaign's name, your first characte
 
 ## Site effects
 
-**DM → Site → Effects** switches each of the small bits of theatre on or off for everyone: dice that tumble (gold for a natural 20, a red crack for a natural 1), wax seals on statuses, HP bars that drain, candles for death saves, the level-up flourish, character seals in their class's colour, glowing Marks, illuminated drop caps, the page turn, gods' banners, bestiary danger ribbons, seasonal snow and embers, and the Candlelight theme. They're all on until you switch one off. **Try them** at the bottom shows a natural 20, a natural 1, a level-up and either season. Anyone who reduces motion (on their device or in Settings) gets the still versions.
+**DM → Site → Effects** switches each of the small bits of theatre on or off for everyone: dice that tumble (gold for a natural 20, a red crack for a natural 1), wax seals on statuses, HP bars that drain, candles for death saves, the level-up flourish, character seals in their class's colour, glowing Marks, illuminated drop caps, the page turn, gods' banners, bestiary danger ribbons, gilded tier 6 spells (gold-leaf border, a corner flourish in the school's colour, an illuminated capital on their page), school marginalia (each school's motif drawn faintly down both edges of its spell, school and subclass pages), seasonal snow and embers, and the Candlelight theme. They're all on until you switch one off. **Try them** at the bottom shows a natural 20, a natural 1, a level-up and either season. Anyone who reduces motion (on their device or in Settings) gets the still versions.
 
 **Setting it up (once):** run the latest `supabase/setup.sql`, which adds the `site_settings` table. Anyone can read it; only the DM can change it. Until it's there, changes on the Effects page only affect your own device.
 
 Gods' banners come from each god's **Sacred things** line: the colours after "Colours:". The Primordials, the Namewright, the Twelve Thrones and Hircisos each have their own emblem, drawn from their holy symbol, in `emblems.js` (matched on the start of the entry's name, which is also where the four without Sacred things get their colours). Any other god with a Sacred things line gets a plain banner with a simple charge picked from their name and Titles. The dice effect is on the dice tray and the dice log, not on the table screen.
 
-Files: `fx.js`, `emblems.js` (and the `fx-` rules at the end of `style.css`).
+Files: `fx.js`, `emblems.js`, `spellbook.js` (the school marginalia drawings, in `MOTIF`), and the `fx-` rules near the end of `style.css`.
 
 ## Final classes (DM only, and players you let in)
 
