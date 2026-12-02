@@ -4,7 +4,8 @@
    Contracts: the DM posts them, the party takes one on, and the DM's "Done" pays the reward into the party account.
    Handouts: the DM shows a letter or picture; it pops up on players' screens and stays under Notes.
    Next session: the DM offers dates, players answer yes, maybe or no, and the DM picks one.
-   Table screen: a page for a TV at the table (turn order, the dice, a map, the latest handout).
+   Table screen: a page for a TV at the table (turn order, the dice, a map or the battle map, the latest handout).
+   The battle map itself is battlemap.js.
    Everything that matters goes through the database's rules (supabase/setup.sql). */
 window.HandbookTable = function (H) {
   'use strict';
@@ -738,33 +739,39 @@ window.HandbookTable = function (H) {
 
   /* ================= the table screen ================= */
   const SCR_KEY = 'hb-screen-camp';
-  let scr = { camp: lsGet(SCR_KEY), fight: null, rolls: [], screen: null, ho: null, key: '' }, scrTimer = 0, scrBusy = false;
+  let scr = { camp: lsGet(SCR_KEY), fight: null, rolls: [], screen: null, ho: null, pins: {}, key: '' }, scrTimer = 0, scrBusy = false, pinsAt = { camp: '', t: 0 };
   async function loadScreen() {
     if (scrBusy || !scr.camp) return;
     scrBusy = true;
     const c = scr.camp;
-    const [f, r, s, h] = await Promise.all([
+    if (H.Battle) H.Battle.poll(c);
+    // the party's class pins for the turn order, looked up once a minute (campaign_characters)
+    const wantPins = H.classPin && (pinsAt.camp !== c || Date.now() - pinsAt.t > 60000);
+    if (wantPins) pinsAt = { camp: c, t: Date.now() };
+    const [f, r, s, h, p] = await Promise.all([
       sb().from('fight_view').select('data').eq('campaign_id', c).maybeSingle(),
       sb().from('rolls').select('*').eq('campaign_id', c).order('created_at', { ascending: false }).limit(12),
       sb().from('table_screen').select('data').eq('campaign_id', c).maybeSingle(),
       sb().from('handouts').select('*').eq('campaign_id', c).eq('shown', true).order('shown_at', { ascending: false }).limit(1),
+      wantPins ? sb().rpc('campaign_characters', { c }) : null,
     ]);
     scrBusy = false;
     if (c !== scr.camp) return;
     const A = H.Atlas && H.Atlas.api, ar = A ? A.rows() : null;
     const next = { fight: f.error ? null : (f.data && f.data.data) || null, rolls: (r.data || []).filter(x => !x.hidden).slice(0, 8), screen: s.error ? null : (s.data && s.data.data) || null, ho: (h.data || [])[0] || null,
-      atlas: ar ? ar.length : -1 };   // so the map list redraws once the atlas has loaded
+      atlas: ar ? ar.length : -1,   // so the map list redraws once the atlas has loaded
+      pins: p ? (p.error ? {} : Object.fromEntries((p.data || []).filter(x => x.pin).map(x => [x.id, x.pin]))) : scr.pins };
     const key = JSON.stringify(next);
     if (key !== scr.key) { Object.assign(scr, next, { key }); if (state.tab === 'screen') render(); }
   }
   function screenView(box, meta) {
     meta.textContent = '';
     document.title = 'Table screen · Player’s Handbook';
-    if (!gate(box, 'Table screen', 'Put this on a TV at the table: the turn order, the dice, a map and the latest handout. Sign in first.')) return;
+    if (!gate(box, 'Table screen', 'Put this on a TV at the table: the turn order, the dice, a map or the battle map, and the latest handout. Sign in first.')) return;
     if (!camps.some(c => c.id === scr.camp)) { scr.camp = camps[0].id; scr.key = ''; }
     if (!scrTimer) {
       loadScreen();
-      scrTimer = setInterval(() => { if (state.tab !== 'screen') { clearInterval(scrTimer); scrTimer = 0; document.body.classList.remove('ts-on'); return; } if (document.visibilityState === 'visible') loadScreen(); }, 4000);
+      scrTimer = setInterval(() => { if (state.tab !== 'screen') { clearInterval(scrTimer); scrTimer = 0; document.body.classList.remove('ts-on'); if (H.Battle) H.Battle.stop(); return; } if (document.visibilityState === 'visible') loadScreen(); }, 4000);
     }
     document.body.classList.add('ts-on');
     const d = scr.fight;
@@ -786,6 +793,7 @@ window.HandbookTable = function (H) {
     const order = fighting ? el('section', { class: 'ts-card ts-fight' },
       el('h2', {}, d.started ? `Round ${d.round}` : 'A fight is about to start'),
       el('ol', { class: 'ts-order' }, ...d.order.map(x => el('li', { class: 'ts-row ' + x.side + (x.now ? ' now' : '') + (x.health === 'Down' ? ' down' : '') },
+        x.side === 'party' && x.charId && scr.pins[x.charId] ? H.classPin(scr.pins[x.charId], 'sm') : null,
         el('span', { class: 'nm' }, x.name),
         el('span', { class: 'hp' }, x.side === 'party' && x.max ? `${x.hp} / ${x.max}` : x.health || ''),
         x.statuses && x.statuses.length ? el('span', { class: 'sts' }, x.statuses.join(', ')) : null,
@@ -795,16 +803,33 @@ window.HandbookTable = function (H) {
         const o = x.detail && x.detail.outcome;
         return el('li', { class: o ? o : '' }, el('span', { class: 'n' }, String(x.total)), el('span', { class: 't' }, el('strong', {}, x.who || ''), ' ', x.what || '', o ? el('span', { class: 'o' }, o === 'pass' || o === 'success' ? ' · Success' : o === 'fail' ? ' · Fail' : o === 'dead' ? ' · Death' : ` · ${o}`) : null));
       })) : el('p', { class: 'ts-none' }, 'No rolls yet.'));
-    const main = showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, true))
+    const B = H.Battle, battle = !!(B && B.isOn(scr.camp));
+    const main = battle ? null : showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, true))
       : mapRow && H.Atlas.figure ? el('section', { class: 'ts-card ts-map' }, el('h2', {}, mapRow.name), H.Atlas.figure(mapRow.id, { bare: true }))
       : el('section', { class: 'ts-card ts-idle' }, el('p', {}, admin() ? 'Choose a map below to show here. Handouts you show appear here for 15 minutes.' : 'The DM chooses what shows here.'));
     const controls = el('div', { class: 'ts-controls' },
       camps.length > 1 ? el('select', { class: 'select', 'aria-label': 'Campaign', onchange: e => { scr.camp = e.target.value; lsSet(SCR_KEY, scr.camp); scr.key = ''; loadScreen(); render(); } }, ...camps.map(c => el('option', { value: c.id, selected: c.id === scr.camp }, c.name))) : null,
-      admin() ? el('select', { class: 'select', 'aria-label': 'Map to show', onchange: e => setScreen({ map: e.target.value || null }) },
+      admin() && B ? el('button', { class: 'btn small', 'aria-pressed': String(battle), onclick: async () => { const m = await B.setOn(scr.camp, !battle); if (m) say(m); render(); } }, battle ? 'Show the picture instead' : 'Battle map') : null,
+      admin() && !battle ? el('select', { class: 'select', 'aria-label': 'Map to show', onchange: e => setScreen({ map: e.target.value || null }) },
         el('option', { value: '' }, maps.length ? 'No map' : 'No revealed maps yet'), ...maps.map(m => el('option', { value: m.id, selected: m.id === mapId }, m.name))) : null,
       showHo && admin() ? el('button', { class: 'mini', onclick: () => setScreen({ hoHidden: showHo.id }) }, 'Stop showing the handout') : null,
       el('button', { class: 'btn small', onclick: () => { const t = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (t.requestFullscreen) t.requestFullscreen().catch(() => {}); } }, 'Full screen'),
       el('button', { class: 'mini', onclick: () => go({ tab: 'all' }, true) }, 'Leave'));
+    if (battle) {
+      // the battle map stays in place between redraws (so a drag or a pinch isn't cut short); only the rest is redrawn
+      const node = B.view(scr.camp, { fight: d });
+      const side = el('div', { class: 'ts-side' }, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls);
+      const old = box.firstElementChild;
+      if (old && old.classList.contains('battle') && old.contains(node)) {
+        for (const ch of [...old.children]) if (!ch.classList.contains('ts-main')) ch.remove();
+        old.classList.toggle('fighting', !!fighting);
+        old.append(...[side, msgBox(), controls].filter(Boolean));
+        return;
+      }
+      box.replaceChildren(el('div', { class: 'ts battle' + (fighting ? ' fighting' : '') },
+        el('div', { class: 'ts-main' }, el('section', { class: 'ts-card ts-battle' }, node)), side, msgBox(), controls));
+      return;
+    }
     box.replaceChildren(el('div', { class: 'ts' + (fighting ? ' fighting' : '') },
       el('div', { class: 'ts-main' }, main),
       el('div', { class: 'ts-side' }, order, rolls),

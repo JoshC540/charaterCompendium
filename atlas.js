@@ -60,7 +60,7 @@ window.HandbookAtlas = function (H) {
     const r = await sb().storage.from('atlas').createSignedUrls(want, 3600);
     if (r.error || !r.data) return;
     for (const x of r.data) if (x && x.signedUrl && !x.error) signed.set(x.path, { url: x.signedUrl, until: now + 3600 * 1000 });
-    if (state.tab === 'atlas' || state.tab === 'session') render();
+    if (state.tab === 'atlas' || state.tab === 'session' || state.tab === 'screen') render();
   }
   const pictureOf = r => r.image_path ? (signed.get(r.image_path) || {}).url || null : r.image_url || null;
   const hasPicture = r => !!(r.image_path || r.image_url);
@@ -558,6 +558,8 @@ window.HandbookAtlas = function (H) {
   // for the session screen
   const api = {
     rows: () => rows,
+    // a map's picture, for the battle map (null until the list and its private link are ready)
+    picture: id => { if (rows === null && !loading) load(); const r = byId(id); if (!r || !hasPicture(r)) return null; const u = pictureOf(r); if (!u) signPictures(); return u; },
     load: () => load(),
     reveal: async (id, on) => {
       const res = await sb().from('atlas').update({ revealed: on }).eq('id', id);

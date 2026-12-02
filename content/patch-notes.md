@@ -7,6 +7,12 @@
 
 # 2026
 
+## 2 Dec 2026
+
+- **Class pins:** — → every class has a silver enamel pin, with its own picture for each subclass; your pin shows the subclass you've spent the most SP in, and a mark round the rim for each subclass you've bought into
+- **Where the pins show:** — → the class and subclass lists and pages, the class picker in the character builder, the table screen's turn order and battle map tokens
+- **Character seal:** your initial → your class pin, once you've chosen a class
+
 ## 1 Dec 2026
 
 - **Mind, Light and Dark, Natural, and Creation and Destruction class-wide benefits:** their school's feature only → also no daily limit on tier 1 spells and daily limits for tiers 2–6, like every other caster
@@ -19,6 +25,8 @@
 - **Starter spells:** six extra spells folded away on subclass pages → shown as each path's starter spells on its subclass pages, the class page, spell cards and pages, the spell filters and the character builder
 - **Game terms:** statuses and a few rules terms → every term the rules define, each school's and class's own mechanics, and every class trait, explained wherever they're used
 - **Core rules terms:** — → bonus action, concentration, boss, non-boss, AoE, resistance, immunity, crit, short rest, long rest, hidden and invisible
+- **Table screen:** a map picture only → a battle map too, with a grid and tokens: move your own character, measure with the ruler, and place spell areas (circle, cone, line, square)
+- **Character card:** — → click a token on the battle map to open its card; yours is your live sheet (HP, statuses, spell uses and the dice), and other characters show their health
 
 ## 30 Nov 2026
 

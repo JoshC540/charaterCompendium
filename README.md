@@ -141,6 +141,9 @@ where email = 'YOUR-EMAIL-HERE';
 | Edit / delete notes | their own | any |
 | Add, rename or delete campaigns | – | ✓ |
 | Delete sessions | – | ✓ |
+| Move battle map tokens | their own character's | any |
+| Add maps, tokens and fog; hide enemies | – | ✓ |
+| Place and remove spell templates | their own | any |
 
 These rules are enforced by the database (row-level security in `setup.sql`), not just hidden in the page.
 
@@ -317,7 +320,33 @@ The next session's dates are at the top of **Notes** and on the home page: answe
 
 ## Table screen
 
-**Table screen** (under Party) is for a TV or laptop at the table. Pick the campaign; it shows the fight the DM is running (turn order, whose turn, the party's HP, enemies in words, death saves), the last few rolls from the dice log (never the DM's secret ones), and the map the DM picks (with revealed pins only, even when the DM is signed in). A handout the DM shows takes the main space for 15 minutes, or until **Stop showing the handout**. **Full screen** hides the rest of the site. It updates every few seconds.
+**Table screen** (under Party) is for a TV or laptop at the table. Pick the campaign; it shows the fight the DM is running (turn order, whose turn, the party's HP, enemies in words, death saves), the last few rolls from the dice log (never the DM's secret ones), and the map the DM picks (with revealed pins only, even when the DM is signed in), or the battle map (below). A handout the DM shows takes the main space for 15 minutes, or until **Stop showing the handout**. **Full screen** hides the rest of the site. It updates every few seconds.
+
+## Battle map
+
+The table screen can show a **battle map** instead of a picture. It's built for laptops: everyone opens **Party → Table screen** on their own, and the TV can show it too.
+
+**Switching it on (DM).** On the table screen, **Battle map** switches every screen in the campaign over; **Show the picture instead** switches back. Players follow your choice.
+
+**Maps (DM).** **Set up → Add a map**: upload a picture (it's shrunk to 2400px and kept private to the campaign), or use a revealed atlas map. Click a map's name to put it up; rename or remove it there too (removing a map removes its tokens).
+
+**Lining up the grid (DM).** After adding a map the **Grid** tool opens. Type how many **squares across** the picture has (or the square size in pixels), then drag the map to slide the grid onto the picture's squares; the arrows nudge it a pixel at a time. **Each square** is 5 or 10 ft. **Show the lines** turns the drawn grid off for maps that already have one.
+
+**Tokens.** **Set up → Add the party** puts every character in the campaign on the map; **Add the fight's enemies** adds the enemies in the combat tracker's shared fight (tick **Add them hidden** first to keep them off players' screens); **Add a token** adds anything else (an enemy, an ally or NPC, or a marker) at any size. New tokens appear near the middle of what you're looking at. Players drag only their own character; you drag anything. Distance shows as you drag.
+
+**The card.** Click a token to open its card on the right. Your own character's card is your live sheet: HP, statuses, uses, spell uses and the dice. Other characters' cards show their HP and statuses. As DM you get anyone's full sheet, plus the token's name, size, colour, **Hide from players** and **Remove**. Escape or × closes it.
+
+**Turns and health.** When you share a fight from the combat tracker, the token whose turn it is glows. Rings show health: amber for hurt, red for badly hurt (half or less), grey for down. Enemies are matched to the tracker by name, so keep the token's name the same as the tracker's.
+
+**Hidden enemies (DM).** A hidden token never reaches players' screens at all (the database doesn't send it). You see it faded with a dashed edge. Show it from its card or from the Set up list when it appears.
+
+**Fog (DM).** The **Fog** tool paints over squares: **Reveal** or **Hide**, with a brush of 1 to 9 squares, or **Hide all** / **Reveal all**. Players see solid fog; you see it shaded. Enemies and other tokens under fog are covered for players; the party's own tokens stay on top. Fog only covers the picture: it isn't a lock, so keep real secrets in hidden tokens.
+
+**Ruler and templates (everyone).** **Ruler**: drag from one square to another; diagonals count as one square. **Template**: pick a circle (radius), cone or line (length) or square (across), pick the size in feet, then press where it goes (for cones and lines, press where it starts and drag to aim). Everyone sees templates; click one to remove it if it's yours (the DM can remove anyone's, or **Clear all**). They stay with their map.
+
+**Moving around.** Drag the background to pan, the mouse wheel (or a trackpad pinch) zooms, **Fit** shows the whole map, and **My character** finds your token. On a phone, drag with one finger and pinch with two. Keys: **M** move, **R** ruler, **T** template, **F** fog, **G** grid (the last two for the DM), **+** and **−** zoom, **Delete** removes the selected template.
+
+It updates within a few seconds on every screen (straight away where Supabase Realtime is on). It needs the battle map tables from `supabase/setup.sql`: run the latest one first.
 
 ## Crafting
 
@@ -344,13 +373,27 @@ Signed in, the home page is your table: the campaign's name, your first characte
 
 ## Site effects
 
-**DM → Site → Effects** switches each of the small bits of theatre on or off for everyone: dice that tumble (gold for a natural 20, a red crack for a natural 1), wax seals on statuses, HP bars that drain, candles for death saves, the level-up flourish, character seals in their class's colour, glowing Marks, illuminated drop caps, the page turn, gods' banners, bestiary danger ribbons, gilded tier 6 spells (gold-leaf border, a corner flourish in the school's colour, an illuminated capital on their page), school marginalia (each school's motif drawn faintly down both edges of its spell, school and subclass pages), seasonal snow and embers, and the Candlelight theme. They're all on until you switch one off. **Try them** at the bottom shows a natural 20, a natural 1, a level-up and either season. Anyone who reduces motion (on their device or in Settings) gets the still versions.
+**DM → Site → Effects** switches each of the small bits of theatre on or off for everyone: dice that tumble (gold for a natural 20, a red crack for a natural 1), wax seals on statuses, HP bars that drain, candles for death saves, the level-up flourish, character seals in their class's colour (for characters with no class yet; the rest show their class pin), glowing Marks, illuminated drop caps, the page turn, gods' banners, bestiary danger ribbons, gilded tier 6 spells (gold-leaf border, a corner flourish in the school's colour, an illuminated capital on their page), school marginalia (each school's motif drawn faintly down both edges of its spell, school and subclass pages), seasonal snow and embers, and the Candlelight theme. They're all on until you switch one off. **Try them** at the bottom shows a natural 20, a natural 1, a level-up and either season. Anyone who reduces motion (on their device or in Settings) gets the still versions.
 
 **Setting it up (once):** run the latest `supabase/setup.sql`, which adds the `site_settings` table. Anyone can read it; only the DM can change it. Until it's there, changes on the Effects page only affect your own device.
 
 Gods' banners come from each god's **Sacred things** line: the colours after "Colours:". The Primordials, the Namewright, the Twelve Thrones and Hircisos each have their own emblem, drawn from their holy symbol, in `emblems.js` (matched on the start of the entry's name, which is also where the four without Sacred things get their colours). Any other god with a Sacred things line gets a plain banner with a simple charge picked from their name and Titles. The dice effect is on the dice tray and the dice log, not on the table screen.
 
 Files: `fx.js`, `emblems.js`, `spellbook.js` (the school marginalia drawings, in `MOTIF`), and the `fx-` rules near the end of `style.css`.
+
+## Class pins
+
+Every class has a silver enamel pin, like a badge you could wear. The picture on it changes with the character: each class has a starting picture, and one for each subclass. The **leading subclass** (the one with the most SP spent in it; a tie goes to the one listed first in the handbook) decides which picture shows, and its mark is set on the picture. Round the rim there's one setting per subclass: a plain rivet until the character spends SP in that subclass, then that subclass's mark in enamel. A Mage's pin is their school's sigil on the school's colour, with their subclasses as marks. Cleric and Warlock pins change with the path (Dawn or Dusk, Demonic or Celestial) as well as the subclass.
+
+Where they show: the class and subclass lists and pages (a subclass page shows its own picture; a class page shows each path's pin by its subclasses), the class picker in the character builder (it updates as SP is spent), the character sheet's header and the home page's character (in place of the lettered seal; a character with no class yet keeps the letter), the session screen's party, the table screen's turn order, and a small pin on the edge of each character's battle map token. Below about 32 pixels a pin is just its picture and colour.
+
+**The rest of the party's pins:** players can't open each other's characters, so a character's pin is saved with it (`data.pin`) and `campaign_characters()` in `supabase/setup.sql` hands it to the party with the name. Run the latest `setup.sql` for this. A character's pin reaches the battle map and the table screen once its owner has saved it since this update; until then their token shows initials. Nothing else from the character is shared.
+
+**Changing a pin:** everything is in `pins.js`. Each class has `subs` (each subclass's mark and its enamel colour, in handbook order), `start` (the starting picture) and `pics` (one picture per subclass). A picture is a list of layers, `['icon-name', x, y, size, { r: turn, f: flip, c: enamel colour, o: opacity }]`, on a 64 by 64 pin with its centre at 32, 32. The icon shapes are kept in `ART` at the top of the file; to use a new one, add its path from the icon's SVG at game-icons.net under its name. A new subclass in `subclasses.md` needs its mark and picture added here too; until then it gets no setting on the rim and the class's starting picture.
+
+**Credit:** most pictures are built from icons by Lorc, Delapouite and contributors at Game-icons.net, under CC BY 3.0. The credit, the licence link, what was changed and the list of icons used are in `vendor/LICENSE-game-icons.txt`; keep that file with the site.
+
+Files: `pins.js`, the `.cpin` rules near the end of `style.css`.
 
 ## Final classes (DM only, and players you let in)
 

@@ -416,10 +416,15 @@ grant execute on function public.money_deposit(uuid, uuid, bigint, text, text), 
   public.money_approve(uuid), public.money_cancel(uuid), public.money_give(uuid, uuid, uuid, bigint, text, text),
   public.money_spend(uuid, uuid, bigint, text, text), public.money_adjust(uuid, uuid, bigint, text, text) to authenticated;
 
--- the characters in a campaign (names only), for choosing who to give coin to
-create or replace function public.campaign_characters(c uuid) returns table (id uuid, name text, owner_id uuid)
+-- the characters in a campaign (names and class pins), for choosing who to give coin to and for the battle map
+-- pin: the class pin the owner's last save left (class, path and SP in each subclass), so the party's pins show
+-- on the battle map and table screen. Nothing else from the character leaves it. Dropped first: its columns changed.
+drop function if exists public.campaign_characters(uuid);
+create or replace function public.campaign_characters(c uuid) returns table (id uuid, name text, owner_id uuid, pin jsonb)
 language sql stable security definer set search_path = public as $$
-  select ch.id, ch.name, ch.owner_id from public.characters ch
+  select ch.id, ch.name, ch.owner_id,
+    case when jsonb_typeof(ch.data->'pin') = 'array' then ch.data->'pin'->0 else null end
+  from public.characters ch
   where ch.campaign_id = c and (public.is_member(c) or public.is_admin()) order by ch.name
 $$;
 revoke all on function public.campaign_characters(uuid) from public, anon;
@@ -1282,3 +1287,136 @@ create policy "Anyone reads site settings" on public.site_settings for select to
 create policy "DM changes site settings" on public.site_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select on public.site_settings to anon, authenticated;
 grant insert, update, delete on public.site_settings to authenticated;
+
+-- =====================================================================
+--  Battle maps, on the table screen. The DM uploads encounter maps (bucket "battlemaps", private, under the
+--  map's id) or uses a revealed atlas map, lines a grid up on it, and puts tokens on it: the party, the fight's
+--  enemies, or anything else. Players see the maps and the tokens that aren't hidden, and move only their own
+--  character's token (battle_move). Everyone can place spell templates (battle_template); the DM paints the fog.
+--  battle_state holds which map is up, whether the table screen shows it, and the templates.
+-- =====================================================================
+create table if not exists public.battle_maps (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text not null check (length(name) between 1 and 120),
+  image_path  text check (image_path is null or image_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,100}$'),
+  atlas_id    uuid references public.atlas(id) on delete set null,
+  grid        jsonb not null default '{"size": 70, "ox": 0, "oy": 0, "feet": 5}'::jsonb check (length(grid::text) <= 400),
+  fog         jsonb not null default '{"base": "clear", "flip": []}'::jsonb check (length(fog::text) <= 60000),
+  created_at  timestamptz not null default now()
+);
+create index if not exists battle_maps_campaign_idx on public.battle_maps(campaign_id, created_at desc);
+create table if not exists public.battle_tokens (
+  id           uuid primary key default gen_random_uuid(),
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  map_id       uuid not null references public.battle_maps(id) on delete cascade,
+  kind         text not null default 'foe' check (kind in ('pc', 'foe', 'npc', 'marker')),
+  character_id uuid references public.characters(id) on delete cascade,
+  label        text not null check (length(label) between 1 and 60),
+  x            int not null default 0 check (x between -10 and 1000),
+  y            int not null default 0 check (y between -10 and 1000),
+  size         int not null default 1 check (size between 1 and 6),
+  colour       text check (colour is null or colour ~ '^#[0-9a-fA-F]{6}$'),
+  hidden       boolean not null default false,
+  updated_at   timestamptz not null default now()
+);
+create index if not exists battle_tokens_map_idx on public.battle_tokens(map_id);
+create table if not exists public.battle_state (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb check (length(data::text) <= 30000),
+  updated_at  timestamptz not null default now()
+);
+alter table public.battle_maps   enable row level security;
+alter table public.battle_tokens enable row level security;
+alter table public.battle_state  enable row level security;
+revoke all on public.battle_maps, public.battle_tokens, public.battle_state from anon;
+drop policy if exists "the party sees the maps" on public.battle_maps;
+drop policy if exists "DM makes maps" on public.battle_maps;
+drop policy if exists "the party sees tokens that aren't hidden" on public.battle_tokens;
+drop policy if exists "DM places tokens" on public.battle_tokens;
+drop policy if exists "the party sees the battle" on public.battle_state;
+drop policy if exists "DM runs the battle" on public.battle_state;
+create policy "the party sees the maps" on public.battle_maps for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "DM makes maps" on public.battle_maps for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "the party sees tokens that aren't hidden" on public.battle_tokens for select to authenticated using (public.is_admin() or (not hidden and public.is_member(campaign_id)));
+create policy "DM places tokens" on public.battle_tokens for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "the party sees the battle" on public.battle_state for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "DM runs the battle" on public.battle_state for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- a player moves their own character's token (the DM moves anything straight in the table)
+create or replace function public.battle_move(t uuid, nx int, ny int) returns void
+language plpgsql security definer set search_path = public as $$
+declare tok public.battle_tokens;
+begin
+  select * into tok from public.battle_tokens where id = t;
+  if tok.id is null or tok.hidden then raise exception 'That token isn''t on the map.'; end if;
+  if not public.is_admin() then
+    if tok.kind <> 'pc' or tok.character_id is null or not public.is_member(tok.campaign_id)
+       or not exists (select 1 from public.characters c where c.id = tok.character_id and c.owner_id = auth.uid()) then
+      raise exception 'You can only move your own character.';
+    end if;
+  end if;
+  update public.battle_tokens set x = greatest(-10, least(1000, nx)), y = greatest(-10, least(1000, ny)), updated_at = now() where id = t;
+end $$;
+revoke all on function public.battle_move(uuid, int, int) from public, anon;
+grant execute on function public.battle_move(uuid, int, int) to authenticated;
+
+-- anyone at the table places or takes back a spell template; the DM can take back anyone's
+create or replace function public.battle_template(c uuid, add_t jsonb default null, remove_id text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare cur jsonb; list jsonb; keep jsonb := '[]'::jsonb; x jsonb;
+begin
+  if not (public.is_admin() or public.is_member(c)) then raise exception 'You''re not at this table.'; end if;
+  select data into cur from public.battle_state where campaign_id = c;
+  cur := coalesce(cur, '{}'::jsonb);
+  list := coalesce(cur->'templates', '[]'::jsonb);
+  if remove_id is not null then
+    for x in select * from jsonb_array_elements(list) loop
+      if x->>'id' = remove_id and (public.is_admin() or x->>'by' = auth.uid()::text) then continue; end if;
+      keep := keep || jsonb_build_array(x);
+    end loop;
+    list := keep;
+  end if;
+  if add_t is not null then
+    if jsonb_typeof(add_t) <> 'object' or length(add_t::text) > 400 then raise exception 'That template doesn''t look right.'; end if;
+    if jsonb_array_length(list) >= 40 then raise exception 'There are too many templates on the map. Clear some first.'; end if;
+    list := list || jsonb_build_array(add_t || jsonb_build_object('by', auth.uid()::text, 'id', coalesce(add_t->>'id', gen_random_uuid()::text)));
+  end if;
+  insert into public.battle_state (campaign_id, data, updated_at) values (c, jsonb_set(cur, '{templates}', list), now())
+    on conflict (campaign_id) do update set data = jsonb_set(public.battle_state.data, '{templates}', list), updated_at = now();
+end $$;
+revoke all on function public.battle_template(uuid, jsonb, text) from public, anon;
+grant execute on function public.battle_template(uuid, jsonb, text) to authenticated;
+
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('battlemaps', 'battlemaps', false, 8388608, array['image/webp', 'image/jpeg', 'image/png', 'image/gif'])
+      on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+    execute 'drop policy if exists "battle maps: the party" on storage.objects';
+    execute 'drop policy if exists "battle maps: DM uploads" on storage.objects';
+    execute 'drop policy if exists "battle maps: DM changes" on storage.objects';
+    execute 'drop policy if exists "battle maps: DM deletes" on storage.objects';
+    execute $p$create policy "battle maps: the party" on storage.objects for select to authenticated using (
+      bucket_id = 'battlemaps' and (public.is_admin() or exists (
+        select 1 from public.battle_maps m where m.id::text = split_part(storage.objects.name, '/', 1) and public.is_member(m.campaign_id))))$p$;
+    execute $p$create policy "battle maps: DM uploads" on storage.objects for insert to authenticated with check (bucket_id = 'battlemaps' and public.is_admin())$p$;
+    execute $p$create policy "battle maps: DM changes" on storage.objects for update to authenticated using (bucket_id = 'battlemaps' and public.is_admin())$p$;
+    execute $p$create policy "battle maps: DM deletes" on storage.objects for delete to authenticated using (bucket_id = 'battlemaps' and public.is_admin())$p$;
+  end if;
+end $$;
+
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'battle_maps') then
+      alter publication supabase_realtime add table public.battle_maps;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'battle_tokens') then
+      alter publication supabase_realtime add table public.battle_tokens;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'battle_state') then
+      alter publication supabase_realtime add table public.battle_state;
+    end if;
+  end if;
+end $$;

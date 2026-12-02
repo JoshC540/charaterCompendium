@@ -173,6 +173,7 @@
 
     let list = null, profiles = [], listError = '', listing = null;
     let cur = null;          // { id, owner_id, data, dirty, readOnly }
+    const cardMemo = new Map();   // character id → { at, c, d }, for the battle map's card
     let msg = '', confirmDel = false, saving = false;
     let lvlup = null;        // { to, snap, wasDirty, skills: [], fp } while walking through a level-up
 
@@ -230,6 +231,22 @@
       return { i, classId: s.classId, groupKey: s.groupKey, cls, g, magic: isMagic(g),
         label: cls ? (g && groupsOf(cls).length > 1 ? g.title : cls.name) : '' };
     });
+
+    // each class's pin (pins.js): its class, path and the SP spent in each of its subclasses. Saved with the character
+    // as data.pin, so the rest of the party can see the pins (campaign_characters) without opening the character.
+    function pinsOf(c) {
+      const b = c.buys || {};
+      return slotsOf(c).filter(x => x.cls).map(x => {
+        const sp = {};
+        if (x.g) for (const sub of x.g.items) {
+          const n = ((b.abil || {})[sub.id] || []).length * RULES.costAbility + ((b.feat || {})[sub.id] ? RULES.costFeat : 0)
+            + (((b.tiers || {})[sub.id] || []).length ? RULES.tierCost(b.tiers[sub.id].length) : 0);
+          if (n) sp[sub.name] = n;
+        }
+        return { c: x.cls.name, ...(H.pinPath && H.pinPath(x.g) ? { p: H.pinPath(x.g) } : {}), sp };
+      });
+    }
+    const pinEl = (c, i = 0, size = 'md') => H.classPin ? H.classPin(pinsOf(c)[i], size) : null;
 
     const raceOf = c => byId(c.raceId);
     const race2Of = c => c.half ? byId(c.race2Id) : null;
@@ -447,6 +464,7 @@
       if (!user()) { Notes.openSignIn('Sign in to save this character to your account. Your work so far stays on this page.'); return; }
       if (!c.name.trim()) { msg = 'Give your character a name before saving.'; render(); return; }
       saving = true; msg = ''; render();
+      c.pin = pinsOf(c);
       const row = { name: c.name.trim().slice(0, 80), summary: summaryOf(c).slice(0, 200), data: c };
       const q = cur.id ? sb().from('characters').update(row).eq('id', cur.id).select('id').single()
                        : sb().from('characters').insert(row).select('id').single();
@@ -732,7 +750,7 @@
         // who they are and the numbers needed at the table, pinned while the sheet scrolls
         el('div', { class: 'cc-head' },
           el('div', { class: 'cc-who' },
-            el('span', { class: 'hm-seal cc-seal', 'aria-hidden': 'true', style: H.sealStyle ? H.sealStyle(c) : null }, (c.name || '?').trim().charAt(0).toUpperCase() || '?'),
+            pinEl(c, 0, 'md') || el('span', { class: 'hm-seal cc-seal', 'aria-hidden': 'true', style: H.sealStyle ? H.sealStyle(c) : null }, (c.name || '?').trim().charAt(0).toUpperCase() || '?'),
             el('div', { class: 'cc-whoname' },
               el('h1', { class: 'd-title' }, c.name || 'New character', ' ', statusChip()),
               el('p', { class: 'cc-subtitle' }, summaryOf(c)))),
@@ -1060,6 +1078,7 @@
         kids.push(el('div', { class: 'cc-class' + (slot.i ? ' extra' : '') },
           slot.i ? el('div', { class: 'cc-subhead' }, el('strong', {}, `Extra class ${slot.i}`), el('span', { class: 'hint' }, `${RULES.costClass} SP`),
             el('button', { class: 'mini danger', onclick: () => { clearGroup(slot.groupKey); cur.data.classes.splice(slot.i, 1); changed(); render(); } }, 'Remove')) : null,
+          el('div', { class: 'cc-classrow' }, slot.cls ? pinEl(c, d.slots.filter(x => x.cls).indexOf(slot), 'md') : null,
           el('div', { class: 'cc-grid' },
             field(slot.i ? 'Class' : 'Starting class', el('select', {
               class: 'select', onchange: e => setSlotClass(slot.i, e.target.value),
@@ -1067,7 +1086,7 @@
               ...Object.entries(cats).map(([cat, ks]) => el('optgroup', { label: cat }, ...ks.map(k => el('option', { value: k.id, selected: k.id === slot.classId, disabled: k.id !== slot.classId && fullyTaken(k) }, k.name)))))),
             slot.cls && groupsOf(slot.cls).length > 1 ? field('Path', el('select', {
               class: 'select', onchange: e => setSlotGroup(slot.i, e.target.value),
-            }, el('option', { value: '' }, '— choose one —'), ...groupsOf(slot.cls).map(g => el('option', { value: g.key, selected: g.key === slot.groupKey, disabled: other.includes(g.key) }, g.title)))) : null),
+            }, el('option', { value: '' }, '— choose one —'), ...groupsOf(slot.cls).map(g => el('option', { value: g.key, selected: g.key === slot.groupKey, disabled: other.includes(g.key) }, g.title)))) : null)),
           slot.cls ? el('div', { class: 'stats' },
             stat('HP', slot.cls.meta.hp ? (slot.i ? `+${slot.cls.meta.hp}` : slot.cls.meta.hp) : '—'), stat('Hit die', slot.cls.meta['hit die'] || '—'), slot.cls.meta.defence ? stat('Defence', slot.cls.meta.defence) : null,
             stat('Weapons', slot.cls.meta.weapons || '—'), slot.cls.meta.trait ? stat('Trait', slot.cls.meta.trait) : null) : null,
@@ -2484,9 +2503,29 @@
 
     return {
       init, renderList, renderDetail,
+      // a saved character's class pins, one per class (the home page's character)
+      pinsOf: data => { try { return pinsOf(normalize(JSON.parse(JSON.stringify(data || {})))); } catch (e) { return []; } },
       // the home page's "Play mode" button
       openPlay: id => { wantPlay = id; if (cur && cur.id === id) { mode = 'play'; wantPlay = ''; } go({ tab: 'chars', char: id }, true); },
       maxHp: data => { try { return derived(normalize(JSON.parse(JSON.stringify(data || {})))).hp; } catch (e) { return 0; } },
+      // the battle map's character card: one saved character's live sheet (null while loading, or if this person can't open it)
+      playCard: id => {
+        if (!list) { if (user()) refreshList().then(() => render()); return null; }
+        const row = list.find(x => x.id === id);
+        if (!row || !H.Play) return null;
+        let m = cardMemo.get(id);
+        if (!m || m.at !== row.updated_at) {
+          try { const c = normalize(JSON.parse(JSON.stringify(row.data || {}))); m = { at: row.updated_at, c, d: derived(c) }; cardMemo.set(id, m); } catch (e) { return null; }
+        }
+        const { c, d } = m;
+        const canEdit = !!(user() && (row.owner_id === user().id || admin()));
+        return el('div', { class: 'cc-play bm-play' },
+          H.Play.sheet({ id, name: c.name || row.name, maxHp: d.hp, canEdit, compact: true, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: row.campaign_id || null, spellUses: spellUses(c, d) }),
+          quickRef(c),
+          canEdit && H.Dice && row.campaign_id ? H.Dice.panel({ campaign: row.campaign_id, charId: id, stats: d.stats.filter(s => s.final != null).map(s => ({ k: s.k, v: s.final })),
+            attacks: d.attacks.filter(a => a.name.trim() || diceOk(a.dice)).map(a => { const st = d.stats.find(x => x.k === a.stat); return { name: a.name.trim() || 'Attack', stat: a.stat, need: st && st.final != null ? st.final : null, dice: diceOk(a.dice) ? a.dice.replace(/\s/g, '') : '', dis: !!a.untrained }; }),
+            statuses: ((H.Play.get(id) || {}).statuses) || {} }) : null);
+      },
       // the signed-in player's own saved characters, for the home page (null until the list has loaded)
       mine: () => { if (!list) { refreshList().then(() => { if (state.tab === 'all') render(); }); return null; } return user() ? list.filter(r => r.owner_id === user().id) : []; },
       // what the balance lab needs: HP, level, combat stats (null when not rolled yet) and class defence

@@ -55,7 +55,7 @@ window.HandbookSession = function (H) {
     const r = await sb().from('characters').select('id, name, owner_id, campaign_id, data').eq('campaign_id', id).order('name', { ascending: true });
     charsLoading = '';
     if (id !== campId) { render(); return; }
-    chars = (r.data || []).map(x => ({ id: x.id, name: x.name || 'Unnamed', level: (x.data && x.data.level) | 0, max: H.charHp ? H.charHp(x.data) : 0 }));
+    chars = (r.data || []).map(x => ({ id: x.id, name: x.name || 'Unnamed', level: (x.data && x.data.level) | 0, max: H.charHp ? H.charHp(x.data) : 0, pin: H.pinOf ? H.pinOf(x.data) : null }));
     if (H.Play) H.Play.load(chars.map(c => c.id));
     render();
   }
@@ -108,6 +108,7 @@ window.HandbookSession = function (H) {
       const isOpen = open.has(c.id);
       return el('div', { class: 'ss-pc' + (hp <= 0 && max ? ' down' : '') + (isOpen ? ' open' : '') },
         el('button', { type: 'button', class: 'ss-pch', 'aria-expanded': String(isOpen), onclick: () => { isOpen ? open.delete(c.id) : open.add(c.id); render(); } },
+          c.pin && H.classPin ? H.classPin(c.pin, 'sm') : null,
           el('span', { class: 'nm' }, c.name),
           el('span', { class: 'lv' }, `Lv ${c.level}`, owed ? el('span', { class: 'ss-owed', title: 'Hasn’t taken the level you gave yet' }, ` → ${owed}`) : null),
           el('span', { class: 'hp' }, max ? `${hp} / ${max}${temp ? ` +${temp}` : ''}` : '–'),

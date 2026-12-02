@@ -620,6 +620,17 @@
   const schoolStyle = school => { const L = lookOf(school); return `--sc-l:${L.l};--sc-d:${L.d}`; };
   const sigil = (school, cls) => { const L = lookOf(school); return el('span', { class: 'sigil' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true',
     html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${L.f ? `<path d="${L.f}" fill="currentColor" stroke="none" opacity=".85"/>` : ''}<path d="${L.p}"/></svg>` }); };
+  // ---------- class pins (pins.js): each class's enamel pin, its picture set by the leading subclass ----------
+  // a pin is { c: class name, p: path (the part in brackets of "Mage (Fire)"), sp: { subclass name: SP spent } }
+  const PINS = window.HandbookPins ? window.HandbookPins({ lookOf }) : null;
+  const pinPath = g => { const m = g && /\(([^)]+)\)\s*$/.exec(g.title); return m ? m[1] : undefined; };
+  // sizes: xs and sm are the small pin (picture and colour only); md and lg have the rim and the leading mark
+  function classPin(p, size = 'md', title) {
+    if (!PINS || !p || !PINS.has(p.c)) return null;
+    return el('span', { class: 'cpin ' + size, 'aria-hidden': 'true', title: title || null, html: PINS.svg(p.c, { path: p.p, sp: p.sp, small: size === 'xs' || size === 'sm' }) });
+  }
+  // a subclass's own pin: its class's, with that subclass leading
+  const subPin = (i, size) => classPin({ c: i.className, p: pinPath(i.group), sp: { [i.name]: 1 } }, size);
   // the school a subclass's spells come from, so its page takes that school's colours
   // a character's seal colour: their first class's school of magic, else its kind (site effects: character seals)
   const KIND_SEAL = { Melee: '#8e2a1c', Ranged: '#4f6b2e', Other: '#7a5a1f', Magic: '#3a4f96' };
@@ -725,6 +736,7 @@
     },
       el('div', { class: 'card-top' },
         sp ? sigil(i.school, 'sm') : null,
+        i.type === 'class' ? classPin({ c: i.name }, 'xs') : i.type === 'subclass' ? subPin(i, 'xs') : null,
         showType ? el('span', { class: `badge ${i.type}` }, TYPE_ONE[i.type]) : null,
         el('span', { class: 'card-name', html: highlight(i.name, tokens) }),
         i.type === 'spell' && i.dice ? el('span', { class: 'dice' }, i.dice) : null,
@@ -783,7 +795,7 @@
       const stat = (k, v, sub) => el('div', { class: 'hm-stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, v), sub || null);
       hero = el('section', { class: 'hm-char framed', 'aria-label': 'Your character' },
         el('div', { class: 'hm-who' },
-          el('span', { class: 'hm-seal', 'aria-hidden': 'true', style: sealStyle(r.data) }, (r.name || '?').trim().charAt(0).toUpperCase()),
+          (Creator.pinsOf && classPin(Creator.pinsOf(r.data)[0], 'md')) || el('span', { class: 'hm-seal', 'aria-hidden': 'true', style: sealStyle(r.data) }, (r.name || '?').trim().charAt(0).toUpperCase()),
           el('div', { class: 'hm-name' }, el('h2', {}, r.name || 'Unnamed'), el('p', {}, r.summary || '')),
           el('div', { class: 'hm-acts' },
             Creator.openPlay ? el('button', { class: 'btn primary', onclick: () => Creator.openPlay(r.id) }, 'Play mode') : null,
@@ -1060,7 +1072,7 @@
       schools.length ? section('Spells', el('div', { class: 'linklist' }, ...schools.map(s => linkBtn(s, () => showSpells({ school: s }))))) : null,
       starterSection(groups),
       groups.length ? section('Subclasses', ...groups.map(g => el('div', { class: 'linkgroup' },
-        (groups.length > 1 || g.title !== i.name) ? el('h3', {}, g.title) : null,
+        (groups.length > 1 || g.title !== i.name) ? el('h3', { class: 'pin-h' }, classPin({ c: i.name, p: pinPath(g) }, 'sm'), g.title) : null,
         el('div', { class: 'linklist' }, ...g.items.map(s => linkBtn(s.name + (s.upcoming ? ' · soon' : ''), () => openItem(s.id), s.upcoming, s.sixth)))))) : null,
     ];
   }
@@ -1267,7 +1279,7 @@
     if (i.sixth) kicker.push(lockBadge('sixth', 'Sixth'));
     if (i.prime) kicker.push(lockBadge('prime', 'Prime variant'));
     const body = { race: detailRace, class: detailClass, subclass: detailSubclass, spell: detailSpell, adv: detailDoc, god: detailDoc, patch: detailDoc }[i.type](i);
-    const gb = i.type === 'god' ? banner(i, 'lg') : null;
+    const gb = i.type === 'god' ? banner(i, 'lg') : i.type === 'class' ? classPin({ c: i.name }, 'lg') : i.type === 'subclass' ? subPin(i, 'lg') : null;
     pane.replaceChildren(
       el('button', { class: 'back', onclick: () => go({ sel: null }, true) }, '← Back to results'),
       el('div', { class: 'd-kicker' }, ...kicker),
@@ -1475,14 +1487,15 @@
   const Notes = window.HandbookNotes ? window.HandbookNotes({ el, md, esc, plain, norm, highlight, state, go, render: () => render(), $, createClient: window.__mockCreateClient }) : null;
   const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
-  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, sealStyle, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes }) : null;
-  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas }) : null;
+  const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, Atlas, Play, Dice, Creator, classPin }) : null;
+  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas, Battle, classPin }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
-  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, charHp: data => Creator ? Creator.maxHp(data) : 0, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
+  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
   boot();
 })();
