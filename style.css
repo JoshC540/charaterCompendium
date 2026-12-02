@@ -3439,3 +3439,52 @@ details.starter > .spell-tier { margin: 4px 12px 10px; }
   .cc-classrow > .cpin { width: 48px; height: 48px; }
 }
 :root[data-resolved="dark"] .cpin.md, :root[data-resolved="dark"] .cpin.lg { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .75)); }
+
+/* ---------- map maker (mapmaker.js): Paint sketch in, textured battle map out ---------- */
+body.mm-wide .layout.no-detail { max-width: 1480px; }
+.mm-page { max-width: 1440px; }
+.mm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+@media (min-width: 981px) { .mm-stage { position: sticky; top: 12px; } }
+@media (max-width: 980px) { .mm-wrap { grid-template-columns: minmax(0, 1fr); } }
+/* the map lies on a dark table */
+.mm-view { position: relative; height: clamp(300px, 66vh, 760px); display: grid; place-items: center; overflow: hidden; padding: 14px;
+  border-radius: var(--radius); border: 1px solid var(--leather-2); background: var(--leather) var(--mottle); box-shadow: inset 0 0 40px rgba(0, 0, 0, .55), var(--shadow); }
+.mm-view canvas { max-width: 100%; max-height: 100%; display: block; box-shadow: 0 12px 34px rgba(0, 0, 0, .55); border-radius: 2px; }
+.mm-view.actual { place-items: start; overflow: auto; }
+.mm-view.actual canvas { max-width: none; max-height: none; }
+.mm-page.drag .mm-view { outline: 3px dashed var(--gold); outline-offset: -8px; }
+.mm-hint { position: absolute; top: 10px; left: 12px; font: italic 14px var(--body); color: var(--leather-ink); background: rgba(20, 12, 7, .72); padding: 3px 12px; border-radius: 999px; pointer-events: none; }
+.mm-prog { position: absolute; left: 18px; right: 18px; bottom: 18px; display: none; padding: 10px 14px; border-radius: var(--radius); background: rgba(20, 12, 7, .85); color: var(--leather-ink); font: 14px var(--body); border: 1px solid var(--leather-2); }
+.mm-prog.on { display: block; }
+.mm-prog b { display: block; height: 6px; margin-top: 6px; border-radius: 3px; background: var(--leather-2); overflow: hidden; }
+.mm-prog b i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .1s; }
+.mm-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 14px; }
+.mm-bar .select { width: auto; }
+.mm-msg { font: italic 15px var(--body); color: var(--gold-text); }
+.mm-info { margin-left: auto; font: italic 14.5px var(--body); color: var(--ink-3); }
+.mm-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mm-nowrap { flex-wrap: nowrap; }
+.mm-file { position: relative; cursor: pointer; }
+.mm-file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.mm-file:focus-within, .mm-page input:focus-visible, .mm-page .select:focus-visible, .mm-page button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mm-thumb { display: block; max-width: 100%; max-height: 130px; margin-top: 10px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+.mm-f { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; align-items: center; margin: 8px 0; font-size: 15.5px; }
+.mm-page input[type=number], .mm-page input[type=text] { width: 100%; min-height: 36px; padding: 4px 10px; font: 16px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.mm-page input[type=range] { width: 100%; accent-color: var(--accent); }
+.mm-page .toggle { display: flex; min-height: 34px; padding: 0; }
+.mm-f2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.mm-lab { display: flex; flex-direction: column; gap: 4px; font: 700 11.5px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.mm-lab .select, .mm-lab input { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.mm-keep .notes-msg { margin: 10px 0 0; }
+.mm-go { margin-left: 4px; }
+/* the colours found in the sketch */
+.mm-page .crow { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; align-items: center; padding: 3px 0; }
+.mm-page .sw { width: 28px; height: 28px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.mm-page .ch { font-size: 14.5px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.mm-page .ch small { display: block; color: var(--ink-3); font-style: italic; }
+.mm-page .crow select { width: 100%; min-height: 36px; padding: 2px 8px; font: 15px var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+.mm-sum { cursor: pointer; font: 700 13px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--gold-text); min-height: 30px; }
+.mm-key { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mm-page .chip { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px 2px 3px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; white-space: nowrap; background: var(--surface); }
+.mm-page .chip i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .3); }
+@media (max-width: 640px) { .mm-view { height: auto; min-height: 200px; padding: 10px; } .mm-view canvas { width: 100%; height: auto; } .mm-info { margin-left: 0; width: 100%; } }

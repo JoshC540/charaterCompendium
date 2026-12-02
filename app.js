@@ -13,8 +13,8 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes', fx: 'Effects' };
-  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'fx'];
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
+  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -495,7 +495,7 @@
       sub.replaceChildren(
         ...grp('Run', subBtn('session', null, state.tab === 'session'), subBtn('fight', null, state.tab === 'fight')),
         ...grp('Prep', subBtn('beast', 'Bestiary', VOL.includes(state.tab), lastVol), subBtn('forge', null, state.tab === 'forge'),
-          subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules')),
+          subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules'), subBtn('mapmaker', null, state.tab === 'mapmaker')),
         // the players' things live with the players; these take the DM straight there
         ...grp('Site', subBtn('fx', null, state.tab === 'fx')),
         ...grp('Players', el('button', { class: 'subtab', onclick: () => go({ tab: 'chars', char: '', sel: null }, true) }, 'Characters and grants'),
@@ -544,7 +544,7 @@
   function renderFilters() {
     const f = $('#filters');
     const kids = [];
-    if (state.tab === 'fx') { f.replaceChildren(); return; }
+    if (state.tab === 'fx' || state.tab === 'mapmaker') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
     if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'finals'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
@@ -908,7 +908,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The character builder is unavailable'), 'creator.js didn’t load.')); }
       return;
     }
-    if (DM_TABS.includes(state.tab) && state.tab !== 'fx') {
+    if (DM_TABS.includes(state.tab) && state.tab !== 'fx' && state.tab !== 'mapmaker') {
       if (Beast) Beast.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The bestiary is unavailable'), 'bestiary.js didn’t load.')); }
       return;
@@ -926,6 +926,11 @@
     if (state.tab === 'atlas') {
       if (Atlas) Atlas.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The atlas is unavailable'), 'atlas.js didn’t load.')); }
+      return;
+    }
+    if (state.tab === 'mapmaker') {
+      if (MapMaker) MapMaker.renderList(box, meta);
+      else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, 'mapmaker.js didn’t load.')); }
       return;
     }
     if (state.tab === 'fx') {
@@ -1180,6 +1185,7 @@
     { const it = state.sel && DB.byId.get(state.sel); pane.classList.toggle('t6-pane', !!(it && it.type === 'spell' && it.tier === 6)); tint(it && it.type === 'spell' ? it.school : it && it.type === 'subclass' ? schoolOfSub(it) : !it && state.tab === 'spell' && state.school ? state.school : null); }
     if (!DM_TABS.includes(state.tab)) document.body.classList.remove('bs-wide', 'bs-card-open');
     if (state.tab !== 'craft') document.body.classList.remove('cf-wide');
+    document.body.classList.toggle('mm-wide', state.tab === 'mapmaker');   // the map maker uses the full width
     if (state.tab !== 'all' || state.q) document.body.classList.remove('hm-wide');
     if (state.tab !== 'screen') document.body.classList.remove('ts-on');
     if (state.tab === 'craft') {
@@ -1189,6 +1195,7 @@
       return;
     }
     if (state.tab === 'fx') { pane.replaceChildren(); layout.classList.add('no-detail'); document.title = 'Site effects · Player’s Handbook'; return; }
+    if (state.tab === 'mapmaker') { pane.replaceChildren(); layout.classList.add('no-detail'); document.title = 'Map maker · Player’s Handbook'; return; }
     if (DM_TABS.includes(state.tab)) {
       let shown = Beast ? Beast.renderDetail(pane) : false;
       // nothing picked yet: the list takes the full width, as elsewhere
@@ -1496,6 +1503,7 @@
   const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas, Battle, classPin }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
+  const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
   boot();
 })();

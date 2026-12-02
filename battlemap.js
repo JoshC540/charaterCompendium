@@ -485,6 +485,7 @@ window.HandbookBattle = function (H) {
           el('label', { class: 'bm-lab col' }, 'Upload a picture', fileIn),
           el('label', { class: 'bm-lab col' }, 'Name', el('input', { type: 'text', maxlength: 120, value: F.fname, placeholder: 'e.g. The mill at dusk', oninput: e => { F.fname = e.target.value; } })),
           el('button', { type: 'button', class: 'btn small primary', disabled: busy, onclick: () => run(async () => { const m = await uploadMap(F.file, F.fname); if (/^Added/.test(m)) { F.file = null; F.fname = ''; } return m; }) }, busy ? 'Working…' : 'Upload'),
+          el('p', { class: 'bs-fine' }, 'Or ', el('a', { href: '#tab=mapmaker' }, 'make one from a Paint sketch'), ' in the Map maker; it comes back with the grid already lined up.'),
           atlasMaps.length ? el('label', { class: 'bm-lab col' }, 'Or use a revealed atlas map',
             el('select', { class: 'select', onchange: e => { F.atl = e.target.value; } }, el('option', { value: '' }, 'Choose…'), ...atlasMaps.map(r => el('option', { value: r.id, selected: r.id === F.atl }, r.name)))) : null,
           atlasMaps.length ? el('button', { type: 'button', class: 'btn small', disabled: busy, onclick: () => run(() => atlasMap(F.atl)) }, 'Use this map') : null)),

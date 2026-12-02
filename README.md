@@ -381,6 +381,22 @@ Gods' banners come from each god's **Sacred things** line: the colours after "Co
 
 Files: `fx.js`, `emblems.js`, `spellbook.js` (the school marginalia drawings, in `MOTIF`), and the `fx-` rules near the end of `style.css`.
 
+## Map maker (DM only)
+
+DM → Prep → **Map maker** turns a rough MS Paint sketch into a textured, gridded battle map. Paint flat colours (each colour is a material: green grass, blue water, black walls and so on; the colour key on the page lists them all), then paste the sketch with Ctrl+V, drop it on the page or choose the file. On desktop Chrome, **Open & watch file** keeps an eye on the sketch: save it in Paint (Ctrl+S) and the map redraws by itself.
+
+- **Colours in your sketch** lists every colour found, with how much of the map it covers. Change a colour's material from its dropdown; the choice is remembered for that colour on this device.
+- **Scale and grid:** how many squares across, and how many pixels each square gets. Walls, floors, cobbles and roads keep your exact shapes; grass, water and other natural edges get a wobble you can turn down. **Variation** gives a different version of the same sketch; the same sketch and variation always give the same map.
+- **Save as a battle map** adds it to the chosen campaign's battle maps with the grid already lined up (no lining-up step), and without grid lines painted in, since the battle map draws its own. Pick it under Set up on the battle map.
+- **Add to the Atlas** makes a new Atlas place with the map as its picture, hidden from players until you reveal it there.
+- **Download** (PNG, JPEG or WebP, with or without the grid painted in) and **Copy image** are for using the map elsewhere.
+- Maps on the site are at most 2400 px across, so saving is held until the map fits; the page tells you the most pixels per square that will. For example, 30 squares at 70 px is 2100 px. Downloads can be bigger.
+- Everything is drawn in your browser (2 to 3 seconds for a normal map on a laptop, longer on a phone). Nothing is sent until you save.
+
+The battle map's **Add a map** panel links here too. The drawing code is the standalone Sketch to Battlemap tool's, unchanged.
+
+Files: `mapmaker.js`, the `.mm-` rules near the end of `style.css`.
+
 ## Class pins
 
 Every class has a silver enamel pin, like a badge you could wear. The picture on it changes with the character: each class has a starting picture, and one for each subclass. The **leading subclass** (the one with the most SP spent in it; a tie goes to the one listed first in the handbook) decides which picture shows, and its mark is set on the picture. Round the rim there's one setting per subclass: a plain rivet until the character spends SP in that subclass, then that subclass's mark in enamel. A Mage's pin is their school's sigil on the school's colour, with their subclasses as marks. Cleric and Warlock pins change with the path (Dawn or Dusk, Demonic or Celestial) as well as the subclass.
