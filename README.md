@@ -9,6 +9,7 @@ All content lives in plain markdown files in `content/`. Edit them on GitHub (pe
 | File | What's in it |
 |---|---|
 | `content/races.md` | Playable races |
+| `content/lore/` | Race lore: one file per race, shown on each race page's Lore tab (see Race lore below) |
 | `content/classes.md` | Classes, grouped by Melee / Ranged / Magic / Other |
 | `content/subclasses.md` | Subclasses, grouped by class |
 | `content/spells.md` | Every spell, grouped by school and tier |
@@ -410,6 +411,18 @@ Where they show: the class and subclass lists and pages (a subclass page shows i
 **Credit:** most pictures are built from icons by Lorc, Delapouite and contributors at Game-icons.net, under CC BY 3.0. The credit, the licence link, what was changed and the list of icons used are in `vendor/LICENSE-game-icons.txt`; keep that file with the site.
 
 Files: `pins.js`, the `.cpin` rules near the end of `style.css`.
+
+## Race lore
+
+Each race's page has two tabs, **Rules** and **Lore**. The Lore tab shows that race's write-up, with a contents list at the top built from its `##` headings. A Prime variant shows the lore of its base race, with a link back to it. A race with no lore file says "Lore to come". The search only covers the rules, never the lore.
+
+The lore lives in `content/lore/`, one file per race, named after the race's page in the handbook (the race's name in lower case with dashes, so Dryad & Treekin is `dryad-treekin.md` and Gnome (Dark Variant) is `gnome-dark-variant.md`). `content/lore/index.json` lists which races have lore, with the name of each lore doc. A file is only downloaded when someone opens its Lore tab, and the offline copy keeps it after that.
+
+**Format:** the same markdown as the rest of the handbook, with `##` for each section (these make the contents list), `###` and `####` inside them, lists, tables and bold and italic. Leave out the doc's title and the date line. A table whose heading row is empty is shown with no heading. A picture is a line on its own like `<!-- figure: karak -->`, which shows `content/lore/karak.svg`; it uses the classes `t-ink`, `t-quiet`, `s-edge`, `f-edge`, `b` and `b-main` (see the `.lore-fig` rules in `style.css`) so it follows light and dark mode.
+
+**Updating from the Claude Docs:** the lore was copied word for word from the 49 race lore docs. To bring a changed doc across, export it as a PDF and convert it to this markdown (keep the headings, lists and tables as they are), then replace the race's file and add a line to the patch notes. For a new race, add its file and a line to `index.json`, using the race page's name as the key. Bump `CACHE` in `sw.js` after any change, so phones pick up the new copy.
+
+Files: `content/lore/`, the lore section of `app.js` (search for `LORE`), the `.lore` rules at the end of `style.css`.
 
 ## Final classes (DM only, and players you let in)
 

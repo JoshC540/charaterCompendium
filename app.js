@@ -89,7 +89,8 @@
     const wts = Array.from({ length: cols }, (_, k) => narrow[k] ? 0 : Math.sqrt(Math.max(8, body.reduce((n, r) => n + plain(r[k] || '').length, 0) / Math.max(1, body.length))));
     const total = wts.reduce((a, b) => a + b, 0) || 1;
     const colgroup = `<colgroup>${wts.map(w => `<col style="width:${w ? Math.round(w / total * 100) : 1}%">`).join('')}</colgroup>`;
-    return `<div class="table-wrap"><table${cols >= 3 ? ' class="stack"' : ''}>${colgroup}<thead>${tr(head, 'th')}</thead><tbody>${body.map(r => tr(r, 'td')).join('')}</tbody></table></div>`;
+    const noHead = head.every(c => !c);
+    return `<div class="table-wrap"><table${cols >= 3 && !noHead ? ' class="stack"' : ''}>${colgroup}${noHead ? '' : `<thead>${tr(head, 'th')}</thead>`}<tbody>${body.map(r => tr(r, 'td')).join('')}</tbody></table></div>`;
   }
 
   // Status effects: one list (content/statuses.json) for the Core rules page, the Monster rules page and the combat tracker
@@ -311,7 +312,7 @@
 
   const state = {
     tab: 'all', q: '', qin: '', sel: null, ses: '', char: '', camp: '', acct: '', ent: '', pick: '',
-    classCat: '', subClass: '', showUpcoming: true, school: '', tier: 0, source: '', kind: '', cmp: '',
+    classCat: '', subClass: '', view: 'rules', showUpcoming: true, school: '', tier: 0, source: '', kind: '', cmp: '',
   };
 
   function readHash() {
@@ -321,6 +322,7 @@
     state.qin = state.tab === 'all' && state.q ? (p.get('in') || '') : '';
     state.sel = p.get('item') && DB.byId.has(p.get('item')) ? p.get('item') : null;
     state.classCat = p.get('cat') || '';
+    state.view = p.get('view') === 'lore' ? 'lore' : 'rules';
     state.subClass = p.get('class') || '';
     state.school = p.get('school') || '';
     state.tier = parseInt(p.get('tier') || '0', 10) || 0;
@@ -350,6 +352,7 @@
     if (s.tab === 'spell' && s.cmp) p.set('cmp', s.cmp);
     if (!s.showUpcoming) p.set('announced', '0');
     if (s.sel) p.set('item', s.sel);
+    if (s.sel && s.view === 'lore' && /^race\//.test(s.sel)) p.set('view', 'lore');
     if (s.tab === 'notes' && s.ses) p.set('ses', s.ses);
     if (s.tab === 'chars' && s.char) p.set('char', s.char);
     if (s.tab === 'bank' && s.camp) p.set('camp', s.camp);
@@ -1050,10 +1053,87 @@
         s.tier === 6 ? gildOrn() : null))));
   }
 
+  /* Race lore: one file per race in content/lore, loaded only when its Lore tab is opened.
+     The service worker keeps a copy of each one once it has been read, so it still opens offline. */
+  const LORE = { idx: null, text: new Map(), figs: new Map() };
+  function loreIndex() {
+    if (!LORE.idx) LORE.idx = fetch('content/lore/index.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
+      .then(j => { if (!j) LORE.idx = null; return j; });
+    return LORE.idx;
+  }
+  async function loreText(key) {
+    if (LORE.text.has(key)) return LORE.text.get(key);
+    const r = await fetch(`content/lore/${key}.md`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('lore');
+    const t = await r.text();
+    LORE.text.set(key, t);
+    return t;
+  }
+  function loreFigure(fig, name) {
+    const put = svg => { fig.innerHTML = svg; };
+    if (LORE.figs.has(name)) return put(LORE.figs.get(name));
+    fetch(`content/lore/${name}.svg`, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '')
+      .then(svg => { if (/^<svg[\s>]/.test(svg.trim())) { LORE.figs.set(name, svg); put(svg); } });
+  }
+  // sections come from the ## headings; a contents list at the top jumps to each
+  function loreBody(src) {
+    const secs = [];
+    for (const line of src.split('\n')) {
+      const m = line.match(/^## (.+)$/);
+      if (m) secs.push({ title: m[1].trim(), lines: [] });
+      else if (secs.length) secs[secs.length - 1].lines.push(line);
+      else if (line.trim()) { secs.push({ title: '', lines: [line] }); }
+    }
+    const used = new Set();
+    const idOf = t => { let b = `lore-${slug(t) || 'part'}`, id = b, n = 2; while (used.has(id)) id = `${b}-${n++}`; used.add(id); return id; };
+    const nodes = secs.map(sec => {
+      const kids = [];
+      let buf = [];
+      const flush = () => { if (buf.join('').trim()) kids.push(el('div', { class: 'prose', html: md(buf.join('\n')) })); buf = []; };
+      for (const line of sec.lines) {
+        const f = line.match(/^<!-- figure: ([a-z0-9-]+) -->$/);
+        if (f) { flush(); const fig = el('figure', { class: 'lore-fig' }); loreFigure(fig, f[1]); kids.push(fig); }
+        else buf.push(line);
+      }
+      flush();
+      sec.id = idOf(sec.title);
+      return el('section', { class: 'd-section lore-sec', id: sec.id }, sec.title ? el('h2', {}, sec.title) : null, ...kids);
+    });
+    const named = secs.filter(x => x.title);
+    const toc = named.length > 2 ? el('nav', { class: 'lore-toc', 'aria-label': 'Contents' },
+      el('div', { class: 'lore-toc-h' }, 'Contents'),
+      el('ol', {}, ...named.map(x => el('li', {}, el('button', { type: 'button', onclick: () => { const t = document.getElementById(x.id); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, x.title))))) : null;
+    return [toc, ...nodes];
+  }
+  function loreView(i) {
+    const src = i.prime && i.baseId ? DB.byId.get(i.baseId) : i;
+    const key = src && src.id.replace(/^race\//, '');
+    const box = el('div', { class: 'lore' });
+    const note = i.prime && src ? el('div', { class: 'lore-note' }, el('p', { class: 'd-note' }, 'Primes are born to ordinary parents, so they share the lore of their base race.'), el('div', { class: 'linklist' }, linkBtn(src.name, () => openItem(src.id)))) : null;
+    const show = kids => box.replaceChildren(...[note, ...kids].filter(Boolean));
+    const empty = msg => show([el('p', { class: 'lore-empty' }, msg)]);
+    if (key && LORE.text.has(key)) { show(loreBody(LORE.text.get(key))); return box; }
+    show([el('p', { class: 'd-note' }, 'Opening the lore…')]);
+    loreIndex().then(async idx => {
+      if (!box.isConnected) return;
+      if (!idx) return empty('The lore needs a connection the first time it’s opened. Try again when you’re back online.');
+      if (!key || !idx[key]) return empty('Lore to come.');
+      try { const t = await loreText(key); if (box.isConnected) show(loreBody(t)); }
+      catch (e) { empty('The lore needs a connection the first time it’s opened. Try again when you’re back online.'); }
+    });
+    return box;
+  }
+  function raceViewTabs() {
+    const b = (v, label) => el('button', { type: 'button', class: 'cc-seg-b', role: 'tab', 'aria-selected': String(state.view === v), onclick: () => { if (state.view !== v) go({ view: v }, false); } }, label);
+    return el('div', { class: 'race-views' }, el('div', { class: 'cc-seg', role: 'tablist', 'aria-label': 'Race page' }, b('rules', 'Rules'), b('lore', 'Lore')));
+  }
+
   function detailRace(i) {
+    if (state.view === 'lore') return [raceViewTabs(), loreView(i)];
     const base = i.baseId && DB.byId.get(i.baseId);
     const prime = i.primeId && DB.byId.get(i.primeId);
     return [
+      raceViewTabs(),
       i.prime ? null : el('div', { class: 'stats' }, stat('HP', i.meta.hp), stat(el('abbr', { title: 'Innate Magical Potential: how many magic items you can bind to' }, 'I.M.P.'), i.meta.imp)),
       i.meta.languages ? el('dl', { class: 'kv' }, el('dt', {}, 'Languages'), el('dd', {}, i.meta.languages)) : null,
       el('div', { class: 'prose', html: md(i.body) }),

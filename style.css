@@ -3488,3 +3488,32 @@ body.mm-wide .layout.no-detail { max-width: 1480px; }
 .mm-page .chip { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px 2px 3px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; white-space: nowrap; background: var(--surface); }
 .mm-page .chip i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .3); }
 @media (max-width: 640px) { .mm-view { height: auto; min-height: 200px; padding: 10px; } .mm-view canvas { width: 100%; height: auto; } .mm-info { margin-left: 0; width: 100%; } }
+
+/* ---------- race lore ---------- */
+.race-views { margin: 2px 0 18px; }
+.lore-note { margin: 0 0 18px; }
+.lore-empty { margin: 8px 0; font: 600 italic 18px var(--body); color: var(--ink-2); }
+.lore-sec { scroll-margin-top: 14px; }
+.lore-sec:first-of-type { margin-top: 18px; }
+.lore-toc {
+  margin: 0 0 6px; padding: 12px 18px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.lore-toc-h { font: 700 12px var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-text); margin-bottom: 6px; }
+.lore-toc ol { margin: 0; padding: 0; list-style: none; columns: 2 200px; column-gap: 24px; counter-reset: lt; }
+.lore-toc li { counter-increment: lt; break-inside: avoid; }
+.lore-toc button {
+  display: block; width: 100%; text-align: left; border: 0; background: none; padding: 3px 0; cursor: pointer;
+  font: 16px var(--body); color: var(--ink);
+}
+.lore-toc button::before { content: counter(lt, upper-roman) ". "; font: 600 13px var(--head); color: var(--gold-text); }
+.lore-toc button:hover { color: var(--accent); text-decoration: underline; text-decoration-color: var(--gold-soft); }
+.lore-toc button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lore-fig { margin: 6px 0 16px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); overflow-x: auto; }
+.lore-fig svg { display: block; width: 100%; min-width: 520px; height: auto; font-family: var(--body); }
+.lore-fig .t-ink { fill: var(--ink); }
+.lore-fig .t-quiet { fill: var(--ink-3); }
+.lore-fig .s-edge { stroke: var(--ink-3); }
+.lore-fig .f-edge { fill: var(--ink-3); }
+.lore-fig .b { fill: none; stroke: var(--line); stroke-width: 1.25; }
+.lore-fig .b-main { fill: var(--gold-soft); stroke: var(--gold); stroke-width: 2; }
