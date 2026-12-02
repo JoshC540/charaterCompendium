@@ -12,6 +12,7 @@
 - **Class pins:** — → every class has a silver enamel pin, with its own picture for each subclass; your pin shows the subclass you've spent the most SP in, and a mark round the rim for each subclass you've bought into
 - **Where the pins show:** — → the class and subclass lists and pages, the class picker in the character builder, the table screen's turn order and battle map tokens
 - **Character seal:** your initial → your class pin, once you've chosen a class
+- **Race lore:** — → every race's page has a Lore tab beside its Rules
 
 ## 1 Dec 2026
 

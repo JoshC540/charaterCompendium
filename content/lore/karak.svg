@@ -1,0 +1,26 @@
+<svg class="lore-svg" viewBox="0 0 760 476" role="img" aria-label="Outsiders see only the top level of a karak" font-size="13">
+<defs><marker id="karak-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="f-edge" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="t-ink" x="24" y="34" font-size="15" font-weight="600">Outsiders see only the top level of a karak</text>
+<text class="t-quiet" x="24" y="54" font-size="11.5">Each level down is more precious and harder to reach</text>
+<text class="t-quiet" x="64" y="96" text-anchor="middle" font-size="11.5">Surface</text>
+<path class="s-edge" d="M64 108V418" fill="none" stroke-width="1.25" marker-end="url(#karak-arrow)"/>
+<text class="t-quiet" x="64" y="440" text-anchor="middle" font-size="11.5">The deep</text>
+<rect class="b-main" x="120" y="76" width="600" height="56" rx="8"/>
+<text class="t-ink" x="136" y="99" font-weight="600">The Gatehold</text>
+<text class="t-ink" x="136" y="117" font-size="11.5">Switchback road, great gate, Trading Hall and the Grumlok. Outsiders stop here.</text>
+<rect class="b" x="120" y="140" width="600" height="56" rx="8"/>
+<text class="t-ink" x="136" y="163" font-weight="600">The Long Stair</text>
+<text class="t-quiet" x="136" y="181" font-size="11.5">Narrowing kill-zone halls, false turns, second gates and hanging stone</text>
+<rect class="b" x="120" y="204" width="600" height="56" rx="8"/>
+<text class="t-ink" x="136" y="227" font-weight="600">The Commons</text>
+<text class="t-quiet" x="136" y="245" font-size="11.5">Homes, markets, alehouses, mushroom farms, light-wells and siege stores</text>
+<rect class="b" x="120" y="268" width="600" height="56" rx="8"/>
+<text class="t-ink" x="136" y="291" font-weight="600">The Forgedeep</text>
+<text class="t-quiet" x="136" y="309" font-size="11.5">Great forges by deep heat, guild halls, the mint and the treasuries</text>
+<rect class="b" x="120" y="332" width="600" height="56" rx="8"/>
+<text class="t-ink" x="136" y="355" font-weight="600">The Ozhmor</text>
+<text class="t-quiet" x="136" y="373" font-size="11.5">Ancestor halls and tombs; Deepforging in the deepest chambers</text>
+<rect class="b" x="120" y="396" width="600" height="56" rx="8"/>
+<text class="t-ink" x="136" y="419" font-weight="600">The Deep Roads</text>
+<text class="t-quiet" x="136" y="437" font-size="11.5">Mines and tunnels to other karaks, old ruins, and worse</text>
+</svg>
