@@ -667,10 +667,17 @@ window.HandbookBattle = function (H) {
       n.style.setProperty('--s', String(g.size * s));
       n.setAttribute('aria-label', t.label + (x && x.health ? `, ${x.health}` : ''));
       n.title = t.label;
-      n.firstChild.textContent = initials(t.label);
       n.lastChild.textContent = t.label;
       // a character's class pin on the token's edge, from the pin their owner's last save left (campaign_characters)
       const pc = t.kind === 'pc' && t.character_id && (S.chars || []).find(c => c.id === t.character_id);
+      // and their portrait as the token's face (initials when there isn't one)
+      const pt = pc && pc.portrait && H.Portraits ? pc.portrait : '', face = n.firstChild;
+      if (face.dataset.pt !== pt || (!pt && face.textContent !== initials(t.label))) {
+        face.dataset.pt = pt;
+        const f = pt ? H.Portraits.face(t.character_id, t.label, 'md', pt) : null;
+        face.classList.toggle('has-pt', !!f);
+        if (f) face.replaceChildren(f); else face.textContent = initials(t.label);
+      }
       const pk = pc && pc.pin && H.classPin ? JSON.stringify(pc.pin) : '', badge = n.children[1];
       if (badge.dataset.pk !== pk) { badge.dataset.pk = pk; const pe = pk ? H.classPin(pc.pin, 'xs') : null; badge.replaceChildren(...(pe ? [pe] : [])); badge.hidden = !pe; }
     }

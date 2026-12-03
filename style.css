@@ -3517,3 +3517,110 @@ body.mm-wide .layout.no-detail { max-width: 1480px; }
 .lore-fig .f-edge { fill: var(--ink-3); }
 .lore-fig .b { fill: none; stroke: var(--line); stroke-width: 1.25; }
 .lore-fig .b-main { fill: var(--gold-soft); stroke: var(--gold); stroke-width: 2; }
+
+/* ---------- portraits (portraits.js) ---------- */
+.pt { flex: none; display: inline-block; position: relative; border-radius: 50%; overflow: hidden; vertical-align: middle;
+  background: var(--surface-2); box-shadow: 0 0 0 2px #cfd3d6, 0 0 0 3px #8d949a, 0 2px 6px rgba(0, 0, 0, .35); }
+.pt-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pt-broken .pt-img { visibility: hidden; }
+.pt-xs { width: 24px; height: 24px; box-shadow: 0 0 0 1px #8d949a; }
+.pt-sm { width: 36px; height: 36px; }
+.pt-md { width: 56px; height: 56px; }
+.pt-lg { width: 96px; height: 96px; }
+.hm-who > .pt-badged .pt-md, .hm-who > .pt-md { width: 64px; height: 64px; }
+.pt-badged { flex: none; position: relative; display: inline-block; line-height: 0; }
+.pt-badge { position: absolute; right: -6px; bottom: -6px; line-height: 0; }
+.pt-b-sm .pt-badge { right: -5px; bottom: -5px; transform: scale(.8); transform-origin: bottom right; }
+.card-name .pt-xs { margin-right: 8px; }
+.cc-ptbtns { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px; font-size: 14px; }
+.cc-ptbtns .linkbtn { font-size: 14px; }
+@media print { .cc-ptbtns { display: none !important; } }
+/* the crop dialog */
+.pt-dlg { max-width: min(360px, calc(100vw - 24px)); }
+.pt-crop { text-align: center; }
+.pt-crop-box { position: relative; width: 280px; height: 280px; max-width: 100%; margin: 6px auto 10px; border-radius: 6px; overflow: hidden; background: #2a1d14; }
+.pt-crop-cv { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.pt-crop-cv:active { cursor: grabbing; }
+.pt-crop-cv:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+/* everything outside the circle is dimmed: the circle is what's kept */
+.pt-crop-ring { position: absolute; inset: 0; pointer-events: none; border-radius: 6px;
+  background: radial-gradient(circle at center, transparent 0 69.5%, rgba(20, 12, 6, .55) 70.5%); }
+.pt-crop-ring::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(243, 227, 184, .85); }
+.pt-zoom-l { display: flex; align-items: center; gap: 10px; margin: 0 4px 14px; }
+.pt-zoom-l .k { font: 600 12px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.pt-zoom { flex: 1; accent-color: var(--gold); }
+.pt-crop-btns { display: flex; justify-content: center; gap: 10px; }
+/* on the battle map, the portrait fills the token's face */
+.bm-face.has-pt { padding: 0; }
+.bm-face.has-pt .pt { width: 100%; height: 100%; box-shadow: none; background: transparent; }
+/* printed sheet */
+.sh-head.sh-has-pt { display: flex; align-items: center; gap: 16px; }
+.sh-pt { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid #8d949a; flex: none; }
+
+/* ---------- DM unlocks (creator.js) ---------- */
+.cc-unl { margin: 12px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+.cc-h4 { font: 700 12px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+.cc-unl > .hint { margin: 0 0 8px; }
+.cc-unl-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-top: 1px dotted var(--line); cursor: pointer; }
+.cc-unl-row:first-of-type { border-top: 0; }
+.cc-unl-row input { margin-top: 4px; accent-color: var(--gold); }
+.cc-unl-row strong { display: block; font-weight: 600; }
+.cc-unl-row .hint { display: block; }
+.notice.cc-unl { margin: 8px 0; padding: 8px 12px; background: color-mix(in srgb, var(--gold) 10%, var(--surface)); border: 1px solid var(--gold-soft); }
+
+/* ---------- the party (table.js) ---------- */
+.pv-list { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.pv-row { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--gold-soft); border-radius: 4px; background: var(--surface); }
+.pv-row.mine { border-left-color: var(--gold); }
+.pv-row > .hm-seal, .pv-row > .pt-badged, .pv-row > .cpin { margin-top: 2px; }
+.pv-row .pt-seal { width: 56px; height: 56px; font-size: 24px; }
+.pv-who { min-width: 0; }
+.pv-name { font: 700 19px var(--head); margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.pv-name .cc-tag { font-size: 11.5px; }
+.pv-line, .pv-classes, .pv-player { margin: 2px 0 0; font-size: 15px; color: var(--ink-2); }
+.pv-classes strong { color: var(--ink); font-weight: 600; }
+.pv-player { font-style: italic; font-size: 14px; color: var(--ink-3); }
+.pv-sec { margin-top: 10px; }
+.pv-sec > .d-note { margin: -4px 0 8px; }
+.pv-grid { border-collapse: collapse; width: 100%; font-size: 15px; }
+.pv-grid th, .pv-grid td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.pv-grid thead th { font: 600 13px var(--head); letter-spacing: .04em; color: var(--ink-2); vertical-align: bottom; }
+.pv-grid thead th .pt, .pv-grid thead th .cpin, .pv-grid thead th .pt-badged { display: block; margin: 0 auto 4px; }
+.pv-grid thead th .pt-badge { display: none; }
+.pv-grid tbody th { text-align: left; font-weight: 600; }
+.pv-grid tbody tr:nth-child(even) { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.pv-grid td.yes { color: var(--ok, #3f7a3a); font-weight: 700; }
+.pv-only, .pv-fam { display: block; font: italic 400 12.5px var(--body); color: var(--ink-3); }
+.pv-grid tr.only .pv-only { color: var(--accent); }
+.pv-rank { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.pv-rank .k { font-size: 12.5px; color: var(--ink-2); }
+.pv-pips { font-size: 9px; letter-spacing: 2px; color: var(--ink-3); }
+.pv-grid td.best .pv-pips { color: var(--gold); }
+.pv-grid td.best .k { color: var(--ink); font-weight: 600; }
+.pv-grid td.best { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.pv-grid thead th .hm-seal { width: 24px; height: 24px; font-size: 12px; margin: 0 auto 4px; }
+.pt-badged { justify-self: start; align-self: center; width: max-content; }
+.ss-pch:has(> .pt-badged) { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "pin nm lv hp" "bar bar bar bar" "sts sts sts sts"; }
+.ss-pch > .pt-badged { grid-area: pin; }
+.ts-row:has(> .pt-badged) { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.ts-row > .pt-badged .pt-sm { width: 40px; height: 40px; }
+
+/* ---------- custom spells and feats (creator.js) ---------- */
+.cc-custform .cc-row { flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.cc-custform .cc-grow { flex: 1 1 200px; }
+.cc-custform textarea { width: 100%; }
+.cc-req .cc-req-st { margin-left: auto; font: 600 11.5px var(--head); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.cc-req.returned { border-left: 3px solid var(--accent); }
+.cc-req.returned .cc-req-st { color: var(--accent); }
+.cc-req.declined { opacity: .75; }
+.cc-req.pending .cc-req-st { color: var(--gold-text); }
+.cc-req-note { margin: 6px 0; padding: 6px 10px; border-left: 2px solid var(--accent); background: var(--surface-2); font-size: 15px; }
+.cc-req .cc-row { margin-top: 6px; gap: 8px; }
+.cc-reqnote { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; justify-content: space-between; }
+.cc-dmreq { padding: 8px 0 4px; border-top: 1px dotted var(--line); }
+.cc-dmreq:first-of-type { border-top: 0; }
+.cc-dmreq-h { margin: 4px 0 6px; }
+.cc-asking { color: var(--accent); font-style: italic; letter-spacing: 0; text-transform: none; }
+.ss-asks { margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 4px; background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.ss-asks-h { font: 700 12px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
+.ss-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 4px 0; }

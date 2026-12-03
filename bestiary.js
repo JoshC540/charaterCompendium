@@ -2230,7 +2230,7 @@ window.HandbookBestiary = function (H) {
     B: { data: () => D, view: (c, tpl, forge) => view(c, tpl, forge), rowView, encounter: () => ENC, encMaths, open: (c, tpl) => openCreature(c, tpl), krText } }) : null;
 
   // the session screen (session.js): planned encounters go through the same builder and tracker
-  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Atlas: H.Atlas, Dice: H.Dice, Table: H.Table, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
+  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Atlas: H.Atlas, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
     B: { data: () => D, rowView, krText,
       encounter: () => ENC,
       mathsFor: enc => { const keep = ENC; ENC = enc; try { return encMaths(); } finally { ENC = keep; } },

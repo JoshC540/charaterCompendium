@@ -56,7 +56,7 @@ window.HandbookTable = function (H) {
     render();
   }
   const nameOf = id => (profiles.find(p => p.id === id) || {}).display_name || 'Someone';
-  function pickCamp(id) { campId = id; lsSet(CAMP_KEY, id); shops = null; jobs = null; mine = null; next = null; msg = ''; render(); }
+  function pickCamp(id) { campId = id; lsSet(CAMP_KEY, id); shops = null; jobs = null; mine = null; next = null; party = null; msg = ''; render(); }
   const campSel = () => camps && camps.length > 1 ? el('label', { class: 'tb-camp' }, el('span', { class: 'k' }, 'Campaign'),
     el('select', { class: 'select', onchange: e => pickCamp(e.target.value) }, ...camps.map(c => el('option', { value: c.id, selected: c.id === campId }, c.name)))) : null;
   // the common start of a page: signed in, campaigns loaded, one chosen
@@ -745,7 +745,7 @@ window.HandbookTable = function (H) {
     scrBusy = true;
     const c = scr.camp;
     if (H.Battle) H.Battle.poll(c);
-    // the party's class pins for the turn order, looked up once a minute (campaign_characters)
+    // the party's class pins and portraits for the turn order, looked up once a minute (campaign_characters)
     const wantPins = H.classPin && (pinsAt.camp !== c || Date.now() - pinsAt.t > 60000);
     if (wantPins) pinsAt = { camp: c, t: Date.now() };
     const [f, r, s, h, p] = await Promise.all([
@@ -760,7 +760,8 @@ window.HandbookTable = function (H) {
     const A = H.Atlas && H.Atlas.api, ar = A ? A.rows() : null;
     const next = { fight: f.error ? null : (f.data && f.data.data) || null, rolls: (r.data || []).filter(x => !x.hidden).slice(0, 8), screen: s.error ? null : (s.data && s.data.data) || null, ho: (h.data || [])[0] || null,
       atlas: ar ? ar.length : -1,   // so the map list redraws once the atlas has loaded
-      pins: p ? (p.error ? {} : Object.fromEntries((p.data || []).filter(x => x.pin).map(x => [x.id, x.pin]))) : scr.pins };
+      pins: p ? (p.error ? {} : Object.fromEntries((p.data || []).filter(x => x.pin).map(x => [x.id, x.pin]))) : scr.pins,
+      faces: p ? (p.error ? {} : Object.fromEntries((p.data || []).map(x => [x.id, x.portrait || '']))) : scr.faces || {} };
     const key = JSON.stringify(next);
     if (key !== scr.key) { Object.assign(scr, next, { key }); if (state.tab === 'screen') render(); }
   }
@@ -793,7 +794,10 @@ window.HandbookTable = function (H) {
     const order = fighting ? el('section', { class: 'ts-card ts-fight' },
       el('h2', {}, d.started ? `Round ${d.round}` : 'A fight is about to start'),
       el('ol', { class: 'ts-order' }, ...d.order.map(x => el('li', { class: 'ts-row ' + x.side + (x.now ? ' now' : '') + (x.health === 'Down' ? ' down' : '') },
-        x.side === 'party' && x.charId && scr.pins[x.charId] ? H.classPin(scr.pins[x.charId], 'sm') : null,
+        x.side === 'party' && x.charId ? (() => {
+          const pin = scr.pins[x.charId] ? H.classPin(scr.pins[x.charId], 'sm') : null, faces = scr.faces || {};
+          return H.Portraits && x.charId in faces ? H.Portraits.badged(x.charId, x.name, 'sm', scr.pins[x.charId] ? H.classPin(scr.pins[x.charId], 'xs') : null, pin, faces[x.charId]) : pin;
+        })() : null,
         el('span', { class: 'nm' }, x.name),
         el('span', { class: 'hp' }, x.side === 'party' && x.max ? `${x.hp} / ${x.max}` : x.health || ''),
         x.statuses && x.statuses.length ? el('span', { class: 'sts' }, x.statuses.join(', ')) : null,
@@ -879,12 +883,97 @@ window.HandbookTable = function (H) {
     else setTimeout(() => { if (user()) watchHandouts(); }, 2500);
   }
 
+  /* ---------- the party: who's in it, what they speak and what they're good at ----------
+     Players can't open each other's characters, so this is built from the summary each sheet saves (data.card,
+     handed out by campaign_characters along with the class pin and portrait). The DM's view works it out fresh. */
+  let party = null, partyFor = '', partyBusy = false, partyErr = '';
+  async function loadParty() {
+    if (partyBusy) return;
+    partyBusy = true;
+    const id = campId;
+    const [r, full] = await Promise.all([
+      sb().rpc('campaign_characters', { c: id }),
+      admin() ? sb().from('characters').select('id, data').eq('campaign_id', id) : null,
+    ]);
+    partyBusy = false;
+    if (id !== campId) { render(); return; }
+    partyFor = id;
+    if (r.error) { partyErr = missing(r.error) ? SETUP : friendly(r.error); party = []; render(); return; }
+    partyErr = '';
+    const fresh = new Map(((full && full.data) || []).map(x => [x.id, x.data]));
+    party = (r.data || []).map(x => {
+      const card = fresh.has(x.id) && H.Creator && H.Creator.cardOf ? H.Creator.cardOf(fresh.get(x.id)) || x.card : x.card;
+      if (H.Portraits) H.Portraits.note(x.id, x.portrait || '');
+      return { id: x.id, name: x.name || 'Unnamed', owner: x.owner_id, pin: x.pin || null, portrait: x.portrait || '', card: card && typeof card === 'object' ? card : null };
+    });
+    render();
+  }
+  const RANK = ['', 'Trained', 'Expert', 'Master', 'Grandmaster', 'Legendary'];
+  function partyView(box, meta) {
+    meta.textContent = '';
+    document.title = 'The party · Player’s Handbook';
+    if (!gate(box, 'The party', 'Everyone in your campaign at a glance: who they are, the languages they speak and the soft skills they’re good at. Sign in to see your party.')) return;
+    if (partyFor !== campId) { loadParty(); box.replaceChildren(el('div', { class: 'empty' }, 'Gathering the party…')); return; }
+    const ps = party || [];
+    const who = id => (profiles.find(p => p.id === id) || {}).display_name || '';
+    const me = user() && user().id;
+    const face = (p, size) => {
+      const pin = p.pin && H.classPin ? H.classPin(p.pin, size) : null;
+      const seal = pin || el('span', { class: 'hm-seal pt-seal', 'aria-hidden': 'true' }, (p.name || '?').trim().charAt(0).toUpperCase());
+      return H.Portraits ? H.Portraits.badged(p.id, p.name, size, p.pin && H.classPin ? H.classPin(p.pin, 'xs') : null, seal, p.portrait) : seal;
+    };
+    const rows = ps.map(p => {
+      const k = p.card;
+      return el('li', { class: 'pv-row' + (p.owner === me ? ' mine' : '') },
+        face(p, 'md'),
+        el('div', { class: 'pv-who' },
+          el('h2', { class: 'pv-name' }, p.name, p.owner === me ? el('span', { class: 'cc-tag' }, 'Yours') : null),
+          k ? el('p', { class: 'pv-line' }, [k.race, `Level ${k.level | 0}`].filter(Boolean).join(' · ')) : null,
+          k && k.classes && k.classes.length ? el('p', { class: 'pv-classes' }, ...k.classes.flatMap((x, i) => [i ? ' / ' : '', el('strong', {}, x.c), x.lead ? ` (${x.lead})` : ''])) : null,
+          !k ? el('p', { class: 'hint' }, 'Their summary shows here once the character is next saved.') : null,
+          who(p.owner) ? el('p', { class: 'pv-player' }, `Played by ${who(p.owner)}`) : null));
+    });
+    // the grids: one column per character
+    const withCard = ps.filter(p => p.card);
+    const short = p => p.name.split(/\s+/)[0];
+    const head = () => el('tr', {}, el('th', { scope: 'col' }, el('span', { class: 'sr-only' }, 'Character')), ...withCard.map(p => el('th', { scope: 'col', title: p.name }, face(p, 'xs'), el('span', { class: 'pv-col' }, short(p)))));
+    const langs = [...new Set(withCard.flatMap(p => p.card.languages || []))].sort((a, b) => (a === 'Common' ? -1 : b === 'Common' ? 1 : a.localeCompare(b)));
+    const langGrid = langs.length ? el('div', { class: 'table-wrap pv-wrap' }, el('table', { class: 'pv-grid' },
+      el('thead', {}, head()),
+      el('tbody', {}, ...langs.map(l => {
+        const n = withCard.filter(p => (p.card.languages || []).includes(l)).length;
+        const only = n === 1 && withCard.length > 2;   // worth knowing when one character is the party's only speaker
+        return el('tr', { class: only ? 'only' : '' }, el('th', { scope: 'row' }, l, only ? el('span', { class: 'pv-only' }, 'only one speaks it') : null),
+          ...withCard.map(p => (p.card.languages || []).includes(l) ? el('td', { class: 'yes' }, el('span', { 'aria-label': 'Speaks it' }, '✓')) : el('td', {}, el('span', { class: 'sr-only' }, 'No'))));
+      })))) : el('p', { class: 'hint' }, 'No languages to show yet.');
+    const fams = new Map(((H.Creator && H.Creator.skillFamilies && H.Creator.skillFamilies()) || []).map(x => [x.name, x.family]));
+    const skills = [...new Set(withCard.flatMap(p => Object.keys(p.card.skills || {})))]
+      .sort((a, b) => String(fams.get(a) || '~').localeCompare(String(fams.get(b) || '~')) || a.localeCompare(b));
+    const skillGrid = skills.length ? el('div', { class: 'table-wrap pv-wrap' }, el('table', { class: 'pv-grid pv-skills' },
+      el('thead', {}, head()),
+      el('tbody', {}, ...skills.map(sk => {
+        const rk = withCard.map(p => Number((p.card.skills || {})[sk]) || 0), best = Math.max(...rk);
+        return el('tr', {}, el('th', { scope: 'row' }, sk, fams.get(sk) ? el('span', { class: 'pv-fam' }, fams.get(sk)) : null),
+          ...rk.map(r => el('td', { class: r ? (r === best ? 'best' : 'has') : '' }, r ? el('span', { class: 'pv-rank', title: `${RANK[r]} (+${2 * r})` }, el('span', { class: 'pv-pips', 'aria-hidden': 'true' }, '◆'.repeat(r)), el('span', { class: 'k' }, RANK[r])) : el('span', { class: 'sr-only' }, 'None'))));
+      })))) : el('p', { class: 'hint' }, 'Nobody has soft skill ranks yet.');
+    box.replaceChildren(el('div', { class: 'tb-list pv' },
+      el('div', { class: 'tb-head' }, el('h1', { class: 'tb-title' }, 'The party'), campSel()),
+      partyErr ? el('p', { class: 'notice' }, partyErr) : null,
+      !ps.length && !partyErr ? el('div', { class: 'empty' }, el('strong', {}, 'No characters in this campaign yet'), admin() ? 'Players add their characters to the campaign in Party money.' : 'Add your character to the campaign in Party money.') : null,
+      ps.length ? el('ul', { class: 'pv-list' }, ...rows) : null,
+      withCard.length ? el('section', { class: 'pv-sec' }, el('h2', { class: 'section-head' }, 'Languages'), el('p', { class: 'd-note' }, 'From each character’s race. Any language a race lets them choose isn’t shown.'), langGrid) : null,
+      withCard.length ? el('section', { class: 'pv-sec' }, el('h2', { class: 'section-head' }, 'Soft skills'), el('p', { class: 'd-note' }, 'Each character’s rank, with the party’s best in each skill picked out.'), skillGrid) : null,
+      el('p', { class: 'bs-fine' }, 'Only this summary is shared: stats, HP, gear and backstories stay on each player’s own sheet.')));
+  }
+
   function renderList(box, meta) {
-    if (state.tab === 'shops') shopsList(box, meta);
+    if (state.tab === 'party') partyView(box, meta);
+    else if (state.tab === 'shops') shopsList(box, meta);
     else if (state.tab === 'jobs') jobsList(box, meta);
     else if (state.tab === 'screen') screenView(box, meta);
   }
   function renderDetail(pane) {
+    if (state.tab === 'party') return false;
     if (state.tab === 'shops') return shopDetail(pane);
     if (state.tab === 'jobs') return jobDetail(pane);
     return false;

@@ -416,15 +416,73 @@ grant execute on function public.money_deposit(uuid, uuid, bigint, text, text), 
   public.money_approve(uuid), public.money_cancel(uuid), public.money_give(uuid, uuid, uuid, bigint, text, text),
   public.money_spend(uuid, uuid, bigint, text, text), public.money_adjust(uuid, uuid, bigint, text, text) to authenticated;
 
--- the characters in a campaign (names and class pins), for choosing who to give coin to and for the battle map
--- pin: the class pin the owner's last save left (class, path and SP in each subclass), so the party's pins show
--- on the battle map and table screen. Nothing else from the character leaves it. Dropped first: its columns changed.
+-- ---------- portraits ----------
+-- A square picture per character, kept in the private "portraits" storage bucket under <character id>/<file>.
+-- The owner and the DM set it; the owner, the DM and the character's campaign can see it.
+create or replace function public.portrait_can_see(ch text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.characters c where c.id::text = ch
+    and (c.owner_id = auth.uid() or (c.campaign_id is not null and public.is_member(c.campaign_id))))
+$$;
+create or replace function public.portrait_can_set(ch text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.characters c where c.id::text = ch and c.owner_id = auth.uid())
+$$;
+revoke all on function public.portrait_can_see(text) from public, anon;
+revoke all on function public.portrait_can_set(text) from public, anon;
+grant execute on function public.portrait_can_see(text) to authenticated;
+grant execute on function public.portrait_can_set(text) to authenticated;
+
+create table if not exists public.portraits (
+  character_id uuid primary key references public.characters(id) on delete cascade,
+  path         text not null check (path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,100}$'),
+  updated_at   timestamptz not null default now(),
+  updated_by   uuid default auth.uid() references public.profiles(id) on delete set null,
+  check (split_part(path, '/', 1) = character_id::text)
+);
+alter table public.portraits enable row level security;
+revoke all on public.portraits from anon;
+drop policy if exists "portraits: who can see" on public.portraits;
+drop policy if exists "portraits: owner or DM adds" on public.portraits;
+drop policy if exists "portraits: owner or DM changes" on public.portraits;
+drop policy if exists "portraits: owner or DM removes" on public.portraits;
+create policy "portraits: who can see" on public.portraits for select to authenticated using (public.portrait_can_see(character_id::text));
+create policy "portraits: owner or DM adds" on public.portraits for insert to authenticated with check (public.portrait_can_set(character_id::text));
+create policy "portraits: owner or DM changes" on public.portraits for update to authenticated using (public.portrait_can_set(character_id::text)) with check (public.portrait_can_set(character_id::text));
+create policy "portraits: owner or DM removes" on public.portraits for delete to authenticated using (public.portrait_can_set(character_id::text));
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('portraits', 'portraits', false, 1048576, array['image/webp', 'image/jpeg', 'image/png'])
+      on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+    execute 'drop policy if exists "portraits: who can see" on storage.objects';
+    execute 'drop policy if exists "portraits: owner or DM uploads" on storage.objects';
+    execute 'drop policy if exists "portraits: owner or DM changes" on storage.objects';
+    execute 'drop policy if exists "portraits: owner or DM deletes" on storage.objects';
+    execute $p$create policy "portraits: who can see" on storage.objects for select to authenticated using (
+      bucket_id = 'portraits' and public.portrait_can_see(split_part(storage.objects.name, '/', 1)))$p$;
+    execute $p$create policy "portraits: owner or DM uploads" on storage.objects for insert to authenticated with check (
+      bucket_id = 'portraits' and public.portrait_can_set(split_part(storage.objects.name, '/', 1)))$p$;
+    execute $p$create policy "portraits: owner or DM changes" on storage.objects for update to authenticated using (
+      bucket_id = 'portraits' and public.portrait_can_set(split_part(storage.objects.name, '/', 1)))$p$;
+    execute $p$create policy "portraits: owner or DM deletes" on storage.objects for delete to authenticated using (
+      bucket_id = 'portraits' and public.portrait_can_set(split_part(storage.objects.name, '/', 1)))$p$;
+  end if;
+end $$;
+
+-- the characters in a campaign, for choosing who to give coin to, the battle map, the table screen and the Party page.
+-- What the rest of the party may know without opening a character: its name, its class pin, its portrait, and its
+-- party summary (card: race, level, classes, languages and soft skills, written by the builder when it's saved).
+-- Nothing else from the character leaves it. Dropped first: its columns changed.
 drop function if exists public.campaign_characters(uuid);
-create or replace function public.campaign_characters(c uuid) returns table (id uuid, name text, owner_id uuid, pin jsonb)
+create or replace function public.campaign_characters(c uuid) returns table (id uuid, name text, owner_id uuid, pin jsonb, portrait text, card jsonb)
 language sql stable security definer set search_path = public as $$
   select ch.id, ch.name, ch.owner_id,
-    case when jsonb_typeof(ch.data->'pin') = 'array' then ch.data->'pin'->0 else null end
-  from public.characters ch
+    case when jsonb_typeof(ch.data->'pin') = 'array' then ch.data->'pin'->0 else null end,
+    p.path,
+    case when jsonb_typeof(ch.data->'card') = 'object' then ch.data->'card' else null end
+  from public.characters ch left join public.portraits p on p.character_id = ch.id
   where ch.campaign_id = c and (public.is_member(c) or public.is_admin()) order by ch.name
 $$;
 revoke all on function public.campaign_characters(uuid) from public, anon;
@@ -1235,6 +1293,68 @@ drop policy if exists "DM gives" on public.character_grants;
 create policy "owner or DM reads" on public.character_grants for select to authenticated using (
   public.is_admin() or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid()));
 create policy "DM gives" on public.character_grants for all to authenticated using (public.is_admin()) with check (public.is_admin());
+-- room for custom spells and feats as well as everything else the DM gives
+alter table public.character_grants drop constraint if exists character_grants_data_check;
+alter table public.character_grants add constraint character_grants_data_check check (jsonb_typeof(data) = 'object' and length(data::text) <= 100000);
+
+-- =====================================================================
+--  Custom spells and feats: a player writes one for their character and asks the DM. The DM can edit it,
+--  then approves it (custom_approve puts it into character_grants, which only the DM writes), sends it back
+--  with a note, or turns it down. A player can't approve their own or change one once it's approved.
+-- =====================================================================
+create table if not exists public.custom_requests (
+  id           uuid primary key default gen_random_uuid(),
+  character_id uuid not null references public.characters(id) on delete cascade,
+  kind         text not null check (kind in ('spell', 'feat')),
+  data         jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) <= 6000),
+  status       text not null default 'pending' check (status in ('pending', 'returned', 'declined', 'approved')),
+  dm_note      text check (dm_note is null or length(dm_note) <= 600),
+  created_by   uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists custom_requests_char_idx on public.custom_requests(character_id, created_at desc);
+create or replace function public.owns_character(ch uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.characters c where c.id = ch and c.owner_id = auth.uid())
+$$;
+revoke all on function public.owns_character(uuid) from public, anon;
+grant execute on function public.owns_character(uuid) to authenticated;
+alter table public.custom_requests enable row level security;
+revoke all on public.custom_requests from anon;
+drop policy if exists "custom: owner or DM reads" on public.custom_requests;
+drop policy if exists "custom: owner asks" on public.custom_requests;
+drop policy if exists "custom: owner edits an open one" on public.custom_requests;
+drop policy if exists "custom: DM answers" on public.custom_requests;
+drop policy if exists "custom: owner withdraws, DM clears" on public.custom_requests;
+create policy "custom: owner or DM reads" on public.custom_requests for select to authenticated using (public.is_admin() or public.owns_character(character_id));
+create policy "custom: owner asks" on public.custom_requests for insert to authenticated with check (public.owns_character(character_id) and status = 'pending' and dm_note is null);
+create policy "custom: owner edits an open one" on public.custom_requests for update to authenticated
+  using (public.owns_character(character_id) and status in ('pending', 'returned'))
+  with check (public.owns_character(character_id) and status = 'pending');
+create policy "custom: DM answers" on public.custom_requests for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "custom: owner withdraws, DM clears" on public.custom_requests for delete to authenticated
+  using (public.is_admin() or (public.owns_character(character_id) and status <> 'approved'));
+
+-- approve: the DM's final version goes onto the character (character_grants.data.customs) and the request is closed
+create or replace function public.custom_approve(rid uuid, item jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.custom_requests;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can approve this'; end if;
+  if jsonb_typeof(item) <> 'object' or length(item::text) > 6000 then raise exception 'That spell or feat is too long'; end if;
+  select * into r from public.custom_requests where id = rid for update;
+  if not found then raise exception 'That request has gone'; end if;
+  if r.status = 'approved' then raise exception 'That one is already approved'; end if;
+  insert into public.character_grants (character_id, data, updated_at, updated_by)
+    values (r.character_id, jsonb_build_object('customs', jsonb_build_array(item)), now(), auth.uid())
+  on conflict (character_id) do update
+    set data = jsonb_set(public.character_grants.data, '{customs}', coalesce(public.character_grants.data->'customs', '[]'::jsonb) || jsonb_build_array(item)),
+        updated_at = now(), updated_by = auth.uid();
+  update public.custom_requests set status = 'approved', data = item, dm_note = null, updated_at = now() where id = rid;
+end $$;
+revoke all on function public.custom_approve(uuid, jsonb) from public, anon;
+grant execute on function public.custom_approve(uuid, jsonb) to authenticated;
 
 -- =====================================================================
 --  Final classes: DM-only until the DM lets a player see them.

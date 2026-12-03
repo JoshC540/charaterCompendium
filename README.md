@@ -212,7 +212,7 @@ The rules it applies are at the top of `creator.js` (`RULES`), so they're easy t
 | Renown | 1 + level ÷ 10; opens feat tiers (II at 3, III at 6, IV at 8, V at 11) and soft skill ranks (Master 2, Grandmaster 6, Legendary 9) |
 | Soft skills | one Master per family until Renown 5, one Legendary until Renown 11; ranks past Master only from the milestone boon |
 | FP (Final Points) | from level 11, any SP level can be taken as FP instead; spent on final classes |
-| Sixth subclasses, Prime races | locked until the player ticks "My DM has unlocked this" (sixths) or with a warning (Primes) |
+| Sixth subclasses, Prime races, race Feat 3 and 4 | locked until the DM unlocks them for the character (see *Unlocks* below) |
 
 ## Live character sheets
 
@@ -411,6 +411,52 @@ Where they show: the class and subclass lists and pages (a subclass page shows i
 **Credit:** most pictures are built from icons by Lorc, Delapouite and contributors at Game-icons.net, under CC BY 3.0. The credit, the licence link, what was changed and the list of icons used are in `vendor/LICENSE-game-icons.txt`; keep that file with the site.
 
 Files: `pins.js`, the `.cpin` rules near the end of `style.css`.
+
+## Portraits
+
+Every saved character can have a portrait. On the sheet, **Add a portrait** opens a picture, and the player drags and zooms it into a circle. It's shrunk in the browser to 512 px (WebP, or JPEG where the browser can't make WebP) and stored in a private Supabase Storage bucket, `portraits`, as `<character id>/<file>`. The `portraits` table says which file is each character's current one.
+
+- **Who sets it:** the player for their own characters, and you for anyone's (the same buttons show when you open a player's sheet). **Change portrait** replaces the file; **Remove it** deletes it.
+- **Who sees it:** the owner, you, and the players in the character's campaign. The storage rules check this, so nobody else can load the picture.
+- **Where it shows:** the sheet's header, the characters list, the home page, the session screen's party, the table screen's turn order, the battle map token (in place of the initials) and the Party page. The class pin sits on the portrait's edge as a badge. A character with no portrait keeps its pin or initial as before.
+- **Exports:** the PDF and the Word file both start with the portrait.
+
+**Setting it up (once):** run the latest `supabase/setup.sql`. It adds the `portraits` table, the `portraits` bucket (1 MB a file) and their rules, and gives `campaign_characters()` two more columns, `portrait` and `card`.
+
+Files: `portraits.js` (the crop dialog, uploading and the short-lived picture links), the `.pt` rules in `style.css`.
+
+## Unlocks (DM)
+
+Race Feat 3 and Feat 4, Prime races and sixth subclasses are unlocked in play, and only you unlock them. Open a player's character, then **DM: give this character something → Unlocks**, and tick what they've earned:
+
+- **Race Feat 3 and 4:** each shows its unlock condition from the race's `**Unlock:**` line. On a half variant, Feat 3 comes from the first parent and Feat 4 from the other. Until it's ticked, the player sees the feat locked with its condition; once ticked, it counts on the sheet, in Play mode and in the exports. Race feats cost no SP.
+- **Prime:** the Prime of their race. Prime races can't be picked in the builder until it's ticked; then the player can switch to it. A character who already had a Prime race keeps it.
+- **Sixth subclasses:** one tick for each sixth of the character's classes. Players no longer have a tick box of their own.
+
+Sixths a player ticked under the old tick box still count, and show as ticked here. The first time you save the Unlocks, your ticks become the whole list. Unlocks are kept in `character_grants` with the rest of what you give, so a player can't change them.
+
+## Custom spells and feats
+
+Now and again a character gets a one-off spell or feat of their own.
+
+- **The player asks:** Edit → **Custom spells and feats** → **+ Ask for a custom spell or feat**. A spell has a name, a tier (1 to 9), dice if it has any and what it does; a feat has a name, an optional tier and what it does. It shows on their sheet as waiting for you.
+- **You answer:** waiting requests show on the session screen under the party (**Answer it** opens the character), and the DM panel on that character opens by itself with them in it. Change anything you like, set an **SP cost** (0 by default), then **Approve**, **Send it back** with a note (the player changes it and asks again) or **Turn it down**.
+- **Once approved** it's on the character for good: custom feats in Feats, custom spells in their own **Custom spells** group, both in Play mode's list and the exports. A spell with dice can be added as an attack in one tap, and it uses its tier's daily uses like any spell of that tier. Its SP cost comes off their SP.
+- **Writing one yourself:** DM panel → **+ A custom spell or feat** puts one straight onto the card. Remove one from the list of things given.
+- **Who sees them:** only the player and you.
+
+Requests are kept in `custom_requests`. Approving goes through `custom_approve()` in `setup.sql`, which puts your version into `character_grants` (customs), so a player can't approve their own or change one once it's approved. Run the latest `setup.sql` for this.
+
+## The party
+
+**Party → The party** shows everyone in a campaign: portrait or pin, race, level, classes with their leading subclass, and who plays them. Under that are two grids:
+
+- **Languages:** the languages each character's race gives. Languages a race lets them choose aren't listed. In a party of three or more, a language only one character speaks is marked.
+- **Soft skills:** each character's rank in each skill, grouped by family, with the party's best in each skill picked out.
+
+Players can't open each other's characters, so this is built from a short summary each sheet saves (`data.card`: race, level, classes, languages and soft skill ranks), which `campaign_characters()` hands to the party with the pin and portrait. A character's summary appears once its owner next saves it. Your own view works everything out fresh from the characters, so it's always up to date.
+
+Files: `table.js` (search for `partyView`), `cardOf` in `creator.js`, the `.pv-` rules in `style.css`.
 
 ## Race lore
 

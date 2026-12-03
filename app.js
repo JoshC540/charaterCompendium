@@ -13,7 +13,7 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
   const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
 
@@ -462,7 +462,7 @@
     { key: 'home', label: 'Home', tabs: ['all'] },
     { key: 'character', label: 'Character', tabs: ['chars'] },
     { key: 'handbook', label: 'Handbook', tabs: ['race', 'class', 'subclass', 'spell', 'finals', 'adv', 'god', 'craft'] },
-    { key: 'party', label: 'Party', tabs: ['bank', 'shops', 'jobs', 'notes', 'atlas', 'screen'] },
+    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'notes', 'atlas', 'screen'] },
     { key: 'dm', label: 'DM', tabs: DM_TABS, dm: true },
   ];
   const lastInGroup = {};
@@ -549,7 +549,7 @@
     const kids = [];
     if (state.tab === 'fx' || state.tab === 'mapmaker') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
-    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'finals'].includes(state.tab)) { f.replaceChildren(); return; }
+    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'finals', 'party'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
       for (const cat of ['', 'Melee', 'Ranged', 'Magic', 'Other']) {
         kids.push(el('button', { class: 'chip' + (state.classCat === cat ? ' on' : ''), onclick: () => go({ classCat: cat }, false) }, cat || 'All'));
@@ -798,7 +798,11 @@
       const stat = (k, v, sub) => el('div', { class: 'hm-stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, v), sub || null);
       hero = el('section', { class: 'hm-char framed', 'aria-label': 'Your character' },
         el('div', { class: 'hm-who' },
-          (Creator.pinsOf && classPin(Creator.pinsOf(r.data)[0], 'md')) || el('span', { class: 'hm-seal', 'aria-hidden': 'true', style: sealStyle(r.data) }, (r.name || '?').trim().charAt(0).toUpperCase()),
+          (() => {
+            const pin = Creator.pinsOf ? classPin(Creator.pinsOf(r.data)[0], 'md') : null;
+            const seal = pin || el('span', { class: 'hm-seal', 'aria-hidden': 'true', style: sealStyle(r.data) }, (r.name || '?').trim().charAt(0).toUpperCase());
+            return Portraits ? Portraits.badged(r.id, r.name, 'md', Creator.pinsOf ? classPin(Creator.pinsOf(r.data)[0], 'xs') : null, seal) : seal;
+          })(),
           el('div', { class: 'hm-name' }, el('h2', {}, r.name || 'Unnamed'), el('p', {}, r.summary || '')),
           el('div', { class: 'hm-acts' },
             Creator.openPlay ? el('button', { class: 'btn primary', onclick: () => Creator.openPlay(r.id) }, 'Play mode') : null,
@@ -946,7 +950,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Final classes are unavailable'), 'finals.js didn’t load.')); }
       return;
     }
-    if (['shops', 'jobs', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'screen'].includes(state.tab)) {
       if (Table) Table.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'This page is unavailable'), 'table.js didn’t load.')); }
       return;
@@ -1317,7 +1321,7 @@
       if (!shown) document.title = 'Final classes · Player’s Handbook';
       return;
     }
-    if (['shops', 'jobs', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'screen'].includes(state.tab)) {
       const shown = Table ? Table.renderDetail(pane) : false;
       if (!shown) { pane.replaceChildren(); document.body.classList.remove('has-detail'); }
       else document.body.classList.add('has-detail');
@@ -1572,18 +1576,19 @@
   }
 
   const Notes = window.HandbookNotes ? window.HandbookNotes({ el, md, esc, plain, norm, highlight, state, go, render: () => render(), $, createClient: window.__mockCreateClient }) : null;
+  const Portraits = window.HandbookPortraits ? window.HandbookPortraits({ el, Notes, render: () => render() }) : null;
   const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
-  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, Portraits, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes }) : null;
-  const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, Atlas, Play, Dice, Creator, classPin }) : null;
-  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas, Battle, classPin }) : null;
+  const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, Atlas, Play, Dice, Creator, classPin, Portraits }) : null;
+  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas, Battle, classPin, Portraits, Creator }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
-  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
+  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, Portraits, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
   boot();
 })();

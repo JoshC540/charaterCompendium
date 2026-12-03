@@ -47,7 +47,7 @@ window.HandbookSession = function (H) {
     if (!camps.some(c => c.id === campId)) campId = camps[0] ? camps[0].id : '';
     render();
   }
-  let charsLoading = '';
+  let charsLoading = '', asks = [];
   async function loadChars() {
     const id = campId;
     if (charsLoading === id) return;
@@ -57,6 +57,12 @@ window.HandbookSession = function (H) {
     if (id !== campId) { render(); return; }
     chars = (r.data || []).map(x => ({ id: x.id, name: x.name || 'Unnamed', level: (x.data && x.data.level) | 0, max: H.charHp ? H.charHp(x.data) : 0, pin: H.pinOf ? H.pinOf(x.data) : null }));
     if (H.Play) H.Play.load(chars.map(c => c.id));
+    // custom spells and feats the players have asked for
+    asks = [];
+    if (chars.length) {
+      const q = await sb().from('custom_requests').select('id, character_id, kind, data').eq('status', 'pending').in('character_id', chars.map(c => c.id));
+      if (id === campId && !q.error) asks = q.data || [];
+    }
     render();
   }
   async function loadPlan() {
@@ -108,7 +114,7 @@ window.HandbookSession = function (H) {
       const isOpen = open.has(c.id);
       return el('div', { class: 'ss-pc' + (hp <= 0 && max ? ' down' : '') + (isOpen ? ' open' : '') },
         el('button', { type: 'button', class: 'ss-pch', 'aria-expanded': String(isOpen), onclick: () => { isOpen ? open.delete(c.id) : open.add(c.id); render(); } },
-          c.pin && H.classPin ? H.classPin(c.pin, 'sm') : null,
+          (() => { const pin = c.pin && H.classPin ? H.classPin(c.pin, 'sm') : null; return H.Portraits ? H.Portraits.badged(c.id, c.name, 'sm', c.pin && H.classPin ? H.classPin(c.pin, 'xs') : null, pin) : pin; })(),
           el('span', { class: 'nm' }, c.name),
           el('span', { class: 'lv' }, `Lv ${c.level}`, owed ? el('span', { class: 'ss-owed', title: 'Hasn’t taken the level you gave yet' }, ` → ${owed}`) : null),
           el('span', { class: 'hp' }, max ? `${hp} / ${max}${temp ? ` +${temp}` : ''}` : '–'),
@@ -131,6 +137,10 @@ window.HandbookSession = function (H) {
     };
     return card('The party', el('div', { class: 'ss-party' }, ...tiles),
       el('p', { class: 'bs-fine' }, 'Live from each player’s sheet. Tap someone to change their HP, statuses or uses.'),
+      asks.length ? el('div', { class: 'ss-asks' }, el('h3', { class: 'ss-asks-h' }, 'Waiting for you'),
+        ...asks.map(a => { const ch = chars.find(c => c.id === a.character_id) || {}; return el('p', { class: 'ss-ask' },
+          el('span', {}, `${ch.name || 'A character'} asks for a custom ${a.kind}: `, el('strong', {}, (a.data && a.data.name) || 'unnamed')),
+          el('button', { type: 'button', class: 'btn small', onclick: () => go({ tab: 'chars', char: a.character_id }, true) }, 'Answer it')); })) : null,
       el('div', { class: 'ss-level' },
         el('label', {}, 'Raise the party to level ', el('input', { type: 'number', class: 'ss-num', min: '1', max: '200', value: String(want), 'aria-label': 'Level to raise the party to', oninput: e => { levelTo = e.target.value; } })),
         el('button', { type: 'button', class: 'btn small', disabled: busy || !H.Play, onclick: raise }, 'Raise them'),

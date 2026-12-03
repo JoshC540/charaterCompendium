@@ -90,8 +90,9 @@
       for (const p of parts) {
         const [head, ...rest] = p.split('\n');
         const text = rest.join('\n').replace(/^\*\*Unlock:\*\*.*$/m, '').trim();
+        const um = rest.join('\n').match(/^\*\*Unlock:\*\*\s*(.+)$/m);
         const f = head.match(/^Feat (\d+):\s*(.+)$/);
-        if (f) out.feats.push({ n: num(f[1]), name: f[2].trim(), text });
+        if (f) out.feats.push({ n: num(f[1]), name: f[2].trim(), text, unlock: um ? um[1].trim() : '' });
         else out.traits.push({ name: head.trim(), text });
       }
       return out;
@@ -246,6 +247,26 @@
         return { c: x.cls.name, ...(H.pinPath && H.pinPath(x.g) ? { p: H.pinPath(x.g) } : {}), sp };
       });
     }
+    // what the rest of the party may see without opening the character (the Party page): race, level, classes with
+    // their leading subclass, languages and soft skill ranks. Saved as data.card; campaign_characters hands it out.
+    function cardOf(c) {
+      const d = derived(c), P = pinsOf(c);
+      const langs = [d.r && d.r.meta.languages, d.r2 && d.r2.meta.languages].filter(Boolean).join(',').split(',')
+        .map(t => t.replace(/\(.*?\)/g, '').trim()).filter(t => /^[A-Z]/.test(t));
+      const sk = { ...c.lv.skills };
+      for (const [n, r] of Object.entries(d.dmSkills)) sk[n] = num(sk[n]) + r;
+      const classes = d.slots.filter(x => x.cls).map((x, i) => {
+        const sp = (P[i] && P[i].sp) || {};
+        let lead = '', best = 0;
+        if (x.g) for (const sub of x.g.items) if (num(sp[sub.name]) > best) { best = num(sp[sub.name]); lead = sub.name; }   // ties: first in the handbook
+        return { c: x.label, ...(lead ? { lead } : {}) };
+      });
+      return {
+        race: d.r ? (d.r2 ? `${d.r.name} / ${d.r2.name}` : d.r.name) : '', level: d.L, classes,
+        languages: [...new Set(langs)].slice(0, 20),
+        skills: Object.fromEntries(Object.entries(sk).filter(([, r]) => num(r) > 0).map(([n, r]) => [String(n).slice(0, 60), Math.min(5, num(r))]).slice(0, 60)),
+      };
+    }
     const pinEl = (c, i = 0, size = 'md') => H.classPin ? H.classPin(pinsOf(c)[i], size) : null;
 
     const raceOf = c => byId(c.raceId);
@@ -277,9 +298,23 @@
         tweaks: Object.fromEntries(Object.entries(g.tweaks && typeof g.tweaks === 'object' ? g.tweaks : {}).slice(0, 60)
           .map(([k, x]) => [str(k, 16), x && typeof x === 'object' ? dmTweakNums(x) : null]).filter(([k, x]) => k && x && Object.keys(x).length)),
         arm: { def: clampN(g.arm && g.arm.def, -20, 50), minHit: clampN(g.arm && g.arm.minHit, -50, 100), thp: clampN(g.arm && g.arm.thp, -500, 500) },
+        // custom spells and feats: written by the player and approved by the DM (custom_approve), or written by the DM
+        customs: arr(g.customs, cleanCustom),
+        // what the DM has unlocked in play: race Feat 3 and 4, the Prime of their race, and sixth subclasses.
+        // set: the DM has saved these at least once, so sixths the player ticked under the old tick box stop counting
+        unlocks: (() => { const u = g.unlocks && typeof g.unlocks === 'object' ? g.unlocks : {};
+          return { f3: !!u.f3, f4: !!u.f4, prime: !!u.prime, sixth: [...new Set((Array.isArray(u.sixth) ? u.sixth : []).map(x => str(x, 160)).filter(Boolean))].slice(0, 60), ...(u.set ? { set: true } : {}) }; })(),
       };
     }
     const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(num(v))));
+    // a custom spell (tier 1 to 9, dice if it has any) or feat (tier 0 to 5), with the SP the DM set for it
+    function cleanCustom(x) {
+      if (!x || typeof x !== 'object' || !String(x.name || '').trim()) return null;
+      const spell = x.kind === 'spell';
+      return { id: String(x.id || '').slice(0, 12) || gid(), kind: spell ? 'spell' : 'feat', name: String(x.name).trim().slice(0, 80),
+        tier: spell ? clampN(x.tier || 1, 1, 9) : clampN(x.tier, 0, 5), ...(spell && dmDice(x.dice) ? { dice: dmDice(x.dice) } : {}),
+        text: String(x.text || '').slice(0, 1500), sp: clampN(x.sp, 0, 20) };
+    }
     const dmDice = v => String(v == null ? '' : v).replace(/\s/g, '').slice(0, 30);
     function dmGearNums(x) {
       const notes = x.notes ? { notes: String(x.notes).slice(0, 200) } : {};
@@ -299,7 +334,19 @@
     }
     const grantsFor = c => grantOf.get(c) || cleanGrants({});
     const hasGrants = G => !!(G.feats.length || G.featPicks.length || G.skills.length || G.skillPicks || G.drawbacks.length || G.quirks.length || G.marks.length || G.other.length || G.sp
-      || G.gear.length || Object.keys(G.tweaks).length || G.arm.def || G.arm.minHit || G.arm.thp);
+      || G.gear.length || Object.keys(G.tweaks).length || G.arm.def || G.arm.minHit || G.arm.thp || G.unlocks.f3 || G.unlocks.f4 || G.unlocks.prime || G.unlocks.sixth.length || G.customs.length);
+    // DM unlocks (grants.unlocks). A sixth the player ticked before the DM took unlocking over still counts, until the
+    // DM first saves the Unlocks: from then on the DM's list is the whole story.
+    const sixthOpen = (c, id) => { const u = grantsFor(c).unlocks; return u.sixth.includes(id) || (!u.set && !!(c.unlocked || {})[id]); };
+    const raceFeatOpen = (c, n) => !!grantsFor(c).unlocks['f' + n];
+    // a Prime race can be picked once the DM unlocks the Prime of the character's race (one already chosen stays)
+    const primeOpen = (c, r) => !r || !r.prime || r.id === c.raceId || r.id === c.race2Id || (grantsFor(c).unlocks.prime && !!r.baseId && (r.baseId === c.raceId || r.baseId === c.race2Id));
+    const primeOf = r => r && !r.prime ? races().find(x => x.prime && x.baseId === r.id) || null : null;
+    // race Feat 3 and Feat 4: from the race, or on a half variant feat 3 from the first parent and feat 4 from the other
+    function raceFeats(d) {
+      const t1 = raceTraits(d.r), t2 = d.r2 ? raceTraits(d.r2) : null;
+      return t2 ? [t1.feats.find(f => f.n === 3), t2.feats.find(f => f.n === 4)].filter(Boolean) : t1.feats;
+    }
     async function loadGrants(id) {
       if (!id || !sb() || GRANTS.has(id)) return;
       GRANTS.set(id, null);
@@ -367,7 +414,8 @@
         + liveKeys.filter(k => b.general[k]).length * RULES.costGeneral
         + Object.values(b.abil).reduce((a, x) => a + x.length * RULES.costAbility, 0)
         + Object.values(b.feat).filter(Boolean).length * RULES.costFeat
-        + Object.values(b.tiers).reduce((a, x) => a + (x.length ? RULES.tierCost(x.length) : 0), 0);
+        + Object.values(b.tiers).reduce((a, x) => a + (x.length ? RULES.tierCost(x.length) : 0), 0)
+        + GR.customs.reduce((a, x) => a + num(x.sp), 0);   // custom spells and feats cost what the DM set
       // every class adds its class HP, extra classes included (Advancement: Extra classes)
       const hpRace = num(r && r.meta.hp), hpClass = slots.reduce((a, x) => a + (x.cls ? num(x.cls.meta.hp) : 0), 0);
       // HP rolled for class-wide benefits only counts while the benefits still give HP (HP now comes from levelling)
@@ -398,6 +446,7 @@
 
     /* ================= accounts ================= */
     const sb = () => Notes && Notes.client();
+    const friendly = e => (Notes && Notes.friendly ? Notes.friendly(e) : String((e && e.message) || e));
     const user = () => Notes && Notes.user();
     const admin = () => !!(Notes && Notes.isAdmin());
     const nameOf = id => (profiles.find(p => p.id === id) || {}).display_name || 'Someone';
@@ -465,6 +514,7 @@
       if (!c.name.trim()) { msg = 'Give your character a name before saving.'; render(); return; }
       saving = true; msg = ''; render();
       c.pin = pinsOf(c);
+      try { c.card = cardOf(c); } catch (e) { delete c.card; }
       const row = { name: c.name.trim().slice(0, 80), summary: summaryOf(c).slice(0, 200), data: c };
       const q = cur.id ? sb().from('characters').update(row).eq('id', cur.id).select('id').single()
                        : sb().from('characters').insert(row).select('id').single();
@@ -539,10 +589,11 @@
     const SECTION_FNS = {
       'Basics': basics, 'Race': raceSection, 'Class': classSection, 'Stats': statsSection,
       'Drawbacks and quirks': traitsSection, 'Level-ups': levelSection, 'Soft skills': skillsSection, 'Feats': featsSection,
-      'Subclass points': spSection, 'Attacks and armour': attacksSection, 'Inventory': inventorySection, 'Notes': notesSection, 'From the DM': dmSection,
+      'Subclass points': spSection, 'Custom spells and feats': customSection, 'Attacks and armour': attacksSection, 'Inventory': inventorySection, 'Notes': notesSection, 'From the DM': dmSection,
     };
     const editSections = d => Object.keys(SECTION_FNS).filter(t => !(d.L === 0 && (t === 'Soft skills' || t === 'Feats') && !d.skillsUsed && !d.featSlots.length && !d.dmFeats.length && !Object.keys(d.dmSkills).length)
-      && (t !== 'From the DM' || hasGrants(d.grants) || (admin() && cur && cur.id)));
+      && (t !== 'From the DM' || hasGrants(d.grants) || (admin() && cur && cur.id))
+      && (t !== 'Custom spells and feats' || !!(cur && cur.id) || d.grants.customs.length));
     function guideSteps(c, d) {
       const s = [
         { title: 'Basics', secs: ['Basics'], intro: 'Start with a name. Most characters start at level 0; set a higher level only if your DM is starting you further along.' },
@@ -723,7 +774,7 @@
 
     function charCard(x) {
       return el('button', { class: 'card sess' + (state.char === x.id ? ' sel' : ''), onclick: () => open(x.id) },
-        el('div', { class: 'card-top' }, el('span', { class: 'card-name' }, x.name),
+        el('div', { class: 'card-top' }, el('span', { class: 'card-name' }, H.Portraits ? H.Portraits.face(x.id, x.name, 'xs') : null, x.name),
           el('span', { class: 'card-sub' }, new Date(x.updated_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))),
         el('div', { class: 'card-snip' }, x.summary || ''));
     }
@@ -750,14 +801,19 @@
         // who they are and the numbers needed at the table, pinned while the sheet scrolls
         el('div', { class: 'cc-head' },
           el('div', { class: 'cc-who' },
-            pinEl(c, 0, 'md') || el('span', { class: 'hm-seal cc-seal', 'aria-hidden': 'true', style: H.sealStyle ? H.sealStyle(c) : null }, (c.name || '?').trim().charAt(0).toUpperCase() || '?'),
+            (() => {
+              const seal = pinEl(c, 0, 'md') || el('span', { class: 'hm-seal cc-seal', 'aria-hidden': 'true', style: H.sealStyle ? H.sealStyle(c) : null }, (c.name || '?').trim().charAt(0).toUpperCase() || '?');
+              return cur.id && H.Portraits ? H.Portraits.badged(cur.id, c.name, 'md', pinEl(c, 0, 'xs'), seal) : seal;
+            })(),
             el('div', { class: 'cc-whoname' },
               el('h1', { class: 'd-title' }, c.name || 'New character', ' ', statusChip()),
-              el('p', { class: 'cc-subtitle' }, summaryOf(c)))),
+              el('p', { class: 'cc-subtitle' }, summaryOf(c)),
+              mode === 'guide' || mode === 'play' ? null : portraitButtons(c))),
           mode === 'guide' ? null : vitals(c, d),
           modeBar(c, d)),
         levelNotice(d),
         inboxNotice(c),
+        reqNotice(),
         confirmDel ? el('div', { class: 'notice cc-confirm', role: 'alert' }, el('span', {}, 'Delete this character for good? '),
           el('button', { class: 'btn small danger', onclick: remove }, 'Delete'),
           el('button', { class: 'btn small ghost', onclick: () => { confirmDel = false; render(); } }, 'Keep')) : null,
@@ -768,8 +824,9 @@
       else if (mode === 'sheet') {
         const sh = sheet(c, d);
         // the DM looking at a player's character: give it feats, skills, traits and Marks from here
-        const dm = admin() && cur.id && cur.readOnly ? el('details', { class: 'cc-dmbox', open: dmBoxOpen, ontoggle: e => { dmBoxOpen = e.target.open; } },
-          el('summary', {}, 'DM: give this character something', hasGrants(d.grants) ? el('span', { class: 'bs-fine' }, ' · already given: ' + [d.grants.marks.length ? `${d.grants.marks.length} Mark${d.grants.marks.length === 1 ? '' : 's'}` : '', d.grants.feats.length + d.grants.featPicks.length ? `${d.grants.feats.length + d.grants.featPicks.length} feat${d.grants.feats.length + d.grants.featPicks.length === 1 ? '' : 's'}` : '', d.grants.skills.length || d.grants.skillPicks ? 'skill ranks' : '', d.grants.drawbacks.length + d.grants.quirks.length ? 'traits' : '', d.grants.other.length ? 'other' : '', d.grants.sp ? 'SP' : '', d.grants.gear.length || Object.keys(d.grants.tweaks).length || d.grants.arm.def || d.grants.arm.minHit || d.grants.arm.thp ? 'gear' : ''].filter(Boolean).join(', ')) : null),
+        const asking = admin() && cur.id && cur.readOnly ? reqsOf(cur.id).filter(r => r.status === 'pending').length : 0;
+        const dm = admin() && cur.id && cur.readOnly ? el('details', { class: 'cc-dmbox', open: dmBoxOpen || !!asking, ontoggle: e => { dmBoxOpen = e.target.open; } },
+          el('summary', {}, 'DM: give this character something', asking ? el('span', { class: 'cc-asking' }, ` · ${asking} custom request${asking === 1 ? '' : 's'} waiting`) : null, hasGrants(d.grants) ? el('span', { class: 'bs-fine' }, ' · already given: ' + [d.grants.marks.length ? `${d.grants.marks.length} Mark${d.grants.marks.length === 1 ? '' : 's'}` : '', d.grants.feats.length + d.grants.featPicks.length ? `${d.grants.feats.length + d.grants.featPicks.length} feat${d.grants.feats.length + d.grants.featPicks.length === 1 ? '' : 's'}` : '', d.grants.skills.length || d.grants.skillPicks ? 'skill ranks' : '', d.grants.drawbacks.length + d.grants.quirks.length ? 'traits' : '', d.grants.other.length ? 'other' : '', d.grants.sp ? 'SP' : '', d.grants.gear.length || Object.keys(d.grants.tweaks).length || d.grants.arm.def || d.grants.arm.minHit || d.grants.arm.thp ? 'gear' : ''].filter(Boolean).join(', ')) : null),
           dmTools(c, d)) : null;
         body = [dm, jumpBar(sh), el('div', { class: 'cc-sheetview' }, sh), rollRecord(c)];
       }
@@ -777,6 +834,16 @@
       else body = [levelUpPanel(c, d), ...editSections(d).map(t => section(t, SECTION_FNS[t](c, d)))];
       pane.replaceChildren(...[...head, ...body].flat().filter(Boolean), phoneBar(c, d) || '');
       return true;
+    }
+
+    // the owner and the DM can add, change or remove a saved character's portrait (portraits.js)
+    function portraitButtons(c) {
+      if (!H.Portraits || !cur || !cur.id || !user() || (cur.readOnly && !admin())) return null;
+      const has = !!H.Portraits.pathOf(cur.id), id = cur.id;
+      const done = r => { if (!r) return; msg = r.error || r.ok || ''; render(); };
+      return el('span', { class: 'cc-ptbtns' },
+        el('button', { class: 'linkbtn', onclick: async () => done(await H.Portraits.choose(id, c.name || 'this character')) }, has ? 'Change portrait' : 'Add a portrait'),
+        has ? el('button', { class: 'linkbtn', onclick: async () => done(await H.Portraits.remove(id)) }, 'Remove it') : null);
     }
 
     // HP (live from play mode when there is any), temp HP from armour, Defence, Min hit and hit die
@@ -844,7 +911,7 @@
       const sd = sheetData(c);
       const groups = [];
       for (const b of sd.blocks) {
-        if (b.items && b.items.length && !/^At a glance|^Background|^Milestone|^Drawbacks/.test(b.h)) groups.push({ h: b.h, rows: b.items.filter(it => it.name || it.text).map(it => ({ name: it.name, text: it.text })) });
+        if (b.items && b.items.length && !/^At a glance|^Background|^Milestone|^Drawbacks/.test(b.h)) groups.push({ h: b.h, rows: b.items.filter(it => (it.name || it.text) && !it.locked).map(it => ({ name: it.name, text: it.text })) });
         if (b.spells && b.spells.length) groups.push({ h: b.h, rows: b.spells.map(sp => ({ name: `${sp.name} (T${sp.tier}${sp.dice ? ', ' + sp.dice : ''})`, text: plain(sp.desc) })) });
       }
       if (!groups.length) return null;
@@ -884,6 +951,121 @@
         el('span', {}, `From ${[...new Set(inbox.map(x => x.from || 'the party stash'))].join(' and ')}: ${inbox.map(x => `${x.qty > 1 ? x.qty + ' × ' : ''}${x.name}`).join(', ')}.`),
         el('button', { class: 'btn small primary', onclick: take }, 'Add to my inventory'));
     }
+
+    /* ---------- custom spells and feats ----------
+       A player writes one and asks the DM (table custom_requests). The DM edits it if need be and approves it, which puts
+       it into character_grants (custom_approve), sends it back with a note, or turns it down. */
+    const REQS = new Map();   // character id → requests (null while loading)
+    let reqMissing = false, reqDraft = null, reqMsg = '', dmReqEdit = {};
+    async function loadReqs(id, force) {
+      if (!id || !sb() || (REQS.has(id) && !force)) return;
+      if (!REQS.has(id)) REQS.set(id, null);
+      const r = await sb().from('custom_requests').select('*').eq('character_id', id).order('created_at', { ascending: false });
+      if (r.error && /does not exist|schema cache|relation/i.test(String(r.error.message))) reqMissing = true;
+      REQS.set(id, r.error ? [] : r.data || []);
+      render();
+    }
+    const reqsOf = id => { if (!REQS.has(id)) loadReqs(id); return REQS.get(id) || []; };
+    const STATUS = { pending: 'Waiting for your DM', returned: 'Sent back', declined: 'Turned down', approved: 'Approved' };
+    const customLine = x => [x.kind === 'spell' ? `Tier ${x.tier} spell` : `Feat${x.tier ? `, Tier ${romanOf(x.tier)}` : ''}`, x.dice || '', num(x.sp) ? `${x.sp} SP` : ''].filter(Boolean).join(' · ');
+    // the form, for the player's request and the DM's version of it
+    function customForm(D, opts = {}) {
+      const inp = (k, attrs) => el('input', { ...attrs, value: D[k] == null ? '' : String(D[k]), oninput: e => { D[k] = e.target.value; } });
+      return el('div', { class: 'cc-dmform cc-custform' },
+        el('div', { class: 'cc-row' },
+          el('label', { class: 'cc-field' }, el('span', { class: 'k' }, 'Kind'),
+            el('select', { class: 'select', onchange: e => { D.kind = e.target.value; if (D.kind === 'spell' && !num(D.tier)) D.tier = 1; render(); } },
+              el('option', { value: 'spell', selected: D.kind === 'spell' }, 'Spell'), el('option', { value: 'feat', selected: D.kind === 'feat' }, 'Feat'))),
+          el('label', { class: 'cc-field cc-grow' }, el('span', { class: 'k' }, 'Name'), inp('name', { maxlength: '80', placeholder: D.kind === 'spell' ? 'Name of the spell' : 'Name of the feat' })),
+          el('label', { class: 'cc-field' }, el('span', { class: 'k' }, D.kind === 'spell' ? 'Tier' : 'Tier (optional)'),
+            el('select', { class: 'select', onchange: e => { D.tier = num(e.target.value); } },
+              ...(D.kind === 'spell' ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [0, 1, 2, 3, 4, 5]).map(t => el('option', { value: String(t), selected: num(D.tier) === t }, t ? (D.kind === 'spell' ? String(t) : romanOf(t)) : '—')))),
+          D.kind === 'spell' ? el('label', { class: 'cc-field' }, el('span', { class: 'k' }, 'Dice'), inp('dice', { maxlength: '30', placeholder: 'e.g. 3d8', class: 'cc-small' })) : null,
+          opts.dm ? el('label', { class: 'cc-field' }, el('span', { class: 'k' }, 'SP cost'), inp('sp', { type: 'number', min: '0', max: '20', class: 'cc-small num' })) : null),
+        el('label', { class: 'cc-field' }, el('span', { class: 'k' }, 'What it does'),
+          el('textarea', { rows: '4', maxlength: '1500', placeholder: 'What it does, its range, how long it lasts, any save…', oninput: e => { D.text = e.target.value; } }, D.text || '')),
+        opts.note !== undefined ? el('label', { class: 'cc-field' }, el('span', { class: 'k' }, 'Note to the player (for sending it back or turning it down)'),
+          el('input', { maxlength: '600', value: opts.note.v || '', oninput: e => { opts.note.v = e.target.value; } })) : null,
+        el('div', { class: 'cc-row' }, ...(opts.buttons || [])));
+    }
+    function customSection(c, d) {
+      const id = cur && cur.id;
+      const kids = [];
+      const mine = d.grants.customs;
+      if (mine.length) kids.push(...mine.map(x => card('', [el('strong', {}, x.name), tag(customLine(x))], x.text ? el('p', { class: 'cc-card-t' }, x.text) : null)));
+      if (!id) { if (!mine.length) kids.push(el('p', { class: 'd-note' }, 'Save your character first. Then you can ask your DM for a custom spell or feat.')); return kids; }
+      if (cur.readOnly) return kids.length ? kids : [el('p', { class: 'd-note' }, 'None yet.')];
+      if (reqMissing) return [...kids, el('p', { class: 'notice' }, 'Custom spells and feats need the latest supabase/setup.sql. Ask your DM to run it.')];
+      const reqs = reqsOf(id).filter(r => r.status !== 'approved');
+      for (const r of reqs) {
+        const x = cleanCustom({ ...r.data, kind: r.kind }) || { name: '(no name)', kind: r.kind, tier: 0, text: '' };
+        kids.push(card('cc-req ' + r.status, [el('strong', {}, x.name), tag(customLine(x)), el('span', { class: 'cc-req-st' }, STATUS[r.status] || r.status)],
+          x.text ? el('p', { class: 'cc-card-t' }, x.text) : null,
+          r.dm_note ? el('p', { class: 'cc-req-note' }, el('strong', {}, 'Your DM: '), r.dm_note) : null,
+          el('div', { class: 'cc-row' },
+            r.status !== 'declined' ? el('button', { class: 'btn small', onclick: () => { reqDraft = { id: r.id, kind: r.kind, name: x.name, tier: x.tier, dice: x.dice || '', text: x.text }; render(); } }, r.status === 'returned' ? 'Change it and ask again' : 'Change it') : null,
+            el('button', { class: 'btn small ghost', onclick: async () => { const q = await sb().from('custom_requests').delete().eq('id', r.id); reqMsg = q.error ? friendly(q.error) : (r.status === 'declined' ? 'Cleared.' : 'Withdrawn.'); loadReqs(id, true); } }, r.status === 'declined' ? 'Clear it' : 'Withdraw'))));
+      }
+      if (reqDraft) {
+        const D = reqDraft;
+        const send = async () => {
+          const x = cleanCustom({ ...D, sp: 0 });
+          if (!x) { reqMsg = 'Give it a name first.'; render(); return; }
+          const data = { name: x.name, tier: x.tier, ...(x.dice ? { dice: x.dice } : {}), text: x.text };
+          const q = D.id ? await sb().from('custom_requests').update({ kind: x.kind, data, status: 'pending', updated_at: new Date().toISOString() }).eq('id', D.id)
+            : await sb().from('custom_requests').insert({ character_id: id, kind: x.kind, data });
+          if (q.error) { reqMsg = /does not exist|schema cache|relation/i.test(String(q.error.message)) ? 'Custom spells and feats need the latest supabase/setup.sql. Ask your DM to run it.' : friendly(q.error); render(); return; }
+          reqDraft = null; reqMsg = 'Sent to your DM.'; loadReqs(id, true);
+        };
+        kids.push(el('h3', { class: 'cc-h3' }, D.id ? 'Change your request' : 'Ask for a custom spell or feat'),
+          customForm(D, { buttons: [el('button', { class: 'btn small primary', onclick: send }, D.id ? 'Send it again' : 'Send to my DM'), el('button', { class: 'btn small ghost', onclick: () => { reqDraft = null; render(); } }, 'Cancel')] }));
+      } else kids.push(el('button', { class: 'btn small cc-add', onclick: () => { reqDraft = { kind: 'spell', name: '', tier: 1, dice: '', text: '' }; reqMsg = ''; render(); } }, '+ Ask for a custom spell or feat'));
+      if (reqMsg) kids.push(el('p', { class: 'notes-msg' + (/^(Sent|Withdrawn|Cleared)/.test(reqMsg) ? ' ok' : ''), role: 'status' }, reqMsg));
+      if (!mine.length && !reqs.length && !reqDraft) kids.unshift(el('p', { class: 'd-note' }, 'Now and again your DM may allow a one-off spell or feat made just for your character. Write it here and your DM approves it, changes it or sends it back.'));
+      return kids;
+    }
+    // on the player's sheet: anything waiting, sent back or turned down
+    function reqNotice() {
+      if (!cur || !cur.id || cur.readOnly || !user()) return null;
+      const rs = reqsOf(cur.id), back = rs.filter(r => r.status === 'returned'), wait = rs.filter(r => r.status === 'pending');
+      if (!back.length && !wait.length) return null;
+      return el('div', { class: 'notice cc-reqnote', role: 'status' },
+        el('span', {}, [back.length ? `Your DM sent back ${back.map(r => `“${(r.data && r.data.name) || 'a request'}”`).join(', ')}.` : '', wait.length ? `${wait.length} custom spell${wait.length === 1 ? '' : 's'} or feat${wait.length === 1 ? '' : 's'} waiting for your DM.` : ''].filter(Boolean).join(' ')),
+        el('button', { class: 'btn small', onclick: () => jumpTo('Custom spells and feats') }, 'See it'));
+    }
+    // in the DM's panel: requests to answer, and writing one straight onto the card
+    function dmCustomBox(c, d, G, save) {
+      const id = cur.id;
+      const reqs = reqMissing ? [] : reqsOf(id).filter(r => r.status === 'pending');
+      const kids = [];
+      for (const r of reqs) {
+        const E = dmReqEdit[r.id] = dmReqEdit[r.id] || { ...(cleanCustom({ ...r.data, kind: r.kind }) || { kind: r.kind, name: '', tier: 1, text: '' }), sp: 0, note: { v: '' } };
+        const answer = async status => {
+          const q = await sb().from('custom_requests').update({ status, dm_note: E.note.v.trim() || null, updated_at: new Date().toISOString() }).eq('id', r.id);
+          grantMsg = q.error ? friendly(q.error) : status === 'returned' ? 'Sent back to the player.' : 'Turned down.';
+          delete dmReqEdit[r.id]; loadReqs(id, true);
+        };
+        const approve = async () => {
+          const x = cleanCustom({ ...E, id: gid() });
+          if (!x) { grantMsg = 'It needs a name.'; render(); return; }
+          const q = await sb().rpc('custom_approve', { rid: r.id, item: x });
+          if (q.error) { grantMsg = friendly(q.error); render(); return; }
+          grantMsg = `Saved. ${x.name} is on their card.`; delete dmReqEdit[r.id];
+          GRANTS.delete(id); loadGrants(id); loadReqs(id, true);
+        };
+        kids.push(el('div', { class: 'cc-dmreq' }, el('p', { class: 'cc-dmreq-h' }, el('strong', {}, 'They ask for: '), `${E.name || 'something'} (${r.kind})`),
+          customForm(E, { dm: true, note: E.note, buttons: [
+            el('button', { class: 'btn small primary', onclick: approve }, 'Approve'),
+            el('button', { class: 'btn small', onclick: () => answer('returned') }, 'Send it back'),
+            el('button', { class: 'btn small ghost', onclick: () => answer('declined') }, 'Turn it down')] })));
+      }
+      if (dmCustDraft) kids.push(el('p', { class: 'cc-dmreq-h' }, el('strong', {}, 'Write a custom spell or feat onto their card')),
+        customForm(dmCustDraft, { dm: true, buttons: [
+          el('button', { class: 'btn small primary', onclick: () => { const x = cleanCustom({ ...dmCustDraft, id: gid() }); if (!x) { grantMsg = 'It needs a name.'; render(); return; } G.customs = [...G.customs, x]; dmCustDraft = null; save(); } }, 'Put it on their card'),
+          el('button', { class: 'btn small ghost', onclick: () => { dmCustDraft = null; render(); } }, 'Cancel')] }));
+      return kids.length ? el('div', { class: 'cc-unl cc-custbox' }, el('h4', { class: 'cc-h4' }, reqs.length ? `Custom spells and feats · ${reqs.length} waiting` : 'Custom spell or feat'), ...kids) : null;
+    }
+    let dmCustDraft = null;
 
     // the DM raises the party's level from the session screen (stored as levelTo on the live sheet); the player takes the levels here
     const playAsked = new Set();
@@ -927,15 +1109,17 @@
     // Classes whose text sets no limits get none. Deep Well adds a tier 2 use; Archmagus adds one to every tier and
     // makes tiers 1 and 2 at will.
     function spellUses(c, d) {
-      const lim = new Map();
+      const lim = new Map(), perAll = {};
       for (const slot of d.slots) {
         if (!slot.g || !c.buys.general[slot.g.key]) continue;
         const line = String(slot.g.intro || '').split('\n').find(l => /Tier\s*\d+\s*:\s*\d+\s*\/\s*day/i.test(l));
         if (!line) continue;
         const per = {};
-        for (const m of line.matchAll(/Tier\s*(\d+)\s*:\s*(\d+)\s*\/\s*day/gi)) per[+m[1]] = +m[2];
+        for (const m of line.matchAll(/Tier\s*(\d+)\s*:\s*(\d+)\s*\/\s*day/gi)) { per[+m[1]] = +m[2]; perAll[+m[1]] = Math.max(perAll[+m[1]] || 0, +m[2]); }
         for (const sub of slot.g.items) for (const tier of c.buys.tiers[sub.id] || []) if (per[tier]) lim.set(tier, Math.max(lim.get(tier) || 0, per[tier]));
       }
+      // a custom spell uses its tier's daily uses, like any spell of that tier
+      for (const x of d.grants.customs) if (x.kind === 'spell' && perAll[x.tier]) lim.set(x.tier, Math.max(lim.get(x.tier) || 0, perAll[x.tier]));
       if (!lim.size) return [];
       const feats = [...Object.values(c.lv.feats || {}), ...(d.dmFeats || []).map(f => f.name)];
       if (feats.includes('Deep Well') && lim.has(2)) lim.set(2, lim.get(2) + 1);
@@ -1037,30 +1221,34 @@
     }
 
 
-    function raceOptions(selected, exclude) {
+    function raceOptions(c, selected, exclude) {
       const groups = {};
       for (const r of races()) if (r.id !== exclude) (groups[r.group] = groups[r.group] || []).push(r);
       return [el('option', { value: '' }, '— choose a race —'), ...Object.entries(groups).map(([g, rs]) =>
-        el('optgroup', { label: g + (/prime/i.test(g) ? ' (locked, DM unlocks)' : '') },
-          ...rs.map(r => el('option', { value: r.id, selected: r.id === selected }, r.name))))];
+        el('optgroup', { label: g + (/prime/i.test(g) ? ' (your DM unlocks them)' : '') },
+          ...rs.map(r => { const open = primeOpen(c, r); return el('option', { value: r.id, selected: r.id === selected, disabled: !open }, r.name + (open ? '' : ' 🔒')); })))];
     }
 
     function raceSection(c, d) {
       const kids = [el('div', { class: 'cc-grid' },
-        field(c.half ? 'Parent race (feat 1 and 3)' : 'Race', el('select', { class: 'select', onchange: e => set('raceId', e.target.value) }, ...raceOptions(c.raceId))),
+        field(c.half ? 'Parent race (feat 1 and 3)' : 'Race', el('select', { class: 'select', onchange: e => set('raceId', e.target.value) }, ...raceOptions(c, c.raceId))),
         el('label', { class: 'toggle cc-check' }, el('input', { type: 'checkbox', checked: c.half, onchange: e => set('half', e.target.checked) }), 'Half variant (parents of two different races)'),
-        c.half ? field('Other parent (feat 2 and 4)', el('select', { class: 'select', onchange: e => set('race2Id', e.target.value) }, ...raceOptions(c.race2Id, c.raceId))) : null)];
+        c.half ? field('Other parent (feat 2 and 4)', el('select', { class: 'select', onchange: e => set('race2Id', e.target.value) }, ...raceOptions(c, c.race2Id, c.raceId))) : null)];
       if (!d.r) return kids;
-      if (d.r.prime) kids.push(el('p', { class: 'd-note' }, '🔒 Prime races are unlocked in play. Check with your DM before choosing one.'));
+      const pr = primeOf(d.r);
+      if (pr && grantsFor(c).unlocks.prime) kids.push(el('p', { class: 'notice cc-unl' }, `Your DM has unlocked the ${pr.name}. Pick it above to switch.`));
+      else if (!d.r.prime && pr) kids.push(el('p', { class: 'd-note' }, `🔒 The ${pr.name} is unlocked in play, by your DM.`));
       const t1 = raceTraits(d.r), t2 = d.r2 ? raceTraits(d.r2) : null;
       kids.push(el('div', { class: 'stats' },
         stat('HP', d.r.meta.hp || '—'), stat(el('abbr', { title: 'Innate Magical Potential: how many magic items you can bind to' }, 'I.M.P.'), d.r.meta.imp || '—'),
         stat('Languages', [d.r.meta.languages, d.r2 && d.r2.meta.languages].filter(Boolean).join(', ') || '—')));
       const traits = t2 ? [t1.traits[0], t2.traits[1] || t2.traits[0]].filter(Boolean) : t1.traits;
-      const feats = t2 ? [t1.feats.find(f => f.n === 3), t2.feats.find(f => f.n === 4)].filter(Boolean) : t1.feats;
+      const feats = raceFeats(d);
       kids.push(el('div', { class: 'cc-list' },
         ...traits.map(t => el('div', { class: 'cc-item' }, el('strong', {}, t.name), el('div', { class: 'prose', html: md(t.text) }))),
-        ...feats.map(f => el('div', { class: 'cc-item locked' }, el('strong', {}, `🔒 Feat ${f.n}: ${f.name}`), el('div', { class: 'hint' }, 'Unlocked in play.')))));
+        ...feats.map(f => raceFeatOpen(c, f.n)
+          ? el('div', { class: 'cc-item' }, el('strong', {}, `Feat ${f.n}: ${f.name}`), el('span', { class: 'cc-tag' }, 'Unlocked by your DM'), el('div', { class: 'prose', html: md(f.text) }))
+          : el('div', { class: 'cc-item locked' }, el('strong', {}, `🔒 Feat ${f.n}: ${f.name}`), el('div', { class: 'hint' }, f.unlock ? `Unlock: ${f.unlock}` : 'Unlocked in play.')))));
       kids.push(el('button', { class: 'mini', onclick: () => go({ tab: 'race', sel: d.r.id }, true) }, `Open the ${d.r.name} page →`));
       return kids;
     }
@@ -1579,7 +1767,7 @@
 
     function subBuy(c, slot, sub, can) {
       const b = c.buys;
-      const locked = sub.sixth && !c.unlocked[sub.id];
+      const locked = sub.sixth && !sixthOpen(c, sub.id);
       const hasGeneral = !!b.general[slot.g.key];
       const ready = hasGeneral && !sub.upcoming && !locked;
       const reason = sub.upcoming ? 'Not released yet' : locked ? 'Sixth: your DM unlocks it' : !hasGeneral ? 'Buy class-wide benefits first' : '';
@@ -1603,7 +1791,7 @@
       const inner = el('div', { class: 'cc-sub-body' },
         el('div', { class: 'cc-sub-tools' },
           el('button', { class: 'mini', onclick: () => openItem(sub.id) }, `Read ${sub.name} →`),
-          sub.sixth ? el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!c.unlocked[sub.id], onchange: e => { if (e.target.checked) c.unlocked[sub.id] = true; else { delete c.unlocked[sub.id]; delete b.abil[sub.id]; delete b.feat[sub.id]; delete b.tiers[sub.id]; } changed(); render(); } }), ' My DM has unlocked this') : null));
+          sub.sixth ? el('span', { class: 'hint' }, sixthOpen(c, sub.id) ? 'Unlocked by your DM.' : '🔒 Your DM unlocks this sixth in play.') : null));
       box.append(inner);
       if (sub.upcoming) { inner.append(el('p', { class: 'hint' }, 'Not released yet.')); return box; }
       const buyRow = (name, text, has, cost, onBuy, onDrop, html) => el('div', { class: 'cc-buyrow' + (has ? ' on' : '') },
@@ -1977,6 +2165,7 @@
         if (c.buys.general[slot.g.key] && slot.g.spellsTag) out.push(...spellsWith(slot.g.spellsTag));
         for (const sub of slot.g.items) { const tiers = c.buys.tiers[sub.id] || []; if (tiers.length) out.push(...spellsWith(sub.spellsTag).filter(sp => tiers.includes(sp.tier))); }
       }
+      out.push(...d.grants.customs.filter(x => x.kind === 'spell').map(x => ({ name: x.name, tier: x.tier, dice: x.dice || '', desc: x.text })));
       const seen = new Set();
       return out.filter(sp => sp.dice && /\d*d\d+/.test(sp.dice) && !seen.has(sp.name) && seen.add(sp.name));
     }
@@ -2151,7 +2340,8 @@
       if (G.other.length) kids.push(el('h3', { class: 'cc-h3' }, 'Also from the DM'), ...G.other.map(x => card('', [el('strong', {}, x.name)], x.text ? el('p', { class: 'cc-card-t' }, x.text) : null)));
       const extras = [G.sp ? `${G.sp > 0 ? '+' : ''}${G.sp} SP (in Subclass points)` : '', G.skillPicks ? `${G.skillPicks} extra soft skill rank${G.skillPicks === 1 ? '' : 's'} to spend (in Soft skills)` : '',
         G.featPicks.length ? `${G.featPicks.length} extra feat${G.featPicks.length === 1 ? '' : 's'} to choose (in Feats)` : '',
-        G.feats.length ? `Feats: ${G.feats.map(x => x.name).join(', ')}` : '', G.skills.length ? `Soft skill ranks: ${G.skills.map(x => `${x.name} +${x.ranks}`).join(', ')}` : '',
+        G.feats.length ? `Feats: ${G.feats.map(x => x.name).join(', ')}` : '',
+        G.customs.length ? `Custom spells and feats: ${G.customs.map(x => x.name).join(', ')} (in Custom spells and feats)` : '', G.skills.length ? `Soft skill ranks: ${G.skills.map(x => `${x.name} +${x.ranks}`).join(', ')}` : '',
         G.drawbacks.length || G.quirks.length ? `Traits: ${[...G.drawbacks, ...G.quirks].map(x => x.name).join(', ')}` : '',
         ...G.gear.map(x => `${x.kind === 'weapon' ? 'Weapon' : 'Armour'}: ${x.name} (${dmGearText(x)}), in Attacks and armour`),
         ...Object.entries(G.tweaks).map(([k, tw]) => { const it = c.items.find(i => i.id === k); return it ? `${it.name || 'An item'}: ${tweakText(tw)}` : ''; }),
@@ -2198,6 +2388,7 @@
       const rowBtns = (...b) => el('span', { class: 'cc-card-btns' }, ...b);
       const list = [
         ...G.feats.map(x => el('li', {}, el('span', {}, `Feat: ${x.name}`), rowBtns(el('button', { class: 'mini danger', onclick: drop('feats', x) }, 'Remove')))),
+        ...G.customs.map(x => el('li', {}, el('span', {}, `Custom ${x.kind}: ${x.name} (${customLine(x)})`), rowBtns(el('button', { class: 'mini danger', onclick: drop('customs', x) }, 'Remove')))),
         ...G.featPicks.map(x => el('li', {}, el('span', {}, `An extra feat up to Tier ${romanOf(x.tier)}${c.lv.feats['G' + x.id] ? ` (they chose ${c.lv.feats['G' + x.id]})` : ' (not chosen yet)'}`), rowBtns(el('button', { class: 'mini danger', onclick: drop('featPicks', x) }, 'Remove')))),
         ...G.skills.map(x => el('li', {}, el('span', {}, `${x.name} +${x.ranks}`), rowBtns(
           el('button', { class: 'mini', 'aria-label': `One rank less in ${x.name}`, onclick: () => { x.ranks -= 1; if (x.ranks <= 0) G.skills = G.skills.filter(y => y.id !== x.id); save(); } }, '−'),
@@ -2291,13 +2482,41 @@
           el('button', { class: 'btn small primary', onclick: giveMark }, '+ Award a Mark'),
           el('button', { class: 'btn small', onclick: () => { otherDraft = { name: '', text: '' }; render(); } }, '+ Something else'),
           el('button', { class: 'btn small', onclick: () => { gearDraft = { kind: 'weapon', name: '', dice: '', stat: 'Melee', hands: 1, slot: 'body', def: '', minHit: '', thp: '', notes: '' }; tweakDraft = null; render(); } }, '+ A weapon or armour'),
-          el('button', { class: 'btn small', onclick: changeItem }, 'Set an item’s numbers')),
+          el('button', { class: 'btn small', onclick: changeItem }, 'Set an item’s numbers'),
+          el('button', { class: 'btn small', onclick: () => { dmCustDraft = { kind: 'spell', name: '', tier: 1, dice: '', text: '', sp: 0 }; render(); } }, '+ A custom spell or feat')),
         el('div', { class: 'cc-row cc-dmnums' },
           el('label', { class: 'cc-dmsp' }, el('span', { class: 'k' }, 'Extra SP'), el('input', { type: 'number', class: 'num', min: '-50', max: '50', value: String(G.sp), onchange: e => { G.sp = num(e.target.value); save(); } })),
           ...[['def', 'Extra Defence'], ['minHit', 'Extra Min hit'], ['thp', 'Extra temp HP']].map(([k, lab]) => el('label', { class: 'cc-dmsp' }, el('span', { class: 'k' }, lab),
             el('input', { type: 'number', class: 'num', min: k === 'thp' ? '-500' : '-50', max: k === 'thp' ? '500' : '100', value: String(G.arm[k]), 'aria-label': lab, onchange: e => { G.arm = { ...G.arm, [k]: num(e.target.value) }; save(); } })))),
+        dmCustomBox(c, d, G, save),
+        unlockBox(c, d, G, save),
         markForm, otherForm, gearForm, tweakForm,
         list.length ? el('ul', { class: 'cc-dmlist' }, ...list) : el('p', { class: 'hint' }, 'Nothing given yet.'));
+    }
+
+    // what this character has earned in play: race Feat 3 and 4, the Prime of their race, each sixth subclass
+    function unlockBox(c, d, G, save) {
+      const U = G.unlocks;
+      const sixths = d.slots.filter(x => x.g).flatMap(x => x.g.items.filter(s => s.sixth).map(s => ({ s, cls: x.label })));
+      // the first time, the ticks start from what the player had ticked under the old tick box
+      const six = new Set(U.set ? U.sixth : [...U.sixth, ...sixths.filter(x => (c.unlocked || {})[x.s.id]).map(x => x.s.id)]);
+      const put = patch => { G.unlocks = { f3: U.f3, f4: U.f4, prime: U.prime, ...patch, sixth: [...six], set: true }; save(); };
+      const row = (label, on, hint, f) => el('label', { class: 'cc-unl-row' },
+        el('input', { type: 'checkbox', checked: !!on, onchange: e => f(e.target.checked) }),
+        el('span', {}, el('strong', {}, label), hint ? el('span', { class: 'hint' }, hint) : null));
+      const feats = d.r ? raceFeats(d) : [];
+      const pr = primeOf(d.r) || primeOf(d.r2);
+      const kids = [
+        ...feats.map(f => row(`Race Feat ${f.n}: ${f.name}`, U['f' + f.n], f.unlock ? `Unlock: ${plain(f.unlock)}` : '', on => put({ ['f' + f.n]: on }))),
+        pr ? row(`Prime: ${pr.name}`, U.prime, 'They can then switch their race to it.', on => put({ prime: on })) : null,
+        ...sixths.map(x => row(`Sixth: ${x.s.name}`, six.has(x.s.id), x.cls, on => { if (on) six.add(x.s.id); else six.delete(x.s.id); put({}); })),
+      ].filter(Boolean);
+      const carried = !U.set && sixths.some(x => (c.unlocked || {})[x.s.id]);
+      return el('div', { class: 'cc-unl' },
+        el('h4', { class: 'cc-h4' }, 'Unlocks'),
+        kids.length ? el('p', { class: 'hint' }, 'Tick what this character has earned in play. Until then the player sees what unlocks it.') : null,
+        ...(kids.length ? kids : [el('p', { class: 'hint' }, d.r ? 'Nothing to unlock for this race and these classes.' : 'Nothing to unlock until they pick a race.')]),
+        carried ? el('p', { class: 'hint' }, 'The ticked sixths were unlocked by the player before unlocking moved to you; they stay unlocked unless you untick them.') : null);
     }
 
     function notesSection() {
@@ -2331,10 +2550,11 @@
       if (d.r) {
         const t1 = raceTraits(d.r), t2 = d.r2 ? raceTraits(d.r2) : null;
         const traits = t2 ? [t1.traits[0], t2.traits[1] || t2.traits[0]].filter(Boolean) : t1.traits;
-        const feats = t2 ? [t1.feats.find(f => f.n === 3), t2.feats.find(f => f.n === 4)].filter(Boolean) : t1.feats;
+        const feats = raceFeats(d);
         out.blocks.push({ h: `Race: ${d.r2 ? d.r.name + ' / ' + d.r2.name : d.r.name}`, items: [
           ...traits.map(t => ({ name: t.name, text: plain(t.text) })),
-          ...feats.map(f => ({ name: `Feat ${f.n}: ${f.name} (locked)`, text: 'Unlocked in play.' }))] });
+          ...feats.map(f => raceFeatOpen(c, f.n) ? { name: `Feat ${f.n}: ${f.name}`, text: plain(f.text) }
+            : { name: `Feat ${f.n}: ${f.name} (locked)`, text: f.unlock ? `Unlock: ${plain(f.unlock)}` : 'Unlocked in play.', locked: true })] });
       }
       for (const slot of live) {
         const items = [];
@@ -2370,7 +2590,10 @@
         for (const sg of spellGroups) out.blocks.push({ h: sg.name, spells: sg.spells.sort((a, b) => a.tier - b.tier) });
       }
       const feats = [...d.featSlots.map(sl => featList().find(f => f.name === c.lv.feats[sl.key])).filter(Boolean), ...d.dmFeats];
-      if (feats.length) out.blocks.push({ h: 'Feats', items: feats.map(f => ({ name: `${f.name}${f.tier ? ` (Tier ${romanOf(f.tier)})` : ''}${f.given ? ' (from the DM)' : ''}`, text: f.effect })) });
+      const cFeats = d.grants.customs.filter(x => x.kind === 'feat'), cSpells = d.grants.customs.filter(x => x.kind === 'spell');
+      if (feats.length || cFeats.length) out.blocks.push({ h: 'Feats', items: [...feats.map(f => ({ name: `${f.name}${f.tier ? ` (Tier ${romanOf(f.tier)})` : ''}${f.given ? ' (from the DM)' : ''}`, text: f.effect })),
+        ...cFeats.map(x => ({ name: `${x.name}${x.tier ? ` (Tier ${romanOf(x.tier)})` : ''} (custom)`, text: plain(x.text) }))] });
+      if (cSpells.length) out.blocks.push({ h: 'Custom spells', spells: cSpells.map(x => ({ name: x.name, tier: x.tier, dice: x.dice || '', desc: x.text })).sort((a, b) => a.tier - b.tier) });
       const skAll = { ...c.lv.skills };
       for (const [n, r] of Object.entries(d.dmSkills)) skAll[n] = num(skAll[n]) + r;
       const sk = Object.entries(skAll).filter(([, r]) => num(r) > 0).sort((a, b) => num(b[1]) - num(a[1]) || a[0].localeCompare(b[0]));
@@ -2399,8 +2622,8 @@
       return out;
     }
 
-    function sheetHTML(data) {
-      const kids = [el('header', { class: 'sh-head' }, el('h1', {}, data.title), el('p', {}, data.subtitle))];
+    function sheetHTML(data, pic) {
+      const kids = [el('header', { class: 'sh-head' + (pic ? ' sh-has-pt' : '') }, pic ? el('img', { class: 'sh-pt', src: pic, alt: '' }) : null, el('div', {}, el('h1', {}, data.title), el('p', {}, data.subtitle)))];
       for (const b of data.blocks) {
         const sec = el('section', { class: 'sh-block' + (b.table ? ' sh-stats' : ''), 'data-h': b.h }, el('h2', {}, b.h));
         if (b.table) sec.append(el('div', { class: 'sh-statrow', style: `grid-template-columns: repeat(${b.table[0].length - 1}, minmax(0, 1fr))` }, ...b.table[0].slice(1).map((k, i) => el('div', { class: 'sh-stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, b.table[1][i + 1])))), b.note ? el('p', { class: 'sh-note' }, b.note) : '');
@@ -2417,10 +2640,11 @@
     const sheet = c => sheetHTML(sheetData(c));
 
     /* ---- PDF: print just the sheet ---- */
-    function printSheet(c) {
+    async function printSheet(c) {
+      const pic = cur && cur.id && cur.data === c && H.Portraits ? await H.Portraits.dataUrl(cur.id) : null;
       let root = $('#print-root');
       if (!root) { root = el('div', { id: 'print-root' }); document.body.append(root); }
-      root.replaceChildren(sheet(c));
+      root.replaceChildren(sheetHTML(sheetData(c), pic));
       const title = document.title;
       document.title = (c.name || 'Character').replace(/[^\w\- ]+/g, '') + ' – character sheet';
       document.body.classList.add('printing');
@@ -2433,8 +2657,14 @@
     const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const run = (t, o = {}) => `<w:r>${o.b || o.i || o.color || o.sz ? `<w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
     const para = (runs, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${runs}</w:p>`;
-    function docxBody(data) {
-      const out = [para(run(data.title), 'Title'), para(run(data.subtitle), 'Subtitle')];
+    const EMU = 1097280;   // the portrait in the Word file: 3 cm square
+    const docxPic = `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${EMU}" cy="${EMU}"/><wp:docPr id="1" name="Portrait"/>`
+      + `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">`
+      + `<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="portrait.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>`
+      + `<pic:blipFill><a:blip r:embed="rIdPortrait"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${EMU}" cy="${EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>`
+      + `</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    function docxBody(data, pic) {
+      const out = [...(pic ? [docxPic] : []), para(run(data.title), 'Title'), para(run(data.subtitle), 'Subtitle')];
       const cell = (t, o = {}) => `<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr>${para(run(t, { b: o.b }))}</w:tc>`;
       const table = rows => `<w:tbl><w:tblPr><w:tblStyle w:val="SheetTable"/><w:tblW w:w="5000" w:type="pct"/></w:tblPr>${rows.join('')}</w:tbl>${para('')}`;
       for (const b of data.blocks) {
@@ -2449,12 +2679,12 @@
       }
       return out.join('');
     }
-    function docxFiles(data) {
-      const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
-      return {
-        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>',
+    function docxFiles(data, pic) {
+      const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+      const files = {
+        '[Content_Types].xml': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>',
         '_rels/.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>',
-        'word/_rels/document.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+        'word/_rels/document.xml.rels': '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + (pic ? '<Relationship Id="rIdPortrait" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/portrait.jpeg"/>' : '') + '</Relationships>',
         'docProps/core.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xmlEsc(data.title)}</dc:title><dc:subject>Character sheet</dc:subject></cp:coreProperties>`,
         'word/styles.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
           + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>`
@@ -2462,8 +2692,10 @@
           + `<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="200"/></w:pPr></w:style>`
           + `<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="60"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style>`
           + `<w:style w:type="table" w:styleId="SheetTable"><w:name w:val="Sheet Table"/><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:color="808080"/><w:left w:val="single" w:sz="4" w:color="808080"/><w:bottom w:val="single" w:sz="4" w:color="808080"/><w:right w:val="single" w:sz="4" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:color="808080"/><w:insideV w:val="single" w:sz="4" w:color="808080"/></w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`,
-        'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${docxBody(data)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+        'word/document.xml': `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${docxBody(data, pic)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`,
       };
+      if (pic) files['word/media/portrait.jpeg'] = pic;
+      return files;
     }
     const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
     const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -2474,7 +2706,7 @@
       const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
       const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
       for (const [name, text] of Object.entries(files)) {
-        const nameB = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+        const nameB = enc.encode(name), data = typeof text === 'string' ? enc.encode(text) : text, crc = crc32(data);
         const h = new DataView(new ArrayBuffer(30));
         h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
         h.setUint16(10, dosTime, true); h.setUint16(12, dosDate, true); h.setUint32(14, crc, true);
@@ -2493,9 +2725,14 @@
       e.setUint32(12, cdSize, true); e.setUint32(16, offset, true);
       return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     }
-    function downloadDocx(c) {
+    async function downloadDocx(c) {
       const data = sheetData(c);
-      const blob = zip(docxFiles(data));
+      let pic = null;
+      if (cur && cur.id && cur.data === c && H.Portraits) {
+        const u = await H.Portraits.dataUrl(cur.id, 'image/jpeg');
+        if (u) pic = Uint8Array.from(atob(u.split(',')[1] || ''), ch => ch.charCodeAt(0));
+      }
+      const blob = zip(docxFiles(data, pic));
       const a = el('a', { href: URL.createObjectURL(blob), download: `${(c.name || 'Character').replace(/[^\w\- ]+/g, '').trim() || 'Character'} - character sheet.docx` });
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -2505,6 +2742,9 @@
       init, renderList, renderDetail,
       // a saved character's class pins, one per class (the home page's character)
       pinsOf: data => { try { return pinsOf(normalize(JSON.parse(JSON.stringify(data || {})))); } catch (e) { return []; } },
+      // the Party page's summary of a character, worked out fresh (the DM can read every character)
+      cardOf: data => { try { return cardOf(normalize(JSON.parse(JSON.stringify(data || {})))); } catch (e) { return null; } },
+      skillFamilies: () => { try { return skillList().map(x => ({ name: x.name, family: x.family })); } catch (e) { return []; } },
       // the home page's "Play mode" button
       openPlay: id => { wantPlay = id; if (cur && cur.id === id) { mode = 'play'; wantPlay = ''; } go({ tab: 'chars', char: id }, true); },
       maxHp: data => { try { return derived(normalize(JSON.parse(JSON.stringify(data || {})))).hp; } catch (e) { return 0; } },
