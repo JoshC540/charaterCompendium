@@ -7,6 +7,14 @@
 
 # 2026
 
+## 3 Dec 2026
+
+- **Character portraits:** — → add a portrait to your character; it shows on your sheet, the home page, the turn order and your battle map token
+- **The party:** — → a Party page with everyone's race, level and classes, the languages they speak and their soft skills
+- **Unlocks:** sixth subclasses ticked by the player, Prime races picked with a warning → both unlocked by your DM
+- **Race Feat 3 and 4:** "Unlocked in play" → what unlocks each one, until your DM unlocks it
+- **Custom spells and feats:** — → write a one-off spell or feat for your character and send it to your DM to approve
+
 ## 2 Dec 2026
 
 - **Class pins:** — → every class has a silver enamel pin, with its own picture for each subclass; your pin shows the subclass you've spent the most SP in, and a mark round the rim for each subclass you've bought into
