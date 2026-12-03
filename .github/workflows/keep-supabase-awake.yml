@@ -1,0 +1,23 @@
+# Supabase pauses a free project after a week with little database activity. This calls keep_alive() in the
+# database every three days so sign-in, notes and character sheets stay up over long breaks. It uses the public
+# key the site already uses (in notes.js), reads nothing and changes nothing. Run it by hand from the Actions tab
+# with "Run workflow".
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '23 7 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call keep_alive()
+        env:
+          URL: https://adeahwjowoywcunewwno.supabase.co
+          KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkZWFod2pvd295d2N1bmV3d25vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMDE5NzUsImV4cCI6MjEwOTg3Nzk3NX0.rs8CLX5Us_LNErEqf9mBudSn0OW2nrazxYlN5cuK6yg
+        run: |
+          curl --fail --silent --show-error -X POST "$URL/rest/v1/rpc/keep_alive" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}'
+          echo
