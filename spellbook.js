@@ -359,6 +359,48 @@ window.HandbookSpellbook = function (H) {
       }
       if (frag) { frag.append(text.slice(pos)); tn.replaceWith(frag); }
     }
+    linkSpells(node, scope);
+  }
+  // a spell named as a spell ("can cast Clone", "a Light spell") shows its card; a bare name is often a feat or a god's title too, so it's left alone
+  let SPELLS = null;
+  function spellIndex() {
+    if (SPELLS) return SPELLS;
+    const by = new Map();
+    for (const i of DB.items) if (i.type === 'spell') { const k = i.name; if (!by.has(k)) by.set(k, []); by.get(k).push(i); }
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const alt = [...by.keys()].sort((a, b) => b.length - a.length).map(esc).join('|');
+    const re = alt ? new RegExp(`(\\b(?:[Cc]ast(?:s|ing)?|[Ll]earns?|[Kk]nows?)\\s+(?:the\\s+)?(?:spell\\s+)?)(${alt})(?![\\w’'-])|(?<![\\w’'-])(${alt})(?=\\s+(?:spell|cantrip)s?\\b)`, 'g') : null;
+    return (SPELLS = { by, re });
+  }
+  function spellTerm(name, scope) {
+    const list = spellIndex().by.get(name) || [];
+    const i = list.find(x => x.sources.some(t => { const r = DB.sourceIndex.get(t); return r && r.group && scope.has(r.group.title); })) || list[0];
+    if (!i) return null;
+    const bits = [i.dice ? `${i.dice}.` : '', i.desc, i.conc ? 'Concentration.' : ''].filter(Boolean).join(' ');
+    return { t: i.name, quote: bits, from: `${i.school} · Tier ${i.tier}`, open: i.id };
+  }
+  function linkSpells(node, scope) {
+    const { re } = spellIndex(); if (!re) return;
+    const it = state.sel && DB.byId.get(state.sel);
+    const own = it && it.type === 'spell' ? it.name : null;
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.nodeValue.trim().length > 3 && !(n.parentElement && n.parentElement.closest(SKIP))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const texts = []; while (walker.nextNode()) texts.push(walker.currentNode);
+    const used = new Set();
+    for (const tn of texts) {
+      const text = tn.nodeValue; let frag = null, pos = 0, m;
+      re.lastIndex = 0;
+      while ((m = re.exec(text))) {
+        const name = m[2] || m[3], at = m.index + (m[1] ? m[1].length : 0);
+        if (name === own || used.has(name)) continue;
+        // on a Light and Dark page "a Light spell" means one of its own Light spells, not the spell called Light
+        if (!/\s/.test(name) && [...scope].some(x => new RegExp(`\\b${name}\\b`).test(x))) continue;
+        const T = spellTerm(name, scope); if (!T) continue;
+        frag = frag || document.createDocumentFragment();
+        frag.append(text.slice(pos, at), termEl(name, T));
+        used.add(name); pos = at + name.length;
+      }
+      if (frag) { frag.append(text.slice(pos)); tn.replaceWith(frag); }
+    }
   }
   function termEl(txt, T) {
     const s = el('span', { class: 'gl-term', tabindex: '0', role: 'button', 'aria-label': `${txt}: what this means`, 'data-st': T.status || null }, txt);
@@ -439,10 +481,24 @@ window.HandbookSpellbook = function (H) {
     return s;
   }
   function decorate() {
-    wire();
+    wire(); watch();
     if (popFor && !popFor.isConnected) hide();
     const scope = pageScope();
-    document.querySelectorAll('#detail .prose p, #detail .prose li, #detail .prose td, #detail .spell-row .ds, #detail .shared .prose p, #results .cmp-ds, #results .cmp-feat-t, #results .cmp-intro').forEach(n => linkTerms(n, scope));
+    document.querySelectorAll(DECOR).forEach(n => linkTerms(n, scope));
+  }
+  // rules text anywhere on the site: book pages, character sheets, the Play quick reference and crafting notes
+  const DECOR = ['#detail .prose p', '#detail .prose li', '#detail .prose td', '#detail .spell-row .ds', '#detail .shared .prose p',
+    '#results .cmp-ds', '#results .cmp-feat-t', '#results .cmp-intro',
+    '.cc-item .prose p', '.cc-item .prose li', '.cc-what .prose p', '.cc-what .prose li', '.qr-row', '.cf-notes p', '.cf-hint', '.cf-note'].join(', ');
+  // sheets, Play and crafting draw themselves after the page does, so new rules text is picked up as it appears
+  let obs = null, obsT = 0;
+  function watch() {
+    if (obs || typeof MutationObserver === 'undefined') return;
+    obs = new MutationObserver(recs => {
+      if (!recs.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && !(n.classList && n.classList.contains('gl-term'))))) return;
+      clearTimeout(obsT); obsT = setTimeout(decorate, 150);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
   /* ---------------- comparing a school's subclasses ---------------- */

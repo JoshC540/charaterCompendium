@@ -47,7 +47,9 @@ window.HandbookBattle = function (H) {
     return { size, ox: mod(g.ox, size), oy: mod(g.oy, size), feet: [5, 10].includes(Number(g.feet)) ? Number(g.feet) : 5, lines: g.lines !== false };
   };
   const mine = () => new Set((S.chars || []).filter(c => user() && c.owner_id === user().id).map(c => c.id));
-  const canMove = t => admin() || (t.kind === 'pc' && !!t.character_id && mine().has(t.character_id));
+  const canMove = t => admin() || ((t.kind === 'pc' || !!t.companion_id) && !!t.character_id && mine().has(t.character_id));
+  // a companion's token (companions.js), linked to its card
+  const compOf = t => t.companion_id && H.Comp ? H.Comp.get(t.companion_id) : null;
   const say = t => { flash = t; clearTimeout(flashT); flashT = setTimeout(() => { flash = ''; hintPaint(); }, 6000); hintPaint(); };
 
   async function load() {
@@ -100,6 +102,7 @@ window.HandbookBattle = function (H) {
     }
     playLoad(true);
     if (!!data.on !== !!was) render(); else refresh();
+    setTimeout(checkPing, 0);
   }
   function refresh() { chrome(); paintStage(); }
   // the party's live HP, for the health rings (players can read each other's live sheets, not their characters)
@@ -109,6 +112,8 @@ window.HandbookBattle = function (H) {
     playAt = Date.now();
     const ids = S.tokens.filter(t => t.kind === 'pc' && t.character_id).map(t => t.character_id);
     if (ids.length) H.Play.load(ids);
+    const owners = [...new Set(S.tokens.filter(t => t.companion_id && t.character_id).map(t => t.character_id))];
+    if (owners.length && H.Comp) H.Comp.load(owners);
   }
   function poke() { clearTimeout(poke.t); poke.t = setTimeout(load, 120); }
   function listen() {
@@ -257,6 +262,38 @@ window.HandbookBattle = function (H) {
     if (!f || !f.active || !Array.isArray(f.order)) return [];
     return f.order.filter(x => x.side === 'foe' && !S.tokens.some(t => t.label === x.name));
   };
+  /* ---------- pings: a square flashes on every screen (battle_ping); the DM's can bring everyone's view there ---------- */
+  let pullPings = lsGet('hb-bm-pull') === '1', lastPing = '';
+  async function sendPing(p) {
+    const m = curMap(); if (!m || !sb()) return;
+    const g = gridOf(m), c = cellAt(p);
+    const ping = { id: uuid(), m: m.id, x: c.x + .5, y: c.y + .5, by: user() && user().id, pull: admin() && pullPings };
+    lastPing = ping.id; showPing(ping);
+    const r = await sb().rpc('battle_ping', { c: S.camp, m: m.id, px: ping.x, py: ping.y, pid: ping.id, pull: ping.pull });
+    if (r.error) say(missing(r.error) ? SETUP : friendly(r.error));
+  }
+  function showPing(pg) {
+    const m = curMap(); if (!m || !stage || pg.m !== m.id) return;
+    const g = gridOf(m);
+    const fx = el('div', { class: 'bm-pingfx', style: `left:${g.ox + pg.x * g.size}px;top:${g.oy + pg.y * g.size}px;--s:${g.size}px;--c:${tplColour(pg.by)}`, 'aria-hidden': 'true' }, el('span'), el('span'), el('span'));
+    stage.append(fx); setTimeout(() => fx.remove(), 2600);
+    if (pg.pull && !admin() && view) {
+      V.tx = view.clientWidth / 2 - (g.ox + pg.x * g.size) * V.k; V.ty = view.clientHeight / 2 - (g.oy + pg.y * g.size) * V.k; clampView();
+    }
+  }
+  function checkPing() {
+    const pg = S.data && S.data.ping;
+    if (!pg || !pg.id || pg.id === lastPing) return;
+    lastPing = pg.id;
+    if (Date.now() - Date.parse(pg.at) > 20000) return;   // an old ping, from before this screen opened
+    showPing(pg);
+  }
+  /* ---------- auras: a ring round a token (battle_aura), set by the DM or the character's player ---------- */
+  async function setAura(t, aura) {
+    t.aura = aura; paintStage();
+    const r = await sb().rpc('battle_aura', { t: t.id, aura });
+    if (r.error) { say(missing(r.error) ? SETUP : friendly(r.error)); S.key = ''; load(); }
+  }
   async function changeTok(t, patch, hides) {
     Object.assign(t, patch);
     paintStage();
@@ -351,6 +388,7 @@ window.HandbookBattle = function (H) {
     stage = el('div', { class: 'bm-stage' }, img, svgBase, tokLow, fogCv, tokHigh, svgTop);
     hint = el('div', { class: 'bm-hint', role: 'status', 'aria-live': 'polite' });
     view = el('div', { class: 'bm-view', tabindex: '0', 'aria-label': 'Battle map. Drag to move around; the mouse wheel zooms.' }, stage, hint);
+    view.title = 'Press and hold, or Alt-click, to ping a square for everyone';
     view.addEventListener('pointerdown', down);
     view.addEventListener('pointermove', move);
     view.addEventListener('pointerup', up);
@@ -427,6 +465,8 @@ window.HandbookBattle = function (H) {
         el('button', { type: 'button', class: 'bm-tool', title: 'Zoom in', 'aria-label': 'Zoom in', onclick: () => zoomBy(1.25) }, '+'),
         el('button', { type: 'button', class: 'bm-tool', title: 'Fit the whole map', onclick: () => { fit(); } }, 'Fit')),
       mineTok ? el('button', { type: 'button', class: 'bm-tool', title: 'Centre on your character and open your card', onclick: () => { centreOn(mineTok); sel = mineTok.id; chrome(); paintStage(); } }, 'My character') : null,
+      dm ? el('button', { type: 'button', class: 'bm-tool' + (pullPings ? ' on' : ''), 'aria-pressed': String(pullPings), title: 'When on, your pings (press and hold, or Alt-click) move everyone’s view to that spot',
+        onclick: () => { pullPings = !pullPings; lsSet('hb-bm-pull', pullPings ? '1' : ''); chrome(); } }, 'Pings bring everyone') : null,
       dm ? el('button', { type: 'button', class: 'bm-tool' + (sideOpen ? ' on' : ''), 'aria-pressed': String(sideOpen), 'aria-controls': 'bm-side', onclick: () => { sideOpen = !sideOpen; if (sideOpen) { S.chars = null; poke(); } chrome(); } }, 'Set up') : null);
     let row2 = null;
     if (tool === 'tpl') {
@@ -511,12 +551,15 @@ window.HandbookBattle = function (H) {
   function fightOf(t) {
     const f = S.fight;
     if (!f || !f.active || !Array.isArray(f.order)) return null;
-    return f.order.find(x => (t.character_id && x.charId === t.character_id) || (!x.charId && x.name === t.label)) || null;
+    if (t.companion_id) return f.order.find(x => x.compId === t.companion_id) || null;
+    return f.order.find(x => (t.character_id && x.charId === t.character_id) || (!x.charId && !x.compId && x.name === t.label)) || null;
   }
   function healthClass(t) {
     const x = fightOf(t);
     let w = x && x.health;
-    if (t.kind === 'pc') {
+    const cr = compOf(t);
+    if (cr) { const L = H.Comp.liveOf(cr); if (L.max) w = L.hp <= 0 ? 'Down' : L.hp <= L.max / 2 ? 'Badly hurt' : L.hp < L.max ? 'Hurt' : 'Unhurt'; }
+    else if (t.kind === 'pc') {
       const L = (H.Play && t.character_id && H.Play.get(t.character_id)) || (x && x.max ? { hp: x.hp, max: x.max } : null);
       if (L && L.max) { const hp = L.hp == null ? L.max : L.hp; w = hp <= 0 ? 'Down' : hp <= L.max / 2 ? 'Badly hurt' : hp < L.max ? 'Hurt' : 'Unhurt'; }
     }
@@ -528,14 +571,17 @@ window.HandbookBattle = function (H) {
     const dm = admin(), x = fightOf(t);
     const head = el('div', { class: 'bm-card-h' },
       el('span', { class: 'bm-dot', style: `--c:${t.colour || KIND_COLOUR[t.kind]}` }),
-      el('div', {}, el('h2', {}, t.label), el('p', { class: 'bs-fine' }, KIND_LABEL[t.kind] + (t.hidden ? ' · hidden from players' : ''))),
+      el('div', {}, el('h2', {}, t.label), el('p', { class: 'bs-fine' }, (t.companion_id ? `Companion of ${((S.chars || []).find(c => c.id === t.character_id) || {}).name || 'a character'}` : KIND_LABEL[t.kind]) + (t.hidden ? ' · hidden from players' : ''))),
       el('button', { type: 'button', class: 'dlg-x', 'aria-label': 'Close the card', onclick: () => { sel = ''; chrome(); paintStage(); } }, '×'));
     const fight = x ? el('p', { class: 'bm-fightline' + (x.now ? ' now' : '') },
       x.now ? el('strong', {}, mine().has(t.character_id) ? 'Your turn. ' : 'Their turn. ') : null,
       t.kind !== 'pc' && x.health ? x.health : null,
       x.statuses && x.statuses.length ? (t.kind !== 'pc' && x.health ? ' · ' : '') + x.statuses.join(', ') : null) : null;
     let body = null;
-    if (t.kind === 'pc' && t.character_id) {
+    const cr = compOf(t);
+    if (cr) body = H.Comp.card(cr, { canEdit: dm || mine().has(t.character_id), isDM: dm, campaign: true });
+    else if (t.companion_id) body = el('p', { class: 'd-note' }, 'Opening its card…');
+    else if (t.kind === 'pc' && t.character_id) {
       const C = H.Creator && H.Creator.playCard;
       const full = (dm || mine().has(t.character_id)) && C ? C(t.character_id) : null;
       if (full) body = full;
@@ -550,7 +596,14 @@ window.HandbookBattle = function (H) {
       el('div', { class: 'bm-ctlrow' },
         el('button', { type: 'button', class: 'btn small', onclick: () => changeTok(t, { hidden: !t.hidden }, !t.hidden).then(chrome) }, t.hidden ? 'Show to players' : 'Hide from players'),
         el('button', { type: 'button', class: 'btn small', onclick: e => { if (e.currentTarget.dataset.sure) dropTok(t); else { e.currentTarget.dataset.sure = '1'; e.currentTarget.textContent = 'Remove it?'; } } }, 'Remove'))) : null;
-    return [head, fight, ctl, body];
+    const canAura = dm || ((t.kind === 'pc' || !!t.companion_id) && mine().has(t.character_id));
+    const A = t.aura || null;
+    const auraBox = canAura ? el('section', { class: 'bm-sec bm-aurabox' }, el('h3', { class: 'pl-h' }, 'Aura'),
+      el('div', { class: 'bm-ctlrow' },
+        el('label', { class: 'bm-lab col' }, 'Reaches', el('select', { class: 'select', onchange: e => { const ft = Number(e.target.value); setAura(t, ft ? { ft, name: (A && A.name) || '' } : null); } },
+          el('option', { value: '0', selected: !A }, 'No aura'), ...[5, 10, 15, 20, 25, 30, 40, 60].map(f => el('option', { value: String(f), selected: !!A && A.ft === f }, `${f} ft`)))),
+        A ? el('label', { class: 'bm-lab col' }, 'Name', el('input', { type: 'text', maxlength: 40, value: A.name || '', placeholder: 'e.g. Aura of Peace', onchange: e => setAura(t, { ft: A.ft, name: e.target.value.trim() }) })) : null)) : null;
+    return [head, fight, ctl, auraBox, body];
   }
   function hintPaint() {
     if (!hint) return;
@@ -637,6 +690,14 @@ window.HandbookBattle = function (H) {
       defs.append(pat); kids.push(defs, sv('rect', { x: 0, y: 0, width: V.W, height: V.H, fill: 'url(#bm-grid-pat)', class: 'bm-grid' }));
     }
     for (const t of templatesHere()) kids.push(tplShapeEl(t, g, t.id === selTpl));
+    for (const t of S.tokens) {
+      const ft = t.aura && Number(t.aura.ft);
+      if (!ft) continue;
+      const s = t.size || 1, cx = g.ox + (t.x + s / 2) * g.size, cy = g.oy + (t.y + s / 2) * g.size;
+      const ring = sv('circle', { cx, cy, r: (ft / g.feet + s / 2) * g.size, class: 'bm-aura' + (t.hidden ? ' hid' : ''), style: `--c:${t.colour || KIND_COLOUR[t.kind]}` });
+      const tt = sv('title'); tt.textContent = `${t.label}: ${t.aura.name ? t.aura.name + ', ' : ''}${ft} ft`; ring.append(tt);
+      kids.push(ring);
+    }
     svgBase.replaceChildren(...kids);
     // the fog: one pixel a square, stretched over the map
     const b = bounds(m);
@@ -655,7 +716,7 @@ window.HandbookBattle = function (H) {
     const me = mine();
     for (const t of S.tokens) {
       seen.add(t.id);
-      const layer = t.kind === 'pc' ? tokHigh : tokLow;
+      const layer = t.kind === 'pc' || t.companion_id ? tokHigh : tokLow;
       let n = stage.querySelector(`.bm-tok[data-id="${t.id}"]`);
       if (!n) n = el('div', { class: 'bm-tok', 'data-id': t.id }, el('span', { class: 'bm-face' }), el('span', { class: 'bm-pin', 'aria-hidden': 'true', hidden: true }), el('span', { class: 'bm-nm' }));
       if (n.parentNode !== layer) layer.append(n);
@@ -745,6 +806,7 @@ window.HandbookBattle = function (H) {
     if (ptrs.size > 2) return;
     const p = toImg(e), tokEl = e.target.closest && e.target.closest('.bm-tok'), tplEl = e.target.closest && e.target.closest('[data-tpl]');
     const base = { sx: e.clientX, sy: e.clientY, moved: false, id: e.pointerId };
+    if (e.altKey && tool !== 'grid' && tool !== 'fog') { ptrs.delete(e.pointerId); sendPing(p); e.preventDefault(); return; }
     if (e.button === 1) { act = { ...base, kind: 'pan', tx0: V.tx, ty0: V.ty }; e.preventDefault(); return; }
     const t = tokEl ? S.tokens.find(x => x.id === tokEl.dataset.id) : null;
     if (t && tool === 'move') {
@@ -761,6 +823,10 @@ window.HandbookBattle = function (H) {
     } else if (tool === 'grid' && admin()) {
       const g = gridOf(curMap()); act = { ...base, kind: 'grid', ox0: g.ox, oy0: g.oy };
     } else act = { ...base, kind: 'pan', tx0: V.tx, ty0: V.ty, tpl: tplEl ? tplEl.dataset.tpl : '', tok: t };
+    if (act.kind === 'pan' && !act.tok) {   // press and hold on the map (without moving) pings that square
+      const a = act;
+      a.pressT = setTimeout(() => { if (act === a && !a.moved) { a.pinged = true; sendPing(p); } }, 550);
+    }
     e.preventDefault();
   }
   function move(e) {
@@ -778,7 +844,7 @@ window.HandbookBattle = function (H) {
     }
     if (e.pointerId !== act.id) return;
     const dx = e.clientX - act.sx, dy = e.clientY - act.sy;
-    if (!act.moved && Math.hypot(dx, dy) > 4) act.moved = true;
+    if (!act.moved && Math.hypot(dx, dy) > 4) { act.moved = true; clearTimeout(act.pressT); }
     if (!act.moved) return;
     const p = toImg(e);
     if (act.kind === 'tok' && !act.can) { act = { ...act, kind: 'pan', tx0: act.tx0, ty0: act.ty0 }; }
@@ -810,6 +876,8 @@ window.HandbookBattle = function (H) {
     if (act.kind === 'pinch') { if (!ptrs.size) act = null; return; }
     if (e.pointerId !== act.id) return;
     const a = act; act = null;
+    clearTimeout(a.pressT);
+    if (a.pinged) { if (a.el) a.el.classList.remove('drag'); paintStage(); return; }
     if (e.type === 'pointercancel') { paintStage(); return; }
     if (a.kind === 'tok') {
       a.el.classList.remove('drag');

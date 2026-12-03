@@ -69,7 +69,7 @@ When an effect says "+Renown" or "2×Renown", use your current Renown. A level 3
   - **Arc:** one story arc of the campaign, as the DM decides.
   - **I.M.P. (Innate Magical Potential):** how many magic items you can bind to. Each race lists its I.M.P.
   - **Bonus action:** works as in D&D.
-  - **Concentration:** works as in D&D.
+  - **Concentration:** you can concentrate on one spell at a time. When you take damage while concentrating, make a WIS check, at disadvantage if the hit was half your max HP or more. Fail, and the spell ends. Spells that need concentration say so.
   - **Boss:** a tag some enemies have.
   - **Non-boss:** any enemy without the boss tag.
   - **AoE:** area of effect.

@@ -9,11 +9,34 @@
 
 ## 3 Dec 2026
 
+- **Spell filters:** 17 buttons over three rows → school, source and type menus, a New & changed button and one Tier switch (All, 1–6)
+- **Calendar:** — → the in-world date for your campaign, with its weekday and season, on its own page, the home page and the table screen
+- **Calendar events:** — → your DM can pin events to days; the ones they show you appear on the calendar and under Coming up
+- **Contract deadlines:** text only → a contract can be due on a calendar day, with the days left on the board
+- **Atlas maps:** — → measure a route between pins in miles, and see where the party is after a journey
+- **Concentration rule:** works as in D&D → a WIS check when you take damage, at disadvantage if the hit was half your max HP or more
+- **Companions:** — → tames, mounts, familiars and summons get their own card on your sheet, with HP, statuses, stats and attacks that roll into the dice log; your DM approves each one
+- **Summons:** — → once your DM approves a summon, press Summon each time you cast it; it goes at the end of the fight, or when you stop concentrating on its spell
+- **Summoner:** — → your sheet shows how many summons you have out against your cap (1, plus Grand Binding Circle's)
+- **Tames:** — → wildness on the card, with a WIS check to bring it down
+- **Companions in a fight:** — → their own place in the turn order and their own token on the battle map, and you roll their initiative from your sheet
+
+- **Initiative:** your DM typed it in → roll it from your sheet before the fight starts, and it goes straight into the turn order
+- **Concentration:** — → 272 spells now need concentration and say so on their page; mark the one you're concentrating on, and when you're hit your sheet asks for a WIS check, at disadvantage if the hit was half your max HP or more
+- **Secret rolls:** DM only → anyone can roll in secret; only you and your DM see it
+- **Handouts:** shown to everyone → your DM can show one to some players only
+- **Battle map pings:** — → press and hold (or Alt-click) the map to ping a spot for everyone
+- **Auras:** — → give your token an aura from 5 to 60 ft, drawn round it on the battle map
+- **Rules explained:** spell, class and race pages → also your character sheet, the Play quick reference and crafting, and a spell named in the rules shows its card
+
 - **Character portraits:** — → add a portrait to your character; it shows on your sheet, the home page, the turn order and your battle map token
 - **The party:** — → a Party page with everyone's race, level and classes, the languages they speak and their soft skills
 - **Unlocks:** sixth subclasses ticked by the player, Prime races picked with a warning → both unlocked by your DM
 - **Race Feat 3 and 4:** "Unlocked in play" → what unlocks each one, until your DM unlocks it
 - **Custom spells and feats:** — → write a one-off spell or feat for your character and send it to your DM to approve
+- **Install the handbook:** — → add it to your phone or laptop as an app, with its own icon
+- **Table screen dice:** — → each new roll tumbles in, with natural 20s and 1s picked out
+- **Light and Dark Magic sigil:** a yin-yang → a sun and moon
 
 ## 2 Dec 2026
 

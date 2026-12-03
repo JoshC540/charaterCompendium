@@ -8,6 +8,7 @@ window.HandbookAtlas = function (H) {
   const KINDS = [['place', 'Places', 'Place'], ['faction', 'Factions', 'Faction'], ['person', 'People', 'Person'], ['creature', 'Creatures', 'Creature'], ['item', 'Items', 'Item'], ['lore', 'Lore', 'Lore']];
   const KIND = Object.fromEntries(KINDS.map(([k, p, s]) => [k, { plural: p, one: s }]));
 
+  let scales = new Map();   // map id → { a, b, miles, aspect }: two pins and the miles between them
   let rows = null, dm = new Map(), pins = [], loading = false, loadErr = '', loadedAt = 0;
   let placing = '', pinDraft = null, pinPick = '';   // the map the DM is placing pins on, and the spot just clicked
   const mapOnly = new Map(), mapNames = new Map();     // per map: the one kind of pin shown, and whether every name is shown
@@ -34,6 +35,8 @@ window.HandbookAtlas = function (H) {
       rows = r.data || [];
       const pr = await sb().from('atlas_pins').select('*');
       pins = pr.error ? [] : pr.data || [];   // (an older setup.sql has no pins table: maps just show without them)
+      const sc = await sb().from('atlas_scale').select('*');
+      scales = new Map(((!sc.error && sc.data) || []).map(x => [x.map_id, x]));
       if (admin()) {
         const n = await sb().from('atlas_dm').select('*');
         dm = new Map(((n && n.data) || []).map(x => [x.id, x.notes || '']));
@@ -354,6 +357,98 @@ window.HandbookAtlas = function (H) {
     if (on) root.querySelectorAll(`[data-pin="${id}"]`).forEach(x => x.classList.add('hl'));
   }
 
+  /* ---------- routes: measuring between pins, the map's scale, and travel (the calendar moves on) ----------
+     Pins sit at percentages of the picture, so a distance is worked out in widths of the picture, with the height
+     stretched by the picture's shape (aspect); the scale says how many miles one pair of pins is apart. */
+  const routes = new Map();   // map id → { mode: 'measure' | 'scale', path: [pin ids], miles, days, camp }
+  const CAL = () => H.Calendar || null;
+  const pinOf = id => pins.find(p => p.id === id);
+  function span(a, b, aspect) { const dx = a.x - b.x, dy = (a.y - b.y) * (aspect || 1); return Math.sqrt(dx * dx + dy * dy); }
+  function milesPer(mapId) {
+    const S = scales.get(mapId); if (!S) return null;
+    const a = pinOf(S.a), b = pinOf(S.b); if (!a || !b) return null;
+    const d = span(a, b, S.aspect); return d > 0 ? Number(S.miles) / d : null;
+  }
+  function routeMiles(mapId, path) {
+    const per = milesPer(mapId); if (per == null) return null;
+    const S = scales.get(mapId); let d = 0;
+    for (let i = 1; i < path.length; i++) { const a = pinOf(path[i - 1]), b = pinOf(path[i]); if (a && b) d += span(a, b, S.aspect); }
+    return d * per;
+  }
+  const milesText = m => m == null ? '' : m >= 100 ? `${Math.round(m)} miles` : `${Math.round(m * 10) / 10} miles`;
+  function routeTools(r, figOf) {
+    const R = routes.get(r.id);
+    const names = R ? R.path.map(id => { const p = pinOf(id); const e = p && byId(p.entry_id); return e ? e.name : '?'; }) : [];
+    const S = scales.get(r.id), sa = S && pinOf(S.a), sb2 = S && pinOf(S.b);
+    const scaleLine = S && sa && sb2 ? `Scale: ${(byId(sa.entry_id) || {}).name || '?'} to ${(byId(sb2.entry_id) || {}).name || '?'} is ${milesText(Number(S.miles))}.` : 'No scale set yet.';
+    const close = () => { routes.delete(r.id); render(); };
+    if (!R) return el('div', { class: 'at-route' },
+      el('button', { type: 'button', class: 'mini', onclick: () => { routes.set(r.id, { mode: 'measure', path: [], days: '', camp: '' }); render(); } }, 'Measure a route'),
+      admin() ? el('button', { type: 'button', class: 'mini', onclick: () => { routes.set(r.id, { mode: 'scale', path: [], miles: S ? String(S.miles) : '' }); render(); } }, S ? 'Change the scale' : 'Set the scale') : null,
+      el('span', { class: 'bs-fine' }, scaleLine));
+    if (R.mode === 'scale') {
+      const save = async () => {
+        const miles = Number(R.miles);
+        if (R.path.length !== 2 || !(miles > 0)) { msg = 'Pick two pins, then type the miles between them.'; render(); return; }
+        const fig = figOf && figOf(), img = fig && fig.querySelector('img'), aspect = img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
+        busy = true; render();
+        const res = await sb().from('atlas_scale').upsert({ map_id: r.id, a: R.path[0], b: R.path[1], miles, aspect, updated_at: new Date().toISOString() });
+        busy = false;
+        if (res.error) { msg = /atlas_scale|does not exist|schema cache/i.test(String(res.error.message)) ? 'Run the latest supabase/setup.sql to switch on map scales.' : friendly(res.error); render(); return; }
+        scales.set(r.id, { map_id: r.id, a: R.path[0], b: R.path[1], miles, aspect });
+        msg = 'Saved the scale.'; routes.delete(r.id); render();
+      };
+      return el('div', { class: 'at-route on' },
+        el('p', { class: 'bs-fine' }, R.path.length < 2 ? `Click two pins you know the distance between${R.path.length ? ` (${names[0]}, then one more)` : ''}.` : `${names[0]} to ${names[1]}:`),
+        R.path.length === 2 ? el('label', { class: 'at-miles' }, el('input', { type: 'number', min: '0', step: 'any', inputmode: 'decimal', value: R.miles, 'aria-label': 'Miles between them', oninput: e => { R.miles = e.target.value; } }), ' miles') : null,
+        R.path.length === 2 ? el('button', { type: 'button', class: 'btn small primary', disabled: busy, onclick: save }, 'Save the scale') : null,
+        R.path.length ? el('button', { type: 'button', class: 'mini', onclick: () => { R.path = []; render(); } }, 'Start again') : null,
+        el('button', { type: 'button', class: 'mini', onclick: close }, 'Cancel'));
+    }
+    const total = routeMiles(r.id, R.path);
+    const camps = CAL() ? CAL().camps() : [];
+    if (!R.camp && camps.length) R.camp = (camps.find(c => CAL().get(c.id)) || camps[0]).id;
+    const travel = async () => {
+      const days = parseInt(R.days, 10);
+      if (!(days >= 0)) { msg = 'Type how many days the journey takes.'; render(); return; }
+      if (!R.camp || !CAL().get(R.camp)) { msg = 'Start that campaign’s calendar first (Party → Calendar).'; render(); return; }
+      const last = pinOf(R.path[R.path.length - 1]), e = last && byId(last.entry_id);
+      const text = `Travelled ${names.join(' → ')}${total != null ? ` (${milesText(total)})` : ''}, ${days} day${days === 1 ? '' : 's'}`;
+      busy = true; render();
+      const ok = await CAL().advance(R.camp, days, text, e ? { map: r.id, entry: e.id, name: e.name } : undefined);
+      busy = false;
+      msg = ok ? `${text}. The calendar has moved on.` : 'The calendar couldn’t be moved on.';
+      if (ok) routes.delete(r.id);
+      render();
+    };
+    return el('div', { class: 'at-route on' },
+      el('p', { class: 'bs-fine' }, R.path.length ? names.join(' → ') : 'Click the pins along the way, in order.'),
+      R.path.length > 1 ? el('p', { class: 'at-total' }, total != null ? milesText(total) : 'Your DM hasn’t set this map’s scale yet, so there are no miles to show.') : null,
+      el('div', { class: 'at-routebtns' },
+        R.path.length ? el('button', { type: 'button', class: 'mini', onclick: () => { R.path.pop(); render(); } }, 'Undo the last pin') : null,
+        R.path.length ? el('button', { type: 'button', class: 'mini', onclick: () => { R.path = []; render(); } }, 'Clear') : null,
+        el('button', { type: 'button', class: 'mini', onclick: close }, 'Done')),
+      admin() && CAL() && R.path.length > 1 ? el('div', { class: 'at-travel' },
+        camps.length > 1 ? el('select', { class: 'select', 'aria-label': 'Campaign that travels', onchange: e => { R.camp = e.target.value; } }, ...camps.map(c => el('option', { value: c.id, selected: c.id === R.camp || null }, c.name))) : null,
+        el('label', {}, el('input', { type: 'number', min: '0', inputmode: 'numeric', value: R.days, 'aria-label': 'Days the journey takes', placeholder: 'days', oninput: e => { R.days = e.target.value; } }), ' days'),
+        el('button', { type: 'button', class: 'btn small primary', disabled: busy, onclick: travel }, 'Travel'),
+        el('span', { class: 'bs-fine' }, 'Moves the calendar on and marks where the party is.')) : null);
+  }
+  // the route drawn over the map
+  function routeLine(r) {
+    const R = routes.get(r.id); if (!R || R.path.length < 1) return null;
+    const pts = R.path.map(pinOf).filter(Boolean);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'at-routeline'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+    const pl = document.createElementNS(NS, 'polyline');
+    pl.setAttribute('points', pts.map(p => `${p.x},${p.y}`).join(' ')); pl.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.append(pl);
+    return svg;
+  }
+  // where each campaign's party is (from the calendar), as a mark on that pin
+  const heresOn = r => (CAL() ? CAL().heres() : []).filter(h => h.map === r.id);
+
   // bare: for the table screen (no tools, and only what players may see, even when the DM is signed in)
   function mapFigure(r, opts) {
     const bare = !!(opts && opts.bare);
@@ -366,8 +461,16 @@ window.HandbookAtlas = function (H) {
       onerror: ev => { const f = ev.target.closest('figure'); if (f) f.replaceChildren(el('p', { class: 'd-note' }, 'The picture couldn’t be loaded.')); } });
     let fig = null;
     const hover = (id, on) => lightUp(fig, id, on);
-    const box = el('div', { class: 'at-mapbox' + (isPlacing ? ' placing' : '') + (names ? ' names' : ''),
-      onclick: isPlacing ? ev => {
+    const RT = !bare && !isPlacing ? routes.get(r.id) : null;
+    const box = el('div', { class: 'at-mapbox' + (isPlacing ? ' placing' : '') + (names ? ' names' : '') + (RT ? ' routing' : ''),
+      onclick: RT ? ev => {
+        const a = ev.target.closest('.at-pin'); if (!a) return;
+        ev.preventDefault(); ev.stopPropagation();
+        const id = a.dataset.pin;
+        if (RT.mode === 'scale') { if (RT.path.length >= 2) RT.path = []; if (!RT.path.includes(id)) RT.path.push(id); }
+        else if (RT.path[RT.path.length - 1] !== id) RT.path.push(id);
+        render();
+      } : isPlacing ? ev => {
         if (ev.target.closest('.at-pin')) return;
         const b = ev.currentTarget.getBoundingClientRect();
         pinDraft = { x: Math.round((ev.clientX - b.left) / b.width * 1000) / 10, y: Math.round((ev.clientY - b.top) / b.height * 1000) / 10 };
@@ -375,7 +478,10 @@ window.HandbookAtlas = function (H) {
       } : null },
       img,
       ...(isPlacing ? all : shown).map(x => pinEl(x, hover)),
-      isPlacing && pinDraft ? el('span', { class: 'at-pin draft', style: `left:${pinDraft.x}%;top:${pinDraft.y}%`, 'aria-hidden': 'true' }) : null);
+      isPlacing && pinDraft ? el('span', { class: 'at-pin draft', style: `left:${pinDraft.x}%;top:${pinDraft.y}%`, 'aria-hidden': 'true' }) : null,
+      RT ? routeLine(r) : null,
+      ...heresOn(r).map(h => { const p = pins.find(x => x.map_id === r.id && x.entry_id === h.entry); return p ? el('span', { class: 'at-here', style: `left:${p.x}%;top:${p.y}%`, title: `${h.name} is here` }, el('span', { class: 'lbl' }, `${h.name} is here`)) : null; }));
+    if (RT) for (const a of box.querySelectorAll('.at-pin')) { const k = RT.path.indexOf(a.dataset.pin); if (k >= 0) a.classList.add('inroute'); }
     const kids = [box];
 
     if (!isPlacing && !bare) {
@@ -387,6 +493,7 @@ window.HandbookAtlas = function (H) {
           el('button', { type: 'button', class: 'at-kind' + (!only ? ' on' : ''), 'aria-pressed': String(!only), onclick: () => { mapOnly.delete(r.id); render(); } }, 'All pins', el('span', { class: 'n' }, String(all.length))),
           ...kindsHere.map(([k, pl]) => { const c = all.filter(x => x.e.kind === k).length; return el('button', { type: 'button', class: 'at-kind' + (only === k ? ' on' : ''), 'aria-pressed': String(only === k), onclick: () => { if (only === k) mapOnly.delete(r.id); else mapOnly.set(r.id, k); render(); } }, pl, el('span', { class: 'n' }, String(c))); })) : null);
       kids.push(tools);
+      if (all.length >= 2) kids.push(routeTools(r, () => fig));
       const keyLine = x => el('li', { 'data-pin': x.p.id },
           el('a', { href: `#tab=atlas&ent=${encodeURIComponent(x.e.id)}`, class: x.e.revealed ? null : 'hid',
             onmouseenter: () => hover(x.p.id, true), onmouseleave: () => hover(x.p.id, false), onfocus: () => hover(x.p.id, true), onblur: () => hover(x.p.id, false) },

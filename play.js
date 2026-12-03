@@ -21,6 +21,7 @@ window.HandbookPlay = function (H) {
   const stOf = id => statusList().find(s => s.id === id);
   const stCap = id => { const n = parseInt((stOf(id) || {}).max, 10); return isNaN(n) ? Infinity : n; };
 
+  const concUi = new Map();   // character id → { text, busy, msg } for the concentration box
   const resting = new Set(), restNote = new Map();   // short rests rolling now, and what the last rest did
   let redrawT = 0;
   const redraw = () => { if (redrawT) return; redrawT = setTimeout(() => { redrawT = 0; render(); }, 60); };
@@ -269,12 +270,47 @@ window.HandbookPlay = function (H) {
       el('p', { class: 'bs-fine' }, 'From your class’s daily limits. Tier 1 spells have none.')) : null;
 
     const noteBox = opts.compact ? null : el('section', { class: 'pl-sec' }, el('h2', {}, 'Table notes'),
-      el('textarea', { class: 'pl-notes', rows: '3', maxlength: '2000', disabled: !edit, placeholder: edit ? 'Concentrating on…, owes the ferryman…, anything to remember this session' : '', onchange: e => change(id, 0, { notes: e.target.value.slice(0, 2000) }) }, p.notes || ''));
+      el('textarea', { class: 'pl-notes', rows: '3', maxlength: '2000', disabled: !edit, placeholder: edit ? 'Owes the ferryman…, anything to remember this session' : '', onchange: e => change(id, 0, { notes: e.target.value.slice(0, 2000) }) }, p.notes || ''));
+
+    // concentration: one spell at a time. A hit while concentrating asks for a WIS check (play_change sets concCheck),
+    // at disadvantage if it was half their max HP or more; failing ends it.
+    const conc = p.conc && p.conc.name ? p.conc : null, chk = conc && p.concCheck && p.concCheck.dmg ? p.concCheck : null;
+    const C = concUi.get(id) || { text: '', busy: false, msg: '' }; concUi.set(id, C);
+    const concRoll = async () => {
+      if (!opts.campaign) return;
+      C.busy = true; C.msg = ''; redraw();
+      const r = await sb().rpc('roll_dice', { c: opts.campaign, ch: id, what: `Concentration (${conc.name}): WIS check`, dice: 'd20', need: opts.wis == null ? null : Number(opts.wis),
+        mode: chk.half ? 'dis' : 'normal', bonus: 0, exh: 0, halve: false, secret: false });
+      C.busy = false;
+      if (r.error) { C.msg = Notes.friendly(r.error); redraw(); return; }
+      const o = (r.data.detail || {}).outcome, ok = o === 'success' || o === 'pass';
+      C.msg = opts.wis == null ? `Rolled ${r.data.total}. Did it hold?` : ok ? `Rolled ${r.data.total}: still concentrating.` : `Rolled ${r.data.total}: concentration lost.`;
+      if (opts.wis != null) change(id, 0, ok ? { concCheck: null } : { concCheck: null, conc: null });
+      else redraw();
+    };
+    const concList = (opts.concSpells || []).filter(n => !conc || n !== conc.name);
+    const dl = 'pl-conc-' + id;
+    const concBox = conc || edit ? el('section', { class: 'pl-sec pl-conc' + (chk ? ' check' : '') }, el('h2', {}, 'Concentration'),
+      conc ? el('p', { class: 'pl-conc-on' }, el('span', { class: 'pl-conc-mark', 'aria-hidden': 'true' }), 'Concentrating on ', el('strong', {}, conc.name),
+        edit ? el('button', { type: 'button', class: 'mini', onclick: () => change(id, 0, { conc: null, concCheck: null }) }, 'Stop') : null) : null,
+      chk ? el('div', { class: 'pl-conc-chk', role: 'alert' },
+        el('p', {}, `Hit for ${chk.dmg} while concentrating: make a WIS check${opts.wis != null ? ` (${opts.wis} or more)` : ''}${chk.half ? ', at disadvantage (half your max HP or more)' : ''}. Fail, and ${conc.name} ends.`),
+        edit ? el('div', { class: 'pl-conc-btns' },
+          opts.campaign ? el('button', { type: 'button', class: 'btn small primary', disabled: C.busy, onclick: concRoll }, C.busy ? 'Rolling…' : `Roll WIS${chk.half ? ' (disadvantage)' : ''}`) : null,
+          el('button', { type: 'button', class: 'btn small', onclick: () => { C.msg = ''; change(id, 0, { concCheck: null }); } }, 'It held'),
+          el('button', { type: 'button', class: 'btn small ghost', onclick: () => { C.msg = ''; change(id, 0, { concCheck: null, conc: null }); } }, 'Lost it')) : null) : null,
+      C.msg ? el('p', { class: 'bs-fine', role: 'status' }, C.msg) : null,
+      edit && !conc ? el('div', { class: 'pl-conc-set' },
+        el('input', { type: 'text', maxlength: '60', placeholder: 'A spell you’re concentrating on', value: C.text, list: concList.length ? dl : null, 'aria-label': 'Spell you are concentrating on',
+          oninput: e => { C.text = e.target.value; }, onkeydown: e => { if (e.key === 'Enter' && C.text.trim()) { change(id, 0, { conc: { name: C.text.trim().slice(0, 60) }, concCheck: null }); C.text = ''; } } }),
+        concList.length ? el('datalist', { id: dl }, ...concList.map(n => el('option', { value: n }))) : null,
+        el('button', { type: 'button', class: 'btn small', onclick: () => { if (!C.text.trim()) return; change(id, 0, { conc: { name: C.text.trim().slice(0, 60) }, concCheck: null }); C.text = ''; } }, 'Start')) : null,
+      edit && !conc && concList.length ? el('p', { class: 'bs-fine' }, `Your concentration spells: ${concList.join(', ')}.`) : null) : null;
 
     const who = row.updated_by && user() && row.updated_by !== user().id ? ' by the DM or another player' : '';
     return el('div', { class: 'pl' + (opts.compact ? ' compact' : '') },
       lastErr ? el('p', { class: 'notes-msg', role: 'alert' }, lastErr) : null,
-      hpBox, deathBox, stBox, suBox, trkBox, noteBox,
+      hpBox, deathBox, concBox, stBox, suBox, trkBox, noteBox,
       queued(id) ? el('p', { class: 'pl-offline', role: 'status' }, `Offline: ${queued(id)} change${queued(id) === 1 ? '' : 's'} saved on this device, sent when you’re back online.`) : null,
       el('p', { class: 'pl-foot' }, row.updated_at ? `Last changed ${ago(row.updated_at)}${who}. ` : '', live ? 'Live.' : 'Updates every few seconds.'));
   }

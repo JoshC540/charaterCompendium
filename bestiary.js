@@ -1763,6 +1763,31 @@ window.HandbookBestiary = function (H) {
           el('span', { class: 'nm' }, r.name), el('span', { class: 'bs-hitg' }, `Level ${r.level} · max HP ${r.max || '–'}`), el('span', { class: 'bs-kr' }, inFight ? 'In the fight' : 'Add')); }))),
       el('p', { class: 'bs-fine' }, 'Their HP, statuses and uses stay in sync with each player’s live sheet (Characters → Play).'));
   }
+  /* Companions (companions.js) of the saved characters in the fight join it by themselves, each with its own
+     initiative row: a summon appears when its player presses Summon, and leaves when it's dismissed or ends.
+     One the DM takes out of the fight stays out (FIGHT.compSkip). */
+  function syncComps() {
+    if (!H.Comp || !FIGHT) return false;
+    const chars = [...new Set(FIGHT.list.filter(linked).map(f => f.charId))];
+    if (!chars.length) return false;
+    H.Comp.watch(chars);
+    const skip = new Set(FIGHT.compSkip || []);
+    let changed = false;
+    for (const ch of chars) {
+      if (!H.Comp.isLoaded(ch)) continue;
+      const owner = (FIGHT.list.find(f => f.kind === 'pc' && f.charId === ch) || {}).name || '';
+      const out = H.Comp.active(ch);
+      for (const r of out) if (!skip.has(r.id) && !FIGHT.list.some(f => f.compId === r.id)) {
+        FIGHT.list.push({ id: fid(), kind: 'comp', compId: r.id, charId: ch, owner, name: r.name, init: null, statuses: {}, note: '' }); changed = true;
+      }
+      const ids = new Set(out.map(r => r.id));
+      const gone = FIGHT.list.filter(f => f.kind === 'comp' && f.charId === ch && !ids.has(f.compId));
+      if (gone.length) { FIGHT.list = FIGHT.list.filter(f => !gone.includes(f)); if (gone.some(f => f.id === FIGHT.cur)) FIGHT.cur = null; changed = true; }
+    }
+    return changed;
+  }
+  // the fight is over: summoned copies go (kept companions stay)
+  const endComps = () => { if (H.Comp && FIGHT) H.Comp.endFight(FIGHT.list.filter(f => f.charId && (f.kind === 'pc' || f.kind === 'comp')).map(f => f.charId)); };
   /* Players can follow the fight on their phones (fight_view): the order, whose turn it is, statuses, and enemies'
      health in words only. Sent a moment after each change while the DM has a campaign picked for it. */
   let shareT = null, shareErr = '', sharedTo = '';
@@ -1776,7 +1801,13 @@ window.HandbookBestiary = function (H) {
     return { active: true, started: !!FIGHT.started, round: FIGHT.round || 0, at: new Date().toISOString(),
       order: order().filter(f => f.kind !== 'lair').map(f => {
         const L = linked(f) ? liveOf(f) : null;
+        const L0 = f.kind === 'comp' ? liveOf(f) : null;
+        if (f.kind === 'comp') return { name: f.name, side: 'party', charId: null, compId: f.compId, compOf: f.charId, owner: f.owner || null, now: !!FIGHT.started && f.id === FIGHT.cur,
+          initBonus: ((compOf(f) || {}).data || {}).init | 0,
+          ...(f.init != null && f.init !== '' ? { init: Number(f.init) } : {}), health: healthWord(f), hp: L0 ? L0.hp : null, max: L0 ? L0.max : null,
+          statuses: Object.entries(stsOf(f) || {}).filter(([, n]) => n > 0).map(([id, n]) => n > 1 ? `${sName(id)} ×${n}` : sName(id)) };
         return { name: f.name, side: f.kind === 'pc' ? 'party' : 'foe', charId: f.charId || null, now: !!FIGHT.started && f.id === FIGHT.cur,
+          ...(f.kind === 'pc' && f.init != null && f.init !== '' ? { init: Number(f.init) } : {}), ...(L && L.conc && L.conc.name ? { conc: String(L.conc.name).slice(0, 60) } : {}),
           health: healthWord(f), hp: L ? L.hp : null, max: L ? L.max : null,
           saves: L && L.max && L.hp <= 0 && L.saves && ((L.saves.pass | 0) || (L.saves.fail | 0)) ? { pass: L.saves.pass | 0, fail: L.saves.fail | 0 } : null,
           statuses: Object.entries(stsOf(f) || {}).filter(([, n]) => n > 0).map(([id, n]) => n > 1 ? `${sName(id)} ×${n}` : sName(id)) };
@@ -1800,8 +1831,12 @@ window.HandbookBestiary = function (H) {
   function shareBox() {
     // a player's HP, death saves or statuses changed on their own sheet: pass it on to the players' view
     if (FIGHT && FIGHT.share) {
-      const k = JSON.stringify(order().filter(linked).map(f => { const L = liveOf(f) || {}; return [f.id, L.hp, L.max, L.saves, L.statuses]; }));
+      const k = JSON.stringify(order().filter(linked).map(f => { const L = liveOf(f) || {}; return [f.id, L.hp, L.max, L.saves, L.statuses, L.conc]; }));
       if (k !== shareLiveKey) { const first = !shareLiveKey; shareLiveKey = k; if (!first) shareFight(); }
+    }
+    if (FIGHT && FIGHT.share && !FIGHT.started) {
+      pullInits();
+      if (!initTimer) initTimer = setInterval(() => { if (!FIGHT || FIGHT.started || !FIGHT.share || state.tab !== 'fight') { clearInterval(initTimer); initTimer = 0; return; } if (document.visibilityState === 'visible') pullInits(); }, 4000);
     }
     if (!shareCamps) { shareCamps = []; sb().from('campaigns').select('id, name').order('name', { ascending: true }).then(r => { shareCamps = r.data || []; render(); }); }
     if (!shareCamps.length) return null;
@@ -1810,6 +1845,23 @@ window.HandbookBestiary = function (H) {
         el('option', { value: '' }, 'nobody (hidden)'), ...shareCamps.map(c => el('option', { value: c.id, selected: FIGHT.share === c.id }, c.name)))),
       el('span', { class: 'bs-fine' }, FIGHT.share ? 'They see the order, whose turn it is, statuses, and enemies as unhurt, hurt, badly hurt or down.' : ''),
       shareErr ? el('span', { class: 'notes-msg' }, shareErr) : null);
+  }
+  // before the first turn, players roll initiative on their own sheets (roll_dice, "Initiative"); each roll fills that
+  // character's box here, unless the DM has already typed a number in
+  let initAt = 0, initTimer = 0;
+  async function pullInits() {
+    if (Date.now() - initAt < 3500 || !sb()) return;
+    initAt = Date.now();
+    const since = FIGHT.made || new Date(Date.now() - 3 * 3600000).toISOString();
+    const r = await sb().from('rolls').select('character_id, total, created_at, detail').eq('campaign_id', FIGHT.share).eq('what', 'Initiative').gte('created_at', since).order('created_at', { ascending: true });
+    if (r.error || !FIGHT || FIGHT.started) return;
+    let got = false;
+    for (const x of r.data || []) {
+      const cid = x.detail && x.detail.companion;
+      const f = cid ? FIGHT.list.find(y => y.kind === 'comp' && y.compId === cid) : FIGHT.list.find(y => y.kind === 'pc' && y.charId && y.charId === x.character_id);
+      if (f && (f.init == null || f.init === '')) { f.init = x.total; f.initRolled = true; got = true; }
+    }
+    if (got) { fightSave(); render(); }
   }
   function fightSave() {
     shareFight();
@@ -1846,7 +1898,7 @@ window.HandbookBestiary = function (H) {
       for (let k = 1; k <= r.n; k++) list.push(monster(r.ref, r.tpl, r.fl, r.disp, r.n > 1 ? `${v.name} ${k}` : v.name));
     }
     for (const k of [...MECH.keys()]) if (k.startsWith('fight:')) MECH.delete(k);
-    FIGHT = { round: 0, cur: null, list, started: false };
+    FIGHT = { round: 0, cur: null, list, started: false, made: new Date().toISOString() };
     syncLair(); fightSave();
   }
   function syncLair() {
@@ -1858,14 +1910,17 @@ window.HandbookBestiary = function (H) {
   const order = () => FIGHT.list.map((f, i) => [f, i]).sort((a, b) => ((b[0].init ?? -1e9) - (a[0].init ?? -1e9)) || a[1] - b[1]).map(x => x[0]);
   // an adventurer linked to a saved character: its HP and statuses live on the character's sheet (play.js)
   const linked = f => f.kind === 'pc' && f.charId && H.Play;
+  // a companion (companions.js): its HP and statuses live on its own card
+  const compOf = f => f.kind === 'comp' && H.Comp ? H.Comp.get(f.compId) : null;
   function liveOf(f) {
+    if (f.kind === 'comp') { const r = compOf(f); if (!r) return null; const L = H.Comp.liveOf(r); return { hp: L.hp, max: L.max, temp: L.temp, statuses: L.statuses, saves: null, conc: null }; }
     if (!linked(f)) return null;
     const p = H.Play.get(f.charId) || {};
     const max = p.max || f.max || 0;
-    return { hp: p.hp == null ? max : p.hp, max, temp: p.temp | 0, statuses: p.statuses || {}, saves: p.saves || null };
+    return { hp: p.hp == null ? max : p.hp, max, temp: p.temp | 0, statuses: p.statuses || {}, saves: p.saves || null, conc: p.conc && p.conc.name ? p.conc : null };
   }
   const stsOf = f => { const L = liveOf(f); return L ? L.statuses : f.statuses || {}; };
-  const isDown = f => f.kind === 'monster' ? f.hp <= 0 : f.kind === 'pc' ? (linked(f) ? (liveOf(f).max > 0 && liveOf(f).hp <= 0) : !!f.down) : false;
+  const isDown = f => f.kind === 'monster' ? f.hp <= 0 : f.kind === 'comp' ? (() => { const L = liveOf(f); return !!(L && L.max > 0 && L.hp <= 0); })() : f.kind === 'pc' ? (linked(f) ? (liveOf(f).max > 0 && liveOf(f).hp <= 0) : !!f.down) : false;
   function startTurn(f) {
     if (!f) return;
     f.readyNow = [];
@@ -1971,7 +2026,7 @@ window.HandbookBestiary = function (H) {
       el('ul', {}, ...notes.map(x => el('li', {}, x.text))),
       tick ? (FIGHT.ticked === key ? el('span', { class: 'bs-fine' }, `${tick} damage applied`)
         : el('button', { class: 'btn small primary', onclick: () => {
-          if (linked(now)) H.Play.change(now.charId, -tick); else { FIGHT.tickKey = key; hurt(now, tick, `${tick} status damage to ${now.name}`); }
+          if (linked(now)) H.Play.change(now.charId, -tick); else if (compOf(now)) H.Comp.change(now.compId, -tick); else { FIGHT.tickKey = key; hurt(now, tick, `${tick} status damage to ${now.name}`); }
           FIGHT.ticked = key; fightSave(); render(); } }, `Apply ${tick} damage`)) : null) : null;
     const rows = o.map((f, k) => {
       const v = f.kind === 'monster' ? fview(f) : null;
@@ -1989,6 +2044,10 @@ window.HandbookBestiary = function (H) {
               isBossy(f) ? el('span', { class: 'ft-mk', style: 'left:66%' }) : null, isBossy(f) ? el('span', { class: 'ft-mk', style: 'left:33%' }) : null),
             el('span', { class: 'ft-hpn' }, `${f.hp.toLocaleString('en-GB')} / ${f.max.toLocaleString('en-GB')}`)) : null,
           f.kind === 'lair' ? el('span', { class: 'ft-sub' }, 'Initiative 20, when fought at home') : null,
+          f.kind === 'comp' ? (() => { const L = liveOf(f); const r = compOf(f); return L ? el('span', { class: 'ft-hp' },
+            el('span', { class: 'ft-bar pc', 'data-bar': 'ft:' + f.id }, el('span', { style: `width:${L.max ? Math.max(0, L.hp) / L.max * 100 : 0}%` })),
+            el('span', { class: 'ft-hpn' }, `${L.hp} / ${L.max || '–'}${L.temp ? ` +${L.temp}` : ''}`),
+            el('span', { class: 'ft-sub' }, `${(H.Comp.kinds[r.kind] || 'Companion')} of ${f.owner || 'a character'}`)) : el('span', { class: 'ft-sub' }, 'Gone'); })() :
           linked(f) ? (() => { const L = liveOf(f); return el('span', { class: 'ft-hp' },
             el('span', { class: 'ft-bar pc', 'data-bar': 'ft:' + f.id }, el('span', { style: `width:${L.max ? Math.max(0, L.hp) / L.max * 100 : 0}%` })),
             el('span', { class: 'ft-hpn' }, `${L.hp} / ${L.max || '–'}${L.temp ? ` +${L.temp}` : ''}`),
@@ -2009,9 +2068,10 @@ window.HandbookBestiary = function (H) {
       el('div', { class: 'ft-addbtns' },
         H.Play && Notes && Notes.client() ? el('button', { class: 'mini', onclick: () => { partyPick = !partyPick; if (partyPick) loadParty(); else render(); } }, partyPick ? 'Close the character list' : '+ Add saved characters') : null,
         el('button', { class: 'mini', onclick: () => { FIGHT.list.push({ id: fid(), kind: 'pc', name: `Adventurer ${FIGHT.list.filter(f => f.kind === 'pc').length + 1}`, init: null, statuses: {}, down: false, note: '' }); fightSave(); render(); } }, '+ Add an adventurer'),
-        el('button', { class: 'mini', onclick: () => { FIGHT.ended = true; fightSave(); go({ mon: '' }, true); } }, 'End the fight'),
+        el('button', { class: 'mini', onclick: () => { endComps(); FIGHT.ended = true; fightSave(); go({ mon: '' }, true); } }, 'End the fight'),
         el('button', { class: 'mini', onclick: () => go({ tab: 'encounter', mon: '' }, true) }, 'Back to the encounter')));
     if (H.Play) H.Play.watch(FIGHT.list.filter(linked).map(f => f.charId));
+    if (syncComps()) { fightSave(); setTimeout(() => render(), 0); }
     // the Hungering Choir's Song, while any Choir member is in the fight
     const choir = FIGHT.list.some(f => { const c = f.ref && D.byId.get(f.ref); return c && c.factionId === 'hungering-choir'; });
     const song = choir ? songTracker('fight:song', () => fightSave()) : null;
@@ -2026,7 +2086,7 @@ window.HandbookBestiary = function (H) {
     const f = FIGHT.list.find(x => x.id === state.mon) || FIGHT.list.find(x => x.id === FIGHT.cur);
     if (!f) { pane.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Pick a combatant'), 'Their card and trackers open here.')); return true; }
     const back = el('button', { class: 'back', onclick: () => go({ mon: '' }, true) }, '← Initiative order');
-    const remove = el('button', { class: 'mini', onclick: () => { FIGHT.list = FIGHT.list.filter(x => x !== f); if (FIGHT.cur === f.id) FIGHT.cur = null; syncLair(); fightSave(); go({ mon: '' }, true); } }, 'Remove from the fight');
+    const remove = el('button', { class: 'mini', onclick: () => { if (f.kind === 'comp') FIGHT.compSkip = [...new Set([...(FIGHT.compSkip || []), f.compId])]; FIGHT.list = FIGHT.list.filter(x => x !== f); if (FIGHT.cur === f.id) FIGHT.cur = null; syncLair(); fightSave(); go({ mon: '' }, true); } }, 'Remove from the fight');
     const stAdd = (() => {
       const sel = el('select', { class: 'select', 'aria-label': 'Add a status' });
       sel.append(el('option', { value: '' }, 'Add a status…'));
@@ -2045,6 +2105,16 @@ window.HandbookBestiary = function (H) {
         s0 ? el('span', { class: 'ft-stx' }, `${s0.effect.replace(/\.$/, '')}.${s0.levels ? ` Level ${Math.min(n, s0.levels.length)}: ${s0.levels[Math.min(n, s0.levels.length) - 1]}.` : ''} Max: ${s0.max}. Ends: ${s0.ends.replace(/\.$/, '')}.`) : null);
     });
     const statuses = el('section', { class: 'bs-sec ft-sec' }, el('h2', {}, 'Statuses'), ...stList, stAdd);
+    if (f.kind === 'comp') {
+      const r = compOf(f);
+      pane.replaceChildren(back,
+        el('div', { class: 'd-kicker' }, el('span', { class: 'badge bs' }, 'Companion'), f.id === FIGHT.cur ? 'Its turn' : `of ${f.owner || 'a character'}`),
+        el('h1', { class: 'd-title' }, f.name),
+        r ? H.Comp.card(r, { canEdit: true, isDM: true, campaign: true }) : el('p', { class: 'bs-fine' }, 'This companion has gone (dismissed, or its summon ended).'),
+        el('p', { class: 'bs-fine' }, 'Changes here show on the player’s sheet.'),
+        remove);
+      return true;
+    }
     if (linked(f)) {
       pane.replaceChildren(back,
         el('div', { class: 'd-kicker' }, el('span', { class: 'badge bs' }, 'Adventurer'), f.id === FIGHT.cur ? 'Their turn' : `Level ${f.level ?? '–'}`),
@@ -2135,7 +2205,7 @@ window.HandbookBestiary = function (H) {
         el('p', { class: 'bs-fine' }, `At KR ${krText(x.kr)}: common part ${(x.kr * P[0].perKr).toLocaleString('en-GB')} silver · reagent ${(x.kr * P[1].perKr).toLocaleString('en-GB')} silver${x.kr >= 100 ? ` · legendary core ${(x.kr * P[2].perKr).toLocaleString('en-GB')} gold` : ''}.`))),
       el('div', { class: 'bs-sug-btns' },
         el('button', { class: 'btn small', onclick: () => { FIGHT.ended = false; fightSave(); render(); } }, 'Back to the fight'),
-        el('button', { class: 'btn small primary', onclick: () => { for (const k of [...MECH.keys()]) if (k.startsWith('fight:')) MECH.delete(k); FIGHT = null; fightSave(); go({ mon: '' }, true); } }, 'Clear the tracker')),
+        el('button', { class: 'btn small primary', onclick: () => { endComps(); for (const k of [...MECH.keys()]) if (k.startsWith('fight:')) MECH.delete(k); FIGHT = null; fightSave(); go({ mon: '' }, true); } }, 'Clear the tracker')),
     ];
   }
 
@@ -2230,7 +2300,7 @@ window.HandbookBestiary = function (H) {
     B: { data: () => D, view: (c, tpl, forge) => view(c, tpl, forge), rowView, encounter: () => ENC, encMaths, open: (c, tpl) => openCreature(c, tpl), krText } }) : null;
 
   // the session screen (session.js): planned encounters go through the same builder and tracker
-  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Atlas: H.Atlas, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
+  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Comp: H.Comp, Atlas: H.Atlas, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
     B: { data: () => D, rowView, krText,
       encounter: () => ENC,
       mathsFor: enc => { const keep = ENC; ENC = enc; try { return encMaths(); } finally { ENC = keep; } },

@@ -1126,13 +1126,58 @@
       if (feats.includes('Archmagus')) { for (const [k, v] of lim) lim.set(k, v + 1); lim.delete(1); lim.delete(2); }
       return [...lim].sort((a, b) => a[0] - b[0]).map(([tier, max]) => ({ tier, max: Math.min(20, max) }));
     }
+    // the spells this character knows that need concentration (content/concentration.md)
+    function knownSpellsOf(c, d) {
+      const out = [];
+      for (const slot of d.slots) {
+        if (!slot.g) continue;
+        if (c.buys.general[slot.g.key]) out.push(...schoolSpells(slot.g, c));
+        if (c.buys.general[slot.g.key] && slot.g.spellsTag) out.push(...spellsWith(slot.g.spellsTag));
+        for (const sub of slot.g.items) { const tiers = c.buys.tiers[sub.id] || []; if (tiers.length) out.push(...spellsWith(sub.spellsTag).filter(sp => tiers.includes(sp.tier))); }
+      }
+      return out;
+    }
+    const concSpellsOf = (c, d) => [...new Set(knownSpellsOf(c, d).filter(sp => sp.conc).map(sp => sp.name))].sort();
+    // spells that call something up, offered on the companion card's "From the spell"
+    const summonSpellsOf = (c, d) => [...new Set(knownSpellsOf(c, d).filter(sp => /\b(summon|conjure|animate|raise|call (?:forth|up)|golem|wisp|familiar|steed|construct|servant|minion)/i.test(sp.name + ' ' + sp.desc)).map(sp => sp.name))].sort();
+    // the Summoner's active summons: 1, and with Grand Binding Circle (the class-wide benefits) +1 and +1 per Summoner subclass
+    function summonCap(c, d) {
+      let has = false, n = 1;
+      for (const slot of d.slots) {
+        const g = slot.g;
+        if (!g || !/^summoner$/i.test(g.className || g.title || '')) continue;
+        has = true;
+        if (c.buys.general[g.key]) {
+          const subs = g.items.filter(sub => (c.buys.abil[sub.id] || []).length || c.buys.feat[sub.id] || (c.buys.tiers[sub.id] || []).length).length;
+          n += 1 + subs;
+        }
+      }
+      return has ? { n, of: n > 1 ? `1, plus Grand Binding Circle's +1 and +1 for each Summoner subclass you have` : '1 (Grand Binding Circle adds more)' } : null;
+    }
+    const isConcSpell = name => DB.items.some(i => i.type === 'spell' && i.conc && norm(i.name) === norm(name));
+    const wisOf = d => { const s = d.stats.find(x => x.k === 'WIS'); return s && s.final != null ? s.final : null; };
+    // initiative: a d20 plus bonuses from feats and quirks ("+2 initiative"); a once-a-day bonus is the player's choice
+    function initOf(c, d) {
+      let bonus = 0; const extras = [];
+      const feats = [...d.featSlots.map(sl => featList().find(f => f.name === c.lv.feats[sl.key])).filter(Boolean), ...d.dmFeats];
+      for (const f of feats) {
+        const m = String(f.effect || '').match(/([+-−]\s*\d+)\s*(?:to\s+)?initiative/i); if (!m) continue;
+        const n = Number(m[1].replace(/[\s−]/g, x => x === '−' ? '-' : ''));
+        if (/once (per|a) (day|combat|rest|session)/i.test(f.effect)) extras.push({ label: f.name, bonus: n, once: /day/i.test(f.effect) }); else bonus += n;
+      }
+      for (const q of d.qSel) { const m = String(q.gain || '').match(/([+-−]\s*\d+)\s*(?:to\s+)?initiative/i); if (m) bonus += Number(m[1].replace(/[\s−]/g, x => x === '−' ? '-' : '')); }
+      return { bonus, extras };
+    }
     function playView(c, d) {
       const canEdit = !!(user() && (cur.owner_id === user().id || admin()));
       if (cur.dirty && !cur.readOnly) return el('div', { class: 'notice' }, 'Save your changes first: the live sheet uses the saved character.');
       return el('div', { class: 'cc-play' },
         el('p', { class: 'd-note' }, canEdit ? 'Your character at the table. Changes save at once, and the DM sees them in the combat tracker (and can change them too).' : 'This character’s live sheet. Only its player and the DM can change it.'),
-        H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id) : null,
-        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, spellUses: spellUses(c, d) }),
+        H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id, canEdit ? initOf(c, d) : null) : null,
+        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
+        H.Comp ? H.Comp.section({ charId: cur.id, canEdit, isDM: admin(), campaign: cur.campaign_id || null, spells: canEdit ? summonSpellsOf(c, d) : [], isConc: isConcSpell, wis: wisOf(d),
+          cap: summonCap(c, d), battle: !!cur.campaign_id,
+          onConc: name => H.Play.change(cur.id, 0, { conc: { name }, concCheck: null }) }) : null,
         quickRef(c),
         // the dice: checks against this character's stats, any other roll, and the table's log
         canEdit && H.Dice ? H.Dice.panel({ campaign: cur.campaign_id, charId: cur.id, stats: d.stats.filter(s => s.final != null).map(s => ({ k: s.k, v: s.final })),
@@ -2760,7 +2805,7 @@
         const { c, d } = m;
         const canEdit = !!(user() && (row.owner_id === user().id || admin()));
         return el('div', { class: 'cc-play bm-play' },
-          H.Play.sheet({ id, name: c.name || row.name, maxHp: d.hp, canEdit, compact: true, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: row.campaign_id || null, spellUses: spellUses(c, d) }),
+          H.Play.sheet({ id, name: c.name || row.name, maxHp: d.hp, canEdit, compact: true, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: row.campaign_id || null, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
           quickRef(c),
           canEdit && H.Dice && row.campaign_id ? H.Dice.panel({ campaign: row.campaign_id, charId: id, stats: d.stats.filter(s => s.final != null).map(s => ({ k: s.k, v: s.final })),
             attacks: d.attacks.filter(a => a.name.trim() || diceOk(a.dice)).map(a => { const st = d.stats.find(x => x.k === a.stat); return { name: a.name.trim() || 'Attack', stat: a.stat, need: st && st.final != null ? st.final : null, dice: diceOk(a.dice) ? a.dice.replace(/\s/g, '') : '', dis: !!a.untrained }; }),

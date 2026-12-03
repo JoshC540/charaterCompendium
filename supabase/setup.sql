@@ -526,6 +526,12 @@ begin
   if length(patch::text) > 20000 then raise exception 'That''s too much to save at once'; end if;
   insert into public.character_play (character_id) values (ch) on conflict do nothing;
   select data into d from public.character_play where character_id = ch for update;
+  -- dropping (or changing) concentration ends the summons of the spell it was on
+  if patch ? 'conc' and jsonb_typeof(d->'conc') = 'object' and coalesce(patch->'conc'->>'name', '') is distinct from (d->'conc'->>'name')
+     and to_regclass('public.companions') is not null then
+    execute 'delete from public.companions where character_id = $1 and temp and (data->>''conc'') = ''true'' and lower(data->>''spell'') = lower($2)'
+      using ch, d->'conc'->>'name';
+  end if;
   d := d || (patch - 'hp');
   if patch ? 'hp' then d := d || jsonb_build_object('hp', greatest(0, (patch->>'hp')::int)); end if;
   if coalesce(hp_delta, 0) <> 0 then
@@ -535,6 +541,10 @@ begin
     if hp_delta < 0 then
       dmg := -hp_delta; t := least(tmp, dmg); tmp := tmp - t; dmg := dmg - t;
       hp := greatest(0, hp - dmg);
+      -- concentrating: the hit asks for a WIS check (at disadvantage for a hit of half max HP or more)
+      if jsonb_typeof(d->'conc') = 'object' then
+        d := d || jsonb_build_object('concCheck', jsonb_build_object('dmg', -hp_delta, 'half', mx > 0 and -hp_delta * 2 >= mx, 'at', now()));
+      end if;
     else
       hp := case when mx > 0 then least(mx, hp + hp_delta) else hp + hp_delta end;
     end if;
@@ -687,8 +697,9 @@ revoke insert, update on public.rolls from authenticated;
 grant select, delete on public.rolls to authenticated;
 drop policy if exists "the table sees its rolls" on public.rolls;
 drop policy if exists "DM clears rolls" on public.rolls;
+-- a secret roll (hidden) reaches only the DM and whoever rolled it
 create policy "the table sees its rolls" on public.rolls for select to authenticated
-  using (public.is_admin() or (not hidden and public.is_member(campaign_id)));
+  using (public.is_admin() or user_id = auth.uid() or (not hidden and public.is_member(campaign_id)));
 create policy "DM clears rolls" on public.rolls for delete to authenticated using (public.is_admin());
 
 -- dice: up to six terms like 2d6, d20, +3, -1 (at most 50 dice of up to 1000 sides each).
@@ -705,7 +716,6 @@ declare
 begin
   if me is null then raise exception 'Sign in first'; end if;
   if not (adm or public.is_member(c)) then raise exception 'You are not in this campaign'; end if;
-  if secret and not adm then raise exception 'Only the DM can roll in secret'; end if;
   if ch is not null and not exists (select 1 from characters x where x.id = ch and (x.owner_id = me or adm)) then raise exception 'That is not your character'; end if;
   expr := lower(regexp_replace(coalesce(dice, ''), '\s', '', 'g'));
   if expr !~ '^[+-]?([0-9]{0,2}d[0-9]{1,4}|[0-9]{1,4})([+-]([0-9]{0,2}d[0-9]{1,4}|[0-9]{1,4})){0,5}$' then raise exception 'Write dice like 2d6+3 or d20'; end if;
@@ -1198,7 +1208,9 @@ alter table public.handouts enable row level security;
 revoke all on public.handouts from anon;
 drop policy if exists "shown to the party" on public.handouts;
 drop policy if exists "DM writes handouts" on public.handouts;
-create policy "shown to the party" on public.handouts for select to authenticated using (public.is_admin() or (shown and public.is_member(campaign_id)));
+-- to_users: shown only to these players (null: everyone in the campaign)
+alter table public.handouts add column if not exists to_users uuid[];
+create policy "shown to the party" on public.handouts for select to authenticated using (public.is_admin() or (shown and public.is_member(campaign_id) and (to_users is null or auth.uid() = any(to_users))));
 create policy "DM writes handouts" on public.handouts for all to authenticated using (public.is_admin()) with check (public.is_admin());
 do $$
 begin
@@ -1212,7 +1224,8 @@ begin
     execute 'drop policy if exists "handout pictures: DM deletes" on storage.objects';
     execute $p$create policy "handout pictures: shown to the party" on storage.objects for select to authenticated using (
       bucket_id = 'handouts' and (public.is_admin() or exists (
-        select 1 from public.handouts h where h.id::text = split_part(storage.objects.name, '/', 1) and h.shown and public.is_member(h.campaign_id))))$p$;
+        select 1 from public.handouts h where h.id::text = split_part(storage.objects.name, '/', 1) and h.shown and public.is_member(h.campaign_id)
+          and (h.to_users is null or auth.uid() = any(h.to_users)))))$p$;
     execute $p$create policy "handout pictures: DM uploads" on storage.objects for insert to authenticated with check (bucket_id = 'handouts' and public.is_admin())$p$;
     execute $p$create policy "handout pictures: DM changes" on storage.objects for update to authenticated using (bucket_id = 'handouts' and public.is_admin())$p$;
     execute $p$create policy "handout pictures: DM deletes" on storage.objects for delete to authenticated using (bucket_id = 'handouts' and public.is_admin())$p$;
@@ -1471,9 +1484,9 @@ begin
   select * into tok from public.battle_tokens where id = t;
   if tok.id is null or tok.hidden then raise exception 'That token isn''t on the map.'; end if;
   if not public.is_admin() then
-    if tok.kind <> 'pc' or tok.character_id is null or not public.is_member(tok.campaign_id)
+    if not (tok.kind = 'pc' or tok.companion_id is not null) or tok.character_id is null or not public.is_member(tok.campaign_id)
        or not exists (select 1 from public.characters c where c.id = tok.character_id and c.owner_id = auth.uid()) then
-      raise exception 'You can only move your own character.';
+      raise exception 'You can only move your own character and companions.';
     end if;
   end if;
   update public.battle_tokens set x = greatest(-10, least(1000, nx)), y = greatest(-10, least(1000, ny)), updated_at = now() where id = t;
@@ -1550,3 +1563,316 @@ create or replace function public.keep_alive() returns timestamptz
 language sql stable set search_path = public as $$ select now() $$;
 revoke all on function public.keep_alive() from public;
 grant execute on function public.keep_alive() to anon, authenticated;
+
+-- =====================================================================
+--  Battle map pings and token auras.
+--  battle_ping: anyone at the table flashes a square on every screen (kept in battle_state.data.ping); the DM's can
+--  also bring everyone's view there (pull). battle_aura: a ring round a token, set by the DM or the character's player.
+-- =====================================================================
+alter table public.battle_tokens add column if not exists aura jsonb check (aura is null or (jsonb_typeof(aura) = 'object' and length(aura::text) <= 200));
+create or replace function public.battle_ping(c uuid, m text, px numeric, py numeric, pid text, pull boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+declare ping jsonb;
+begin
+  if not (public.is_admin() or public.is_member(c)) then raise exception 'You''re not at this table.'; end if;
+  if px < -10 or px > 1000 or py < -10 or py > 1000 then raise exception 'That''s off the map.'; end if;
+  ping := jsonb_build_object('id', left(coalesce(pid, gen_random_uuid()::text), 40), 'm', left(coalesce(m, ''), 40), 'x', px, 'y', py,
+    'by', auth.uid()::text, 'at', now(), 'pull', coalesce(pull, false) and public.is_admin());
+  insert into public.battle_state (campaign_id, data, updated_at) values (c, jsonb_build_object('ping', ping), now())
+    on conflict (campaign_id) do update set data = public.battle_state.data || jsonb_build_object('ping', ping), updated_at = now();
+end $$;
+revoke all on function public.battle_ping(uuid, text, numeric, numeric, text, boolean) from public, anon;
+grant execute on function public.battle_ping(uuid, text, numeric, numeric, text, boolean) to authenticated;
+create or replace function public.battle_aura(t uuid, aura jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare k public.battle_tokens;
+begin
+  select * into k from public.battle_tokens where id = t;
+  if not found then raise exception 'That token has gone.'; end if;
+  if not (public.is_admin() or ((k.kind = 'pc' or k.companion_id is not null) and exists (select 1 from public.characters c where c.id = k.character_id and c.owner_id = auth.uid()))) then
+    raise exception 'Only the DM, or this character''s player, can change its aura.';
+  end if;
+  if aura is not null and (jsonb_typeof(aura) <> 'object' or coalesce((aura->>'ft')::int, 0) not between 1 and 120 or length(coalesce(aura->>'name', '')) > 40) then
+    raise exception 'An aura is 1 to 120 ft, with a short name.';
+  end if;
+  update public.battle_tokens set aura = case when aura is null then null else jsonb_build_object('ft', (aura->>'ft')::int, 'name', left(coalesce(aura->>'name', ''), 40)) end,
+    updated_at = now() where id = t;
+end $$;
+revoke all on function public.battle_aura(uuid, jsonb) from public, anon;
+grant execute on function public.battle_aura(uuid, jsonb) to authenticated;
+
+
+-- =====================================================================
+--  Companions: summons, tames, mounts and familiars, each with its own card (HP, Min hit, stats, attacks).
+--  A player fills a card in and the DM approves it (and may change the numbers), sends it back, or turns it down.
+--  Spell and Summoner summons are templates: once approved, Summon makes a fresh copy for the fight (temp), and
+--  copies go when the fight ends, or when the caster stops concentrating on the spell. Tames, mounts and
+--  familiars are kept. Live state (HP, temp HP, statuses, wildness) changes only through companion_play.
+-- =====================================================================
+create table if not exists public.companions (
+  id           uuid primary key default gen_random_uuid(),
+  character_id uuid not null references public.characters(id) on delete cascade,
+  kind         text not null check (kind in ('summon', 'spell', 'tame', 'mount', 'familiar')),
+  name         text not null check (length(name) between 1 and 80),
+  is_template  boolean not null default false,
+  template_id  uuid references public.companions(id) on delete cascade,
+  temp         boolean not null default false,
+  data         jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and length(data::text) <= 8000),
+  live         jsonb not null default '{}'::jsonb check (jsonb_typeof(live) = 'object' and length(live::text) <= 4000),
+  status       text not null default 'pending' check (status in ('pending', 'returned', 'declined', 'approved')),
+  dm_note      text check (dm_note is null or length(dm_note) <= 600),
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists companions_char_idx on public.companions(character_id);
+alter table public.companions enable row level security;
+revoke all on public.companions from anon, authenticated;
+grant select, delete on public.companions to authenticated;
+drop policy if exists "companions: owner, DM, or the party once approved" on public.companions;
+drop policy if exists "companions: owner or DM lets one go" on public.companions;
+create policy "companions: owner, DM, or the party once approved" on public.companions for select to authenticated
+  using (public.is_admin() or public.owns_character(character_id) or (status = 'approved' and public.play_visible(character_id)));
+create policy "companions: owner or DM lets one go" on public.companions for delete to authenticated
+  using (public.is_admin() or public.owns_character(character_id));
+
+create or replace function public.companion_clean(d jsonb) returns jsonb
+language sql immutable as $$
+  select case when d is null or jsonb_typeof(d) <> 'object' then '{}'::jsonb else d - 'conc' end
+$$;
+
+-- a player writes or rewrites a card (it goes to the DM); the DM's own cards are approved straight away
+create or replace function public.companion_save(cid uuid, ch uuid, k text, nm text, d jsonb, tpl boolean default false) returns public.companions
+language plpgsql security definer set search_path = public as $$
+declare r public.companions; adm boolean := public.is_admin();
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if k not in ('summon', 'spell', 'tame', 'mount', 'familiar') then raise exception 'Pick what kind of companion it is'; end if;
+  nm := left(trim(coalesce(nm, '')), 80);
+  if nm = '' then raise exception 'Give it a name'; end if;
+  d := public.companion_clean(d);
+  if length(d::text) > 8000 then raise exception 'That card is too long'; end if;
+  tpl := coalesce(tpl, false) or k in ('summon', 'spell');
+  if cid is null then
+    if not (adm or public.owns_character(ch)) then raise exception 'That is not your character'; end if;
+    insert into public.companions (character_id, kind, name, is_template, data, status, live)
+      values (ch, k, nm, tpl, d, case when adm then 'approved' else 'pending' end,
+        case when adm and not tpl then jsonb_build_object('hp', coalesce((d->>'max')::int, 0)) else '{}'::jsonb end)
+      returning * into r;
+    return r;
+  end if;
+  select * into r from public.companions where id = cid for update;
+  if not found then raise exception 'That companion has gone'; end if;
+  if r.template_id is not null then raise exception 'Change the summon itself, not this copy'; end if;
+  if not adm then
+    if not public.owns_character(r.character_id) then raise exception 'That is not your companion'; end if;
+    if r.status = 'approved' then raise exception 'Your DM has approved this one; ask them to change it'; end if;
+  end if;
+  update public.companions set kind = k, name = nm, is_template = tpl, data = d,
+    status = case when adm then r.status else 'pending' end, updated_at = now()
+    where id = cid returning * into r;
+  return r;
+end $$;
+revoke all on function public.companion_save(uuid, uuid, text, text, jsonb, boolean) from public, anon;
+grant execute on function public.companion_save(uuid, uuid, text, text, jsonb, boolean) to authenticated;
+
+-- the DM approves (with any changes), sends back with a note, or turns down
+create or replace function public.companion_review(cid uuid, verdict text, nm text default null, d jsonb default null, note text default null) returns public.companions
+language plpgsql security definer set search_path = public as $$
+declare r public.companions;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can do that'; end if;
+  if verdict not in ('approve', 'return', 'decline') then raise exception 'Approve, send back or turn down'; end if;
+  select * into r from public.companions where id = cid for update;
+  if not found then raise exception 'That companion has gone'; end if;
+  if d is not null then d := public.companion_clean(d); if length(d::text) > 8000 then raise exception 'That card is too long'; end if; end if;
+  update public.companions set
+    name = coalesce(nullif(left(trim(coalesce(nm, '')), 80), ''), name),
+    data = coalesce(d, data),
+    status = case verdict when 'approve' then 'approved' when 'return' then 'returned' else 'declined' end,
+    dm_note = case when verdict = 'approve' then null else left(note, 600) end,
+    live = case when verdict = 'approve' and not is_template and not (live ? 'hp') then jsonb_build_object('hp', coalesce((coalesce(d, data)->>'max')::int, 0)) else live end,
+    updated_at = now()
+    where id = cid returning * into r;
+  return r;
+end $$;
+revoke all on function public.companion_review(uuid, text, text, jsonb, text) from public, anon;
+grant execute on function public.companion_review(uuid, text, text, jsonb, text) to authenticated;
+
+-- Summon: a fresh copy of an approved template for this fight, at full HP (on the battle map too, next to its
+-- caster, when the campaign's battle map is up and the caster has a token there)
+create or replace function public.companion_summon(tid uuid, conc boolean default false) returns public.companions
+language plpgsql security definer set search_path = public as $$
+declare t public.companions; r public.companions; camp uuid; st jsonb; pc public.battle_tokens; n int;
+begin
+  select * into t from public.companions where id = tid;
+  if not found or not t.is_template then raise exception 'That summon has gone'; end if;
+  if not (public.is_admin() or public.owns_character(t.character_id)) then raise exception 'That is not your summon'; end if;
+  if t.status <> 'approved' then raise exception 'Your DM hasn''t approved this summon yet'; end if;
+  select count(*) into n from public.companions where template_id = tid;
+  insert into public.companions (character_id, kind, name, is_template, template_id, temp, data, live, status)
+    values (t.character_id, t.kind, case when n > 0 then left(t.name, 76) || ' ' || (n + 1) else t.name end, false, tid, true,
+      t.data || jsonb_build_object('conc', coalesce(conc, false)), jsonb_build_object('hp', coalesce((t.data->>'max')::int, 0)), 'approved')
+    returning * into r;
+  select campaign_id into camp from public.characters where id = t.character_id;
+  if camp is not null and to_regclass('public.battle_state') is not null then
+    select data into st from public.battle_state where campaign_id = camp;
+    if st is not null and coalesce((st->>'on')::boolean, false) and st->>'map' is not null then
+      select * into pc from public.battle_tokens where map_id = (st->>'map')::uuid and character_id = t.character_id and kind = 'pc' limit 1;
+      if pc.id is not null then
+        insert into public.battle_tokens (campaign_id, map_id, kind, character_id, companion_id, label, x, y, size)
+          values (camp, pc.map_id, 'npc', t.character_id, r.id, left(r.name, 60), least(1000, pc.x + 1), pc.y, 1);
+      end if;
+    end if;
+  end if;
+  return r;
+end $$;
+revoke all on function public.companion_summon(uuid, boolean) from public, anon;
+grant execute on function public.companion_summon(uuid, boolean) to authenticated;
+
+-- live state, like play_change: damage comes off temp HP first; patch replaces whole keys (statuses, temp, wildness…)
+create or replace function public.companion_play(cid uuid, hp_delta int default 0, patch jsonb default '{}'::jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r public.companions; d jsonb; hp int; mx int; tmp int; dmg int; t int;
+begin
+  select * into r from public.companions where id = cid for update;
+  if not found then raise exception 'That companion has gone'; end if;
+  if not (public.is_admin() or public.owns_character(r.character_id)) then raise exception 'Only its player, or the DM, can change this'; end if;
+  if r.is_template or r.status <> 'approved' then raise exception 'Only an approved companion has HP to track'; end if;
+  if patch is null or jsonb_typeof(patch) <> 'object' then patch := '{}'::jsonb; end if;
+  if length(patch::text) > 3000 then raise exception 'That''s too much to save at once'; end if;
+  d := r.live || (patch - 'hp');
+  if patch ? 'hp' then d := d || jsonb_build_object('hp', greatest(0, (patch->>'hp')::int)); end if;
+  if coalesce(hp_delta, 0) <> 0 then
+    mx := coalesce((r.data->>'max')::int, 0); hp := coalesce((d->>'hp')::int, mx); tmp := greatest(0, coalesce((d->>'temp')::int, 0));
+    if hp_delta < 0 then dmg := -hp_delta; t := least(tmp, dmg); tmp := tmp - t; dmg := dmg - t; hp := greatest(0, hp - dmg);
+    else hp := case when mx > 0 then least(mx, hp + hp_delta) else hp + hp_delta end; end if;
+    d := d || jsonb_build_object('hp', hp, 'temp', tmp);
+  end if;
+  update public.companions set live = d, updated_at = now() where id = cid;
+  return d;
+end $$;
+revoke all on function public.companion_play(uuid, int, jsonb) from public, anon;
+grant execute on function public.companion_play(uuid, int, jsonb) to authenticated;
+
+-- a roll in the companion's name (its attacks, its initiative), into the campaign's dice log
+create or replace function public.companion_roll(cid uuid, what text, dice text, need int default null, mode text default 'normal', bonus int default 0) returns public.rolls
+language plpgsql security definer set search_path = public as $$
+declare r public.companions; camp uuid; row public.rolls;
+begin
+  select * into r from public.companions where id = cid;
+  if not found then raise exception 'That companion has gone'; end if;
+  if not (public.is_admin() or public.owns_character(r.character_id)) then raise exception 'That is not your companion'; end if;
+  select campaign_id into camp from public.characters where id = r.character_id;
+  if camp is null then raise exception 'Put the character in a campaign to roll into its dice log'; end if;
+  row := public.roll_dice(camp, r.character_id, what, dice, need, mode, bonus, 0, false, false);
+  update public.rolls set who = left(r.name, 80), detail = detail || jsonb_build_object('companion', r.id) where id = row.id returning * into row;
+  return row;
+end $$;
+revoke all on function public.companion_roll(uuid, text, text, int, text, int) from public, anon;
+grant execute on function public.companion_roll(uuid, text, text, int, text, int) to authenticated;
+
+-- the fight is over: every summoned copy belonging to these characters goes
+create or replace function public.companion_end_fight(chars uuid[]) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not public.is_admin() then raise exception 'Only the DM ends fights'; end if;
+  delete from public.companions where temp and character_id = any(coalesce(chars, '{}'::uuid[]));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.companion_end_fight(uuid[]) from public, anon;
+grant execute on function public.companion_end_fight(uuid[]) to authenticated;
+
+-- a kept companion (a tame, a mount, a familiar) put on the battle map beside its owner
+create or replace function public.companion_token(cid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare r public.companions; camp uuid; st jsonb; pc public.battle_tokens; mp uuid;
+begin
+  select * into r from public.companions where id = cid;
+  if not found or r.is_template or r.status <> 'approved' then raise exception 'Only an approved companion goes on the map'; end if;
+  if not (public.is_admin() or public.owns_character(r.character_id)) then raise exception 'That is not your companion'; end if;
+  select campaign_id into camp from public.characters where id = r.character_id;
+  select data into st from public.battle_state where campaign_id = camp;
+  if camp is null or st is null or not coalesce((st->>'on')::boolean, false) or st->>'map' is null then raise exception 'The battle map isn''t up'; end if;
+  mp := (st->>'map')::uuid;
+  if exists (select 1 from public.battle_tokens where map_id = mp and companion_id = cid) then return; end if;
+  select * into pc from public.battle_tokens where map_id = mp and character_id = r.character_id and kind = 'pc' limit 1;
+  insert into public.battle_tokens (campaign_id, map_id, kind, character_id, companion_id, label, x, y, size)
+    values (camp, mp, 'npc', r.character_id, r.id, left(r.name, 60), coalesce(least(1000, pc.x + 1), 1), coalesce(pc.y, 1),
+      case when r.kind = 'mount' then 2 else 1 end);
+end $$;
+revoke all on function public.companion_token(uuid) from public, anon;
+grant execute on function public.companion_token(uuid) to authenticated;
+
+alter table public.battle_tokens add column if not exists companion_id uuid references public.companions(id) on delete cascade;
+
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'companions') then
+    alter publication supabase_realtime add table public.companions;
+  end if;
+end $$;
+
+-- =====================================================================
+--  The calendar: each campaign's in-world date (a day number counted by the world calendar, whose weekdays and
+--  months live in site_settings 'calendar'), a log of days passed and journeys, where the party is, and events
+--  pinned to days. Players see an event only once the DM shows it. Atlas maps get a scale (two pins and the miles
+--  between them) for measuring routes.
+-- =====================================================================
+create table if not exists public.campaign_calendar (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  day         int not null check (day between 0 and 100000000),
+  log         jsonb not null default '[]'::jsonb check (jsonb_typeof(log) = 'array' and length(log::text) <= 60000),
+  here        jsonb check (here is null or (jsonb_typeof(here) = 'object' and length(here::text) <= 400)),
+  updated_at  timestamptz not null default now()
+);
+alter table public.campaign_calendar enable row level security;
+revoke all on public.campaign_calendar from anon;
+drop policy if exists "calendar: the party reads" on public.campaign_calendar;
+drop policy if exists "calendar: DM keeps it" on public.campaign_calendar;
+create policy "calendar: the party reads" on public.campaign_calendar for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "calendar: DM keeps it" on public.campaign_calendar for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.calendar_events (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  day         int not null check (day between 0 and 100000000),
+  title       text not null check (length(title) between 1 and 120),
+  note        text check (note is null or length(note) <= 2000),
+  shown       boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+create index if not exists calendar_events_camp_idx on public.calendar_events(campaign_id, day);
+alter table public.calendar_events enable row level security;
+revoke all on public.calendar_events from anon;
+drop policy if exists "events: shown ones to the party" on public.calendar_events;
+drop policy if exists "events: DM keeps them" on public.calendar_events;
+create policy "events: shown ones to the party" on public.calendar_events for select to authenticated using (public.is_admin() or (shown and public.is_member(campaign_id)));
+create policy "events: DM keeps them" on public.calendar_events for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+alter table public.contracts add column if not exists due_day int check (due_day is null or due_day between 0 and 100000000);
+
+create table if not exists public.atlas_scale (
+  map_id     uuid primary key references public.atlas(id) on delete cascade,
+  a          uuid not null references public.atlas_pins(id) on delete cascade,
+  b          uuid not null references public.atlas_pins(id) on delete cascade,
+  miles      numeric not null check (miles > 0 and miles <= 100000),
+  aspect     real not null default 1 check (aspect > 0 and aspect < 20),
+  updated_at timestamptz not null default now(),
+  check (a <> b)
+);
+alter table public.atlas_scale enable row level security;
+revoke all on public.atlas_scale from anon;
+drop policy if exists "scale: with a revealed map" on public.atlas_scale;
+drop policy if exists "scale: DM sets it" on public.atlas_scale;
+create policy "scale: with a revealed map" on public.atlas_scale for select to authenticated using (
+  public.is_admin() or exists (select 1 from public.atlas x where x.id = map_id and x.revealed));
+create policy "scale: DM sets it" on public.atlas_scale for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'campaign_calendar') then
+    alter publication supabase_realtime add table public.campaign_calendar;
+  end if;
+end $$;

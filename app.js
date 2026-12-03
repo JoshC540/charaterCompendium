@@ -13,7 +13,7 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', cal: 'Calendar', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
   const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
 
@@ -462,7 +462,7 @@
     { key: 'home', label: 'Home', tabs: ['all'] },
     { key: 'character', label: 'Character', tabs: ['chars'] },
     { key: 'handbook', label: 'Handbook', tabs: ['race', 'class', 'subclass', 'spell', 'finals', 'adv', 'god', 'craft'] },
-    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'notes', 'atlas', 'screen'] },
+    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'cal', 'notes', 'atlas', 'screen'] },
     { key: 'dm', label: 'DM', tabs: DM_TABS, dm: true },
   ];
   const lastInGroup = {};
@@ -490,6 +490,7 @@
       class: 'subtab', 'aria-current': on ? 'page' : null,
       onclick: () => go(state.tab === (to || t) ? { tab: to || t } : { tab: to || t, sel: null, mon: '', tpl: '', rs: '' }, true),
     }, label || TYPE_LABEL[t], !label && c[t] != null && !DOC_TYPES.includes(t) ? el('span', { class: 'n' }, String(c[t])) : null);
+    sub.classList.toggle('dm', !!(cur && cur.key === 'dm'));
     if (cur && cur.key === 'dm') {
       // the DM's pages in two groups: running the session, and preparing for it. The bestiary's volumes are one page.
       const VOL = ['beast', 'vol2', 'vol3', 'named'];
@@ -500,9 +501,9 @@
         ...grp('Prep', subBtn('beast', 'Bestiary', VOL.includes(state.tab), lastVol), subBtn('forge', null, state.tab === 'forge'),
           subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules'), subBtn('mapmaker', null, state.tab === 'mapmaker')),
         // the players' things live with the players; these take the DM straight there
-        ...grp('Site', subBtn('fx', null, state.tab === 'fx')),
-        ...grp('Players', el('button', { class: 'subtab', onclick: () => go({ tab: 'chars', char: '', sel: null }, true) }, 'Characters and grants'),
-          Finals ? el('button', { class: 'subtab', onclick: () => go({ tab: 'finals', pick: 'access', sel: null }, true) }, 'Who sees final classes') : null));
+        // characters and grants are under the Character tab above, so only the site-wide settings sit here
+        ...grp('Site', subBtn('fx', null, state.tab === 'fx'),
+          Finals ? el('button', { class: 'subtab', onclick: () => go({ tab: 'finals', pick: 'access', sel: null }, true) }, 'Final class access') : null));
     } else sub.replaceChildren(...subTabs.map(t => subBtn(t, null, state.tab === t)));
     const more = $('#sub-more');
     const edge = () => {
@@ -565,15 +566,17 @@
     if (state.tab === 'spell') {
       kids.push(select([{ value: '', label: 'All schools' }, ...DB.schools.map(s => ({ value: s, label: s }))], state.school, v => go({ school: v }, false), 'School'));
       if (!state.cmp) kids.push(select(sourceOptions(), state.source, v => go({ source: v }, false), 'Available to'));
-      kids.push(el('span', { class: 'filter-sep' }));
-      kids.push(el('div', { class: 'chip-row', role: 'group', 'aria-label': 'Tier' }, ...[0, 1, 2, 3, 4, 5, 6].map(t =>
-        el('button', { class: 'chip' + (state.tier === t ? ' on' : ''), 'aria-pressed': String(state.tier === t), onclick: () => go({ tier: t }, false) }, t ? `Tier ${t}` : 'All tiers'))));
       if (Spellbook) {
         // what a spell does, read from its own text: damage, healing, control, utility, reactions, bonus actions
-        const kinds = [['', 'Any type'], ...Spellbook.KINDS.filter(([k]) => k !== 'fresh' || Spellbook.activeLabel())];
-        kids.push(el('div', { class: 'chip-row kind-row', role: 'group', 'aria-label': 'Type of spell' }, ...kinds.map(([k, label]) =>
-          el('button', { class: 'chip' + (state.kind === k ? ' on' : '') + (k === 'fresh' ? ' fresh' : ''), 'aria-pressed': String(state.kind === k), onclick: () => go({ kind: state.kind === k ? '' : k }, false) }, label))));
+        const kinds = Spellbook.KINDS.filter(([k]) => k !== 'fresh');
+        kids.push(select([{ value: '', label: 'Any type' }, ...kinds.map(([k, label]) => ({ value: k, label }))], state.kind === 'fresh' ? '' : state.kind, v => go({ kind: v }, false), 'Type of spell'));
       }
+      if (Spellbook && Spellbook.activeLabel())
+        kids.push(el('button', { class: 'chip fresh' + (state.kind === 'fresh' ? ' on' : ''), 'aria-pressed': String(state.kind === 'fresh'), onclick: () => go({ kind: state.kind === 'fresh' ? '' : 'fresh' }, false) }, 'New & changed'));
+      // the tiers as one compact switch: Tier  All 1 2 3 4 5 6
+      kids.push(el('div', { class: 'seg-row', role: 'group', 'aria-label': 'Tier' }, el('span', { class: 'seg-lbl', 'aria-hidden': 'true' }, 'Tier'),
+        el('div', { class: 'seg' }, ...[0, 1, 2, 3, 4, 5, 6].map(t =>
+          el('button', { class: 'seg-b' + (state.tier === t ? ' on' : ''), 'aria-pressed': String(state.tier === t), 'aria-label': t ? `Tier ${t}` : 'All tiers', onclick: () => go({ tier: t }, false) }, t ? String(t) : 'All')))));
     }
     f.replaceChildren(...kids);
   }
@@ -744,6 +747,7 @@
         showType ? el('span', { class: `badge ${i.type}` }, TYPE_ONE[i.type]) : null,
         el('span', { class: 'card-name', html: highlight(i.name, tokens) }),
         i.type === 'spell' && i.dice ? el('span', { class: 'dice' }, i.dice) : null,
+        sp && i.conc ? el('span', { class: 'badge conc', title: 'Needs concentration' }, 'Concentration') : null,
         sp && Spellbook ? Spellbook.seal(i) : null,
         sp && i.alsoSchools && i.alsoSchools.length ? el('span', { class: 'sh-with' }, 'Shared with ' + sharedWith(i, state.tab === 'spell' && state.school).map(x => x.replace(/ Magic$/, '')).join(', ')) : null,
         i.upcoming ? el('span', { class: 'badge soon' }, 'Coming soon') : null,
@@ -834,7 +838,7 @@
     const camp = Table && Table.campaign ? Table.campaign() : null;
     const start = !hero && mine && !mine.length ? el('button', { class: 'home-notes chars', onclick: () => go({ tab: 'chars', char: 'new' }, true) }, el('span', { class: 'lbl' }, 'Make your character'), el('span', { class: 'hint' }, 'You haven’t saved one yet.'), el('span', { class: 'go' }, 'Start →')) : null;
     return el('section', { class: 'hm' },
-      el('div', { class: 'hm-head' }, el('p', { class: 'kick' }, 'Your table'), el('h1', {}, camp ? camp.name : 'Welcome back'), el('span', { class: 'orn', 'aria-hidden': 'true' })),
+      el('div', { class: 'hm-head' }, el('p', { class: 'kick' }, 'Your table'), el('h1', {}, camp ? camp.name : 'Welcome back'), camp && Calendar ? Calendar.homeDate(camp.id) : null, el('span', { class: 'orn', 'aria-hidden': 'true' })),
       el('div', { class: 'hm-grid' },
         el('div', { class: 'hm-main' }, hero || start || (mine === null ? el('p', { class: 'hint' }, 'Opening your characters…') : null),
           others.length ? el('div', { class: 'yt-chars' }, ...others) : null,
@@ -951,7 +955,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Final classes are unavailable'), 'finals.js didn’t load.')); }
       return;
     }
-    if (['party', 'shops', 'jobs', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'screen'].includes(state.tab)) {
       if (Table) Table.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'This page is unavailable'), 'table.js didn’t load.')); }
       return;
@@ -1322,7 +1326,7 @@
       if (!shown) document.title = 'Final classes · Player’s Handbook';
       return;
     }
-    if (['party', 'shops', 'jobs', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'screen'].includes(state.tab)) {
       const shown = Table ? Table.renderDetail(pane) : false;
       if (!shown) { pane.replaceChildren(); document.body.classList.remove('has-detail'); }
       else document.body.classList.add('has-detail');
@@ -1365,7 +1369,7 @@
     if (i.type === 'class') kicker.push(i.category);
     if (i.type === 'race') kicker.push(i.group);
     if (i.type === 'subclass') kicker.push(i.group.title);
-    if (i.type === 'spell') { kicker.push(`${i.school} · Tier ${i.tier}`); const sl = Spellbook && Spellbook.seal(i, true); if (sl) kicker.push(sl); }
+    if (i.type === 'spell') { kicker.push(`${i.school} · Tier ${i.tier}`); if (i.conc) kicker.push(el('span', { class: 'badge conc', title: 'Concentration: one spell at a time; taking damage calls for a WIS check (at disadvantage for a hit of half your max HP or more), and failing ends it' }, 'Concentration')); const sl = Spellbook && Spellbook.seal(i, true); if (sl) kicker.push(sl); }
     if (DOC_TYPES.includes(i.type) && i.name !== i.chapter) kicker.push(i.chapter);
     if (i.upcoming) kicker.push(el('span', { class: 'badge soon' }, 'Coming soon'));
     if (i.sixth) kicker.push(lockBadge('sixth', 'Sixth'));
@@ -1503,6 +1507,8 @@
     try {
       const stP = fetch('content/statuses.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
       const chP = fetch('content/spell-changes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      // which spells need concentration (content/concentration.md: "- Spell name" per line)
+      const coP = fetch('content/concentration.md', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '');
       const entries = await Promise.all(TYPES.map(async t => {
         const r = await fetch(FILES[t], { cache: 'no-cache' });
         if (!r.ok) throw new Error(`${FILES[t]}: ${r.status}`);
@@ -1512,6 +1518,13 @@
       const texts = Object.fromEntries(entries);
       texts.adv = texts.adv.replace('{{status-effects}}', () => statusMd(STATUSES));
       build(texts);
+      // "- Spell name", or "- Spell name | School" where two schools share the name ("| School | 3" adds the tier)
+      const conc = new Set(String(await coP).replace(/<!--[\s\S]*?-->/g, '').split('\n').map(l => l.match(/^\s*-\s+(.+?)\s*$/)).filter(Boolean)
+        .map(m => m[1].split('|').map(x => norm(x)).filter(Boolean).join('|')));
+      for (const i of DB.items) if (i.type === 'spell') {
+        const k = norm(i.name), sc = norm(i.school);
+        if (conc.has(k) || conc.has(k + '|' + sc) || conc.has(k + '|' + sc + '|' + i.tier)) i.conc = true;
+      }
       if (Spellbook) Spellbook.loadChanges(await chP);
     } catch (err) {
       console.error(err);
@@ -1580,16 +1593,18 @@
   const Portraits = window.HandbookPortraits ? window.HandbookPortraits({ el, Notes, render: () => render() }) : null;
   const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
-  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, Portraits, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Comp = window.HandbookCompanions ? window.HandbookCompanions({ el, render: () => render(), Notes, DB, statuses: () => STATUSES }) : null;
+  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, Comp, Portraits, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
-  const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes }) : null;
-  const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, Atlas, Play, Dice, Creator, classPin, Portraits }) : null;
-  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Atlas, Battle, classPin, Portraits, Creator }) : null;
+  const Calendar = window.HandbookCalendar ? window.HandbookCalendar({ el, render: () => render(), Notes, go }) : null;
+  const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes, Calendar }) : null;
+  const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, Atlas, Play, Dice, Comp, Creator, classPin, Portraits }) : null;
+  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
-  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Atlas, Dice, Table, Portraits, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
+  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Comp, Atlas, Dice, Table, Portraits, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
   boot();
 })();

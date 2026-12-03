@@ -423,7 +423,7 @@ window.HandbookSession = function (H) {
       backupNudge(),
       msg ? el('p', { class: 'notes-msg' + (/^(Done|Revealed|Hidden|Saved|Posted|\d|.*paid into|.*in the party stash)/.test(msg) ? ' ok' : ''), role: 'status' }, msg) : null,
       el('div', { class: 'lab-cols' },
-        el('div', { class: 'lab-col' }, partyCard(), encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard()),
+        el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard()),
         el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, revealCard(), lootCard(), notesCard(), backupCard()))));
   }
 

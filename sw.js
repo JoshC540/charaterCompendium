@@ -2,11 +2,11 @@
    Network first: when online you always get the latest files, and each one is saved as it arrives.
    With no connection, the saved copy is used. Only this site's own files are kept; anything from
    Supabase (notes, characters, party money, the bestiary) is never stored here and needs a connection. */
-const CACHE = 'handbook-v31';
+const CACHE = 'handbook-v39';
 const FILES = [
-  './', 'index.html', 'style.css', 'notes.js', 'play.js', 'dice.js', 'creator.js', 'bank.js', 'craft.js', 'atlas.js', 'battlemap.js', 'table.js', 'finals.js', 'fx.js', 'emblems.js', 'pins.js', 'portraits.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'mapmaker.js', 'session.js', 'lab.js', 'bestiary.js', 'spellbook.js', 'app.js', 'vendor/supabase.js',
+  './', 'index.html', 'style.css', 'notes.js', 'play.js', 'dice.js', 'companions.js', 'creator.js', 'bank.js', 'craft.js', 'calendar.js', 'atlas.js', 'battlemap.js', 'table.js', 'finals.js', 'fx.js', 'emblems.js', 'pins.js', 'portraits.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'mapmaker.js', 'session.js', 'lab.js', 'bestiary.js', 'spellbook.js', 'app.js', 'vendor/supabase.js',
   'content/races.md', 'content/classes.md', 'content/subclasses.md', 'content/spells.md', 'content/advancement.md',
-  'content/gods.md', 'content/patch-notes.md', 'content/items.json', 'content/statuses.json', 'content/spell-changes.json', 'content/starting-gear.md', 'content/lore/index.json',
+  'content/gods.md', 'content/patch-notes.md', 'content/items.json', 'content/statuses.json', 'content/spell-changes.json', 'content/starting-gear.md', 'content/lore/index.json', 'content/concentration.md',
   'fonts/cinzel-latin-700-normal.woff2', 'fonts/cinzel-latin-600-normal.woff2', 'fonts/cinzel-decorative-latin-700-normal.woff2',
   'fonts/eb-garamond-latin-400-normal.woff2', 'fonts/eb-garamond-latin-400-italic.woff2', 'fonts/eb-garamond-latin-600-normal.woff2',
   'fonts/eb-garamond-latin-600-italic.woff2', 'fonts/atkinson-hyperlegible-latin-400-normal.woff2',

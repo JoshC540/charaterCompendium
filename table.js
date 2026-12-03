@@ -42,6 +42,8 @@ window.HandbookTable = function (H) {
   const uid = () => Math.random().toString(36).slice(2, 9);
 
   /* ---------- campaigns (shared by every page here) ---------- */
+  const CAL = () => H.Calendar || null;
+
   const CAMP_KEY = 'hb-table-camp';
   let camps = null, campsBusy = false, campsErr = '', campId = lsGet(CAMP_KEY);
   let profiles = [];
@@ -407,10 +409,11 @@ window.HandbookTable = function (H) {
     meta.textContent = '';
     if (!gate(box, 'Contracts', 'The guild’s contract board for your campaign. Sign in to read it.')) return;
     if (jobsFor !== campId) { loadJobs(); box.replaceChildren(el('div', { class: 'empty' }, 'Opening the board…')); return; }
+    if (CAL()) CAL().load(campId);
     if (jobsErr) { box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, jobsErr === 'missing' ? 'The contract board isn’t set up yet' : 'Couldn’t open the board'), jobsErr === 'missing' ? (admin() ? SETUP : 'The DM hasn’t switched it on yet.') : jobsErr)); return; }
     const row = k => el('button', { type: 'button', class: 'tb-row job ' + k.status + (state.pick === k.id ? ' on' : ''), 'aria-current': state.pick === k.id ? 'true' : null, onclick: () => { jobEdit = null; say(''); go({ pick: k.id }, true); } },
       el('span', { class: 'nm' }, k.title),
-      el('span', { class: 'sub' }, [k.tier != null ? `Tier ${k.tier}` : '', k.reward_cp ? fmt(k.reward_cp) : '', k.client || ''].filter(Boolean).join(' · ')),
+      el('span', { class: 'sub' }, [k.tier != null ? `Tier ${k.tier}` : '', k.reward_cp ? fmt(k.reward_cp) : '', k.client || '', k.due_day != null && CAL() && ['open', 'taken'].includes(k.status) ? CAL().dueText(campId, k.due_day) : ''].filter(Boolean).join(' · ')),
       k.status !== 'open' ? el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' ? `Taken by ${nameOf(k.taken_by)}` : STATUS[k.status]) : null);
     const grp = (title, list) => list.length ? el('section', { class: 'tb-grp' }, el('h2', { class: 'section-head' }, title), el('div', { class: 'tb-rows' }, ...list.map(row))) : null;
     box.replaceChildren(el('div', { class: 'tb-list' },
@@ -448,6 +451,7 @@ window.HandbookTable = function (H) {
       msgBox(),
       el('dl', { class: 'tb-facts' },
         el('dt', {}, 'Reward'), el('dd', {}, k.reward_cp ? fmt(k.reward_cp) : 'None named'),
+        k.due_day != null && CAL() ? el('dt', {}, 'Due') : null, k.due_day != null && CAL() ? el('dd', {}, `${CAL().dateText(k.due_day)}${['open', 'taken'].includes(k.status) ? ` (${CAL().dueText(campId, k.due_day).split(' · ')[1] || ''})` : ''}`) : null,
         k.deadline ? el('dt', {}, 'By') : null, k.deadline ? el('dd', {}, k.deadline) : null,
         el('dt', {}, 'Posted'), el('dd', {}, day(k.created_at))),
       k.details ? el('div', { class: 'tb-details' }, ...String(k.details).split(/\n{2,}/).map(p => el('p', {}, p))) : null,
@@ -458,7 +462,7 @@ window.HandbookTable = function (H) {
         admin() && (k.status === 'open' || k.status === 'taken') ? el('button', { class: 'btn small', disabled: busy, onclick: () => closeJob(k, false) }, 'Failed') : null,
         admin() && k.status === 'draft' ? el('button', { class: 'btn small primary', disabled: busy, onclick: () => setStatus('open') }, 'Post it on the board') : null,
         admin() && k.status === 'open' ? el('button', { class: 'mini', disabled: busy, onclick: () => setStatus('withdrawn') }, 'Withdraw it') : null,
-        admin() ? el('button', { class: 'mini', onclick: () => { jobEdit = { id: k.id, title: k.title, client: k.client || '', tier: k.tier == null ? '' : String(k.tier), reward: k.reward_cp ? fmt(k.reward_cp) : '', deadline: k.deadline || '', details: k.details || '', status: k.status }; render(); } }, 'Edit') : null),
+        admin() ? el('button', { class: 'mini', onclick: () => { jobEdit = { id: k.id, title: k.title, client: k.client || '', tier: k.tier == null ? '' : String(k.tier), reward: k.reward_cp ? fmt(k.reward_cp) : '', deadline: k.deadline || '', due: k.due_day == null ? null : k.due_day, details: k.details || '', status: k.status }; render(); } }, 'Edit') : null),
     ].filter(Boolean));
     document.title = `${k.title} · Contracts · Player’s Handbook`;
     return true;
@@ -472,7 +476,7 @@ window.HandbookTable = function (H) {
       if (reward == null) { say('Write the reward like 250 gp.'); render(); return; }
       const tier = E.tier === '' ? null : Math.max(0, Math.min(20, parseInt(E.tier, 10) || 0));
       busy = true; render();
-      const row = { campaign_id: campId, title: E.title.trim().slice(0, 120), client: E.client.trim() || null, tier, reward_cp: reward, deadline: E.deadline.trim() || null, details: E.details.trim() || null,
+      const row = { campaign_id: campId, title: E.title.trim().slice(0, 120), client: E.client.trim() || null, tier, reward_cp: reward, deadline: E.deadline.trim() || null, due_day: E.due == null ? null : E.due, details: E.details.trim() || null,
         status: post && E.status === 'draft' ? 'open' : E.status };
       const r = E.id ? await sb().from('contracts').update(row).eq('id', E.id).select().single() : await sb().from('contracts').insert(row).select().single();
       busy = false;
@@ -498,6 +502,10 @@ window.HandbookTable = function (H) {
           f('Guild tier', el('input', { type: 'number', class: 'num', min: '0', max: '20', value: E.tier, oninput: e => { E.tier = e.target.value; } })),
           f('Reward', el('input', { type: 'text', value: E.reward, placeholder: '250 gp', oninput: e => { E.reward = e.target.value; } }), 'Paid into the party account when you mark it done.')),
         f('Deadline', el('input', { type: 'text', value: E.deadline, maxlength: '60', placeholder: 'Before the spring tide', oninput: e => { E.deadline = e.target.value; } })),
+        CAL() ? el('div', { class: 'tb-f' }, el('span', { class: 'k' }, 'Due on the calendar'),
+          E.due == null ? el('button', { type: 'button', class: 'mini', onclick: () => { const t = CAL().today(campId); E.due = (t == null ? CAL().toDay(1375, 1, 1) : t) + 7; render(); } }, 'Pick a day')
+            : el('span', {}, CAL().picker(E.due, n => { E.due = n; render(); }, 'Due date'), el('button', { type: 'button', class: 'mini', onclick: () => { E.due = null; render(); } }, 'No due date')),
+          el('span', { class: 'hint' }, E.due == null ? 'Optional: players see the days left on the board and the calendar.' : CAL().dueText(campId, E.due))) : null,
         f('Details', el('textarea', { rows: '6', maxlength: '3000', oninput: e => { E.details = e.target.value; } }, E.details))),
       el('div', { class: 'tb-actions' },
         E.status === 'draft' ? el('button', { class: 'btn primary', disabled: busy, onclick: () => save(true) }, 'Post it on the board') : null,
@@ -594,11 +602,14 @@ window.HandbookTable = function (H) {
         el('span', { class: 'nm' }, h.title), el('span', { class: 'sub' }, [day(h.shown_at), (camps || []).length > 1 ? cname(h.campaign_id) : ''].filter(Boolean).join(' · '))))));
   }
   // the DM's handouts for a campaign (on the Session screen)
-  let hoDm = null, hoDmFor = '', hoDraft = { title: '', body: '', url: '', file: null }, hoErr = '';
+  let hoDm = null, hoDmFor = '', hoDraft = { title: '', body: '', url: '', file: null, to: [] }, hoErr = '', hoPlayers = [];
   async function loadDmHandouts(c) {
     hoDmFor = c;
-    const r = await sb().from('handouts').select('*').eq('campaign_id', c).order('created_at', { ascending: false });
+    const [r, m] = await Promise.all([sb().from('handouts').select('*').eq('campaign_id', c).order('created_at', { ascending: false }),
+      sb().from('campaign_members').select('user_id').eq('campaign_id', c)]);
     if (hoDmFor !== c) return;
+    if (!profiles.length) { const p = await sb().from('profiles').select('id, display_name'); profiles = (p && p.data) || []; }
+    hoPlayers = ((m && m.data) || []).map(x => ({ id: x.user_id, name: (profiles.find(p => p.id === x.user_id) || {}).display_name || 'A player' })).sort((a, b) => a.name.localeCompare(b.name));
     hoErr = r.error ? (missing(r.error) ? 'missing' : friendly(r.error)) : '';
     hoDm = r.data || [];
     sign(hoDm.map(h => h.image_path));
@@ -610,7 +621,8 @@ window.HandbookTable = function (H) {
     const add = async show => {
       if (!D.title.trim()) { hoMsg = 'Give the handout a title.'; render(); return; }
       busy = true; hoMsg = 'Saving…'; render();
-      const row = { campaign_id: c, title: D.title.trim().slice(0, 120), body: D.body.trim() || null, image_url: !D.file && D.url.trim() ? D.url.trim() : null, shown: !!show, shown_at: show ? new Date().toISOString() : null };
+      const row = { campaign_id: c, title: D.title.trim().slice(0, 120), body: D.body.trim() || null, image_url: !D.file && D.url.trim() ? D.url.trim() : null, shown: !!show, shown_at: show ? new Date().toISOString() : null,
+        ...(D.to.length ? { to_users: [...D.to] } : {}) };
       const r = await sb().from('handouts').insert(row).select().single();
       if (r.error) { busy = false; hoMsg = missing(r.error) ? SETUP : friendly(r.error); render(); return; }
       if (D.file) {
@@ -623,9 +635,10 @@ window.HandbookTable = function (H) {
         } catch (e) { hoMsg = 'Saved, but the picture didn’t upload: ' + friendly(e); }
       }
       busy = false;
-      if (!/didn’t upload/.test(hoMsg)) hoMsg = show ? 'Shown to the players.' : 'Saved. Show it when the moment comes.';
-      if (show && logFn) logFn('handout', `Handout shown: ${row.title}`);
-      hoDraft = { title: '', body: '', url: '', file: null };
+      const forWhom = D.to.length ? hoPlayers.filter(p => D.to.includes(p.id)).map(p => p.name).join(', ') : '';
+      if (!/didn’t upload/.test(hoMsg)) hoMsg = show ? (forWhom ? `Shown to ${forWhom}.` : 'Shown to the players.') : 'Saved. Show it when the moment comes.';
+      if (show && logFn) logFn('handout', `Handout shown: ${row.title}${forWhom ? ` (to ${forWhom})` : ''}`);
+      hoDraft = { title: '', body: '', url: '', file: null, to: [] };
       await loadDmHandouts(c);
     };
     const toggle = async h => {
@@ -652,12 +665,17 @@ window.HandbookTable = function (H) {
         el('label', { class: 'wide' }, el('span', { class: 'k' }, 'Text'), el('textarea', { rows: '3', maxlength: '5000', placeholder: 'What it says (optional)', oninput: e => { D.body = e.target.value; } }, D.body)),
         el('label', {}, el('span', { class: 'k' }, 'Picture'), fileIn),
         el('label', {}, el('span', { class: 'k' }, 'Or a link to one'), el('input', { type: 'url', value: D.url, placeholder: 'https://…', oninput: e => { D.url = e.target.value; } })),
+        hoPlayers.length ? el('fieldset', { class: 'wide ho-to' }, el('legend', { class: 'k' }, 'Who sees it'),
+          el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !D.to.length, onchange: e => { if (e.target.checked) D.to = []; render(); } }), 'Everyone'),
+          ...hoPlayers.map(p => el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: D.to.includes(p.id), onchange: e => { D.to = e.target.checked ? [...D.to, p.id] : D.to.filter(x => x !== p.id); render(); } }), p.name)),
+          D.to.length ? el('span', { class: 'bs-fine' }, 'Only them: it doesn’t go on the table screen.') : null) : null,
         el('div', { class: 'tb-actions wide' },
           el('button', { class: 'btn small primary', disabled: busy, onclick: () => add(true) }, 'Show it now'),
           el('button', { class: 'btn small', disabled: busy, onclick: () => add(false) }, 'Save for later'))),
       hoDm && hoDm.length ? el('ul', { class: 'ho-dmlist' }, ...hoDm.slice(0, 15).map(h => el('li', {},
         el('button', { type: 'button', class: 'linkbtn', onclick: () => openHandout(h) }, h.title),
         el('span', { class: 'tb-badge ' + (h.shown ? 'on' : 'off') }, h.shown ? `Shown ${day(h.shown_at)}` : 'Not shown'),
+        Array.isArray(h.to_users) && h.to_users.length ? el('span', { class: 'bs-fine' }, `For ${hoPlayers.filter(p => h.to_users.includes(p.id)).map(p => p.name).join(', ') || 'some players'}`) : null,
         el('button', { class: 'mini', disabled: busy, onclick: () => toggle(h) }, h.shown ? 'Hide' : 'Show'),
         el('button', { class: 'mini danger', disabled: busy, onclick: () => del(h) }, 'Delete')))) : null);
   }
@@ -752,7 +770,7 @@ window.HandbookTable = function (H) {
       sb().from('fight_view').select('data').eq('campaign_id', c).maybeSingle(),
       sb().from('rolls').select('*').eq('campaign_id', c).order('created_at', { ascending: false }).limit(12),
       sb().from('table_screen').select('data').eq('campaign_id', c).maybeSingle(),
-      sb().from('handouts').select('*').eq('campaign_id', c).eq('shown', true).order('shown_at', { ascending: false }).limit(1),
+      sb().from('handouts').select('*').eq('campaign_id', c).eq('shown', true).is('to_users', null).order('shown_at', { ascending: false }).limit(1),
       wantPins ? sb().rpc('campaign_characters', { c }) : null,
     ]);
     scrBusy = false;
@@ -801,12 +819,15 @@ window.HandbookTable = function (H) {
         el('span', { class: 'nm' }, x.name),
         el('span', { class: 'hp' }, x.side === 'party' && x.max ? `${x.hp} / ${x.max}` : x.health || ''),
         x.statuses && x.statuses.length ? el('span', { class: 'sts' }, x.statuses.join(', ')) : null,
+        x.conc ? el('span', { class: 'sts conc' }, `Concentrating: ${x.conc}`) : null,
         x.saves ? el('span', { class: 'sts' }, x.saves.pass >= 3 ? 'Stable' : x.saves.fail >= 3 ? 'Dead' : `Death saves ${x.saves.pass}/${x.saves.fail}`) : null)))) : null;
     const rolls = el('section', { class: 'ts-card ts-rolls' }, el('h2', {}, 'The dice'),
       scr.rolls.length ? el('ol', { class: 'ts-rl' }, ...scr.rolls.map(x => {
         const o = x.detail && x.detail.outcome;
         return el('li', { class: o ? o : '', 'data-roll': x.id, 'data-nat': (x.detail || {}).nat || null }, el('span', { class: 'n' }, String(x.total)), el('span', { class: 't' }, el('strong', {}, x.who || ''), ' ', x.what || '', o ? el('span', { class: 'o' }, o === 'pass' || o === 'success' ? ' · Success' : o === 'fail' ? ' · Fail' : o === 'dead' ? ' · Death' : ` · ${o}`) : null));
       })) : el('p', { class: 'ts-none' }, 'No rolls yet.'));
+    const stampEl = CAL() ? CAL().stamp(scr.camp) : null;
+    const dateCard = stampEl ? el('section', { class: 'ts-card ts-date' }, stampEl) : null;
     const B = H.Battle, battle = !!(B && B.isOn(scr.camp));
     const main = battle ? null : showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, true))
       : mapRow && H.Atlas.figure ? el('section', { class: 'ts-card ts-map' }, el('h2', {}, mapRow.name), H.Atlas.figure(mapRow.id, { bare: true }))
@@ -822,7 +843,7 @@ window.HandbookTable = function (H) {
     if (battle) {
       // the battle map stays in place between redraws (so a drag or a pinch isn't cut short); only the rest is redrawn
       const node = B.view(scr.camp, { fight: d });
-      const side = el('div', { class: 'ts-side' }, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls);
+      const side = el('div', { class: 'ts-side' }, dateCard, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls);
       const old = box.firstElementChild;
       if (old && old.classList.contains('battle') && old.contains(node)) {
         for (const ch of [...old.children]) if (!ch.classList.contains('ts-main')) ch.remove();
@@ -836,7 +857,7 @@ window.HandbookTable = function (H) {
     }
     box.replaceChildren(el('div', { class: 'ts' + (fighting ? ' fighting' : '') },
       el('div', { class: 'ts-main' }, main),
-      el('div', { class: 'ts-side' }, order, rolls),
+      el('div', { class: 'ts-side' }, dateCard, order, rolls),
       msgBox(), controls));
   }
 
@@ -970,6 +991,7 @@ window.HandbookTable = function (H) {
     if (state.tab === 'party') partyView(box, meta);
     else if (state.tab === 'shops') shopsList(box, meta);
     else if (state.tab === 'jobs') jobsList(box, meta);
+    else if (state.tab === 'cal') { if (CAL()) CAL().page(box, meta, { gate, campSel, campId: () => campId }); else box.replaceChildren(el('div', { class: 'empty' }, 'calendar.js didn’t load.')); }
     else if (state.tab === 'screen') screenView(box, meta);
   }
   function renderDetail(pane) {

@@ -172,7 +172,7 @@
       const pw = el('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true });
       const btn = el('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
       const d = dialog('Sign in',
-        el('p', { class: 'dlg-note' }, reason || 'Sign in to read and write the shared session notes. Your DM gives you your login.'),
+        el('p', { class: 'dlg-note' }, reason || 'Sign in for your characters, your campaign and the table. Your DM gives you your login.'),
         el('form', {
           class: 'dlg-form', onsubmit: async e => {
             e.preventDefault();

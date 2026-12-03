@@ -79,7 +79,7 @@ window.HandbookDice = function (H) {
         return el('li', { class: 'dc-row' + (x.hidden ? ' hidden' : '') + (o ? ' ' + o : ''), 'data-roll': x.id, 'data-nat': (x.detail || {}).nat || null },
           el('span', { class: 'dc-tot' }, String(x.total)),
           el('span', { class: 'dc-main' },
-            el('span', { class: 'dc-who' }, x.who, x.hidden ? el('span', { class: 'dc-hid' }, ' · hidden') : null),
+            el('span', { class: 'dc-who' }, x.who, x.hidden ? el('span', { class: 'dc-hid' }, ' · secret') : null),
             el('span', { class: 'dc-what' }, x.what, o ? el('span', { class: 'dc-out' }, ` · ${outcomeText(o)}`) : null),
             el('span', { class: 'dc-det' }, describe(x))),
           el('span', { class: 'dc-when' }, when(x.created_at)));
@@ -117,7 +117,7 @@ window.HandbookDice = function (H) {
       if (U.busy) return;
       U.busy = true; U.msg = ''; H.render();
       const r = await sb().rpc('roll_dice', { c, ch: opts.charId || null, what, dice, need: need == null ? null : need,
-        mode: dis ? withDis(effMode) : effMode, bonus: effBonus, exh: exh >= 3 && exh <= 4 ? exh : 0, halve: need == null && !!U.halve, secret: !!(opts.dm && U.secret) });
+        mode: dis ? withDis(effMode) : effMode, bonus: effBonus, exh: exh >= 3 && exh <= 4 ? exh : 0, halve: need == null && !!U.halve, secret: !!U.secret });
       U.busy = false;
       if (r.error) U.msg = /roll_dice|function/i.test(String(r.error.message)) && /find|exist/i.test(String(r.error.message)) ? 'Run the latest supabase/setup.sql to switch on the dice.' : friendly(r.error);
       else { U.last = r.data; const L = logOf(c); if (r.data && !L.rows.some(x => x.id === r.data.id)) L.rows = [r.data, ...L.rows].slice(0, 40); }
@@ -151,7 +151,7 @@ window.HandbookDice = function (H) {
         el('button', { type: 'button', class: 'btn small primary', disabled: U.busy, onclick: free }, U.busy ? 'Rolling…' : 'Roll')),
       el('div', { class: 'dc-opts' },
         frozen || U.halve ? el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!U.halve, onchange: e => { U.halve = e.target.checked; } }), 'Halve the dice (Freeze)') : null,
-        opts.dm ? el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!U.secret, onchange: e => { U.secret = e.target.checked; H.render(); } }), 'Roll in secret (only you see it)') : null),
+        el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!U.secret, onchange: e => { U.secret = e.target.checked; H.render(); } }), opts.dm ? 'Roll in secret (only you see it)' : 'Roll in secret (only you and the DM see it)')),
       U.msg ? el('p', { class: 'notes-msg' }, U.msg) : null,
       last,
       logView(c));
@@ -169,7 +169,9 @@ window.HandbookDice = function (H) {
     F.data = now; F.loaded = true;
     if (JSON.stringify(now) !== was) redraw();
   }
-  function fightView(c, me) {
+  // init: { bonus, extras: [{ label, bonus, once }] } for this character's initiative roll (feats and quirks)
+  const initAsk = new Map();   // campaign|character → { busy, msg, extra: Set }
+  function fightView(c, me, init) {
     if (!c) return null;
     if (!fights.has(c)) fights.set(c, { data: null, loaded: false, ch: null, timer: 0, seen: 0, busy: false });
     const F = fights.get(c);
@@ -185,14 +187,51 @@ window.HandbookDice = function (H) {
     const d = F.data;
     if (!d || !d.active || !Array.isArray(d.order) || !d.order.length) return null;
     const i = d.order.findIndex(x => x.now), nx = i >= 0 ? d.order.slice(i + 1).concat(d.order.slice(0, i)).find(x => x.health !== 'Down') : null;
+    // before the first turn: roll your initiative here, and it goes into the DM's tracker
+    const mineRow = me && !d.started ? d.order.find(x => x.charId === me) : null;
+    let initBox = null;
+    if (mineRow) {
+      const k = c + '|' + me;
+      if (!initAsk.has(k)) initAsk.set(k, { busy: false, msg: '', extra: new Set() });
+      const A = initAsk.get(k), I = init || { bonus: 0, extras: [] };
+      const bonus = (I.bonus | 0) + (I.extras || []).filter(x => A.extra.has(x.label)).reduce((a, x) => a + (x.bonus | 0), 0);
+      const go = async () => {
+        A.busy = true; A.msg = ''; redraw();
+        const r = await sb().rpc('roll_dice', { c, ch: me, what: 'Initiative', dice: 'd20', need: null, mode: 'normal', bonus, exh: 0, halve: false, secret: false });
+        A.busy = false;
+        A.msg = r.error ? friendly(r.error) : `You rolled ${r.data.total} for initiative.`;
+        if (!r.error) A.rolled = r.data.total;
+        redraw();
+      };
+      initBox = mineRow.init != null || A.rolled != null
+        ? el('p', { class: 'fv-init done' }, `Your initiative: ${mineRow.init != null ? mineRow.init : A.rolled}`)
+        : el('div', { class: 'fv-init' },
+          el('button', { type: 'button', class: 'btn small primary', disabled: A.busy, onclick: go }, A.busy ? 'Rolling…' : `Roll initiative · d20${bonus ? (bonus > 0 ? ' + ' : ' − ') + Math.abs(bonus) : ''}`),
+          ...(I.extras || []).map(x => el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: A.extra.has(x.label), onchange: e => { if (e.target.checked) A.extra.add(x.label); else A.extra.delete(x.label); redraw(); } }), `${x.label} (${x.bonus > 0 ? '+' : ''}${x.bonus}${x.once ? ', once a day' : ''})`)),
+          A.msg ? el('span', { class: 'bs-fine' }, A.msg) : null);
+    }
+    // your companions in the order roll their own initiative (companion_roll: d20 plus the card's bonus)
+    const compBoxes = me && !d.started ? d.order.filter(x => x.compOf === me && x.compId).map(x => {
+      const k = c + '|' + x.compId;
+      if (!initAsk.has(k)) initAsk.set(k, { busy: false, msg: '' });
+      const A = initAsk.get(k), b = x.initBonus | 0;
+      if (x.init != null || A.rolled != null) return el('p', { class: 'fv-init done' }, `${x.name}’s initiative: ${x.init != null ? x.init : A.rolled}`);
+      return el('div', { class: 'fv-init' }, el('button', { type: 'button', class: 'btn small', disabled: A.busy, onclick: async () => {
+        A.busy = true; A.msg = ''; redraw();
+        const r = await sb().rpc('companion_roll', { cid: x.compId, what: 'Initiative', dice: 'd20', need: null, mode: 'normal', bonus: b });
+        A.busy = false; A.msg = r.error ? friendly(r.error) : ''; if (!r.error) A.rolled = r.data.total; redraw();
+      } }, A.busy ? 'Rolling…' : `Roll ${x.name}’s initiative · d20${b ? (b > 0 ? ' + ' : ' − ') + Math.abs(b) : ''}`), A.msg ? el('span', { class: 'bs-fine' }, A.msg) : null);
+    }) : [];
     return el('section', { class: 'fv', 'aria-label': 'The fight' },
       el('div', { class: 'fv-h' }, el('span', { class: 'k' }, d.started ? `Fight · round ${d.round}` : 'A fight is about to start'),
         i >= 0 ? el('span', { class: 'fv-now' }, d.order[i].charId && d.order[i].charId === me ? 'Your turn' : `${d.order[i].name}’s turn`) : null,
         nx ? el('span', { class: 'bs-fine' }, `Next: ${nx.charId && nx.charId === me ? 'you' : nx.name}`) : null),
+      initBox, ...compBoxes,
       el('ol', { class: 'fv-list' }, ...d.order.map(x => el('li', { class: 'fv-row ' + x.side + (x.now ? ' now' : '') + (x.health === 'Down' ? ' down' : '') + (x.charId && x.charId === me ? ' me' : '') },
-        el('span', { class: 'nm' }, x.name, x.charId && x.charId === me ? el('span', { class: 'you' }, ' (you)') : null),
+        el('span', { class: 'nm' }, x.name, x.charId && x.charId === me ? el('span', { class: 'you' }, ' (you)') : x.compOf && x.compOf === me ? el('span', { class: 'you' }, ' (yours)') : x.owner ? el('span', { class: 'bs-fine' }, ` (${x.owner}’s)`) : null),
         el('span', { class: 'hp' }, x.side === 'party' && x.max ? `${x.hp} / ${x.max}` : x.health || ''),
         x.statuses && x.statuses.length ? el('span', { class: 'sts' }, x.statuses.join(', ')) : null,
+        x.conc ? el('span', { class: 'sts conc' }, `Concentrating: ${x.conc}`) : null,
         x.saves ? el('span', { class: 'fv-saves' }, x.saves.pass >= 3 ? 'Stable' : x.saves.fail >= 3 ? 'Dead' : `Death saves: ${x.saves.pass} passed, ${x.saves.fail} failed`) : null))));
   }
 
