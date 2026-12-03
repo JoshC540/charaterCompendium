@@ -217,6 +217,15 @@ window.HandbookFX = function (H) {
         rows.forEach(r => { const id = 'R' + r.getAttribute('data-roll'); if (seenRolls.has(id)) return; seenRolls.add(id); r.classList.add('fx-new'); const n = r.getAttribute('data-nat'); if (n === '20') r.classList.add('fx-nat20'); if (n === '1') r.classList.add('fx-nat1'); });
       });
     }
+    if (on('dice')) {
+      // the table screen's dice: rolls already there when the screen opens stay still; each new one tumbles in
+      document.querySelectorAll('.ts-rl').forEach(list => {
+        const rows = [...list.querySelectorAll(':scope > li[data-roll]')];
+        if (!seededLists.has(list) && !rows.some(r => seenRolls.has('T' + r.getAttribute('data-roll')))) { rows.forEach(r => seenRolls.add('T' + r.getAttribute('data-roll'))); seededLists.add(list); return; }
+        seededLists.add(list);
+        rows.forEach(r => { const id = 'T' + r.getAttribute('data-roll'); if (seenRolls.has(id)) return; seenRolls.add(id); r.classList.add('fx-new'); tumble(r, r.getAttribute('data-nat')); });
+      });
+    }
     document.querySelectorAll('[data-bar]').forEach(bar => { if (bar.dataset.fxSeen) return; bar.dataset.fxSeen = '1'; drain(bar); });
     document.querySelectorAll('[data-st]').forEach(x => { if (!x.style.getPropertyValue('--st')) x.style.setProperty('--st', sealColour(x.getAttribute('data-st'))); });
     const pane = document.getElementById('detail');

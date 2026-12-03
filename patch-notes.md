@@ -14,6 +14,9 @@
 - **Unlocks:** sixth subclasses ticked by the player, Prime races picked with a warning → both unlocked by your DM
 - **Race Feat 3 and 4:** "Unlocked in play" → what unlocks each one, until your DM unlocks it
 - **Custom spells and feats:** — → write a one-off spell or feat for your character and send it to your DM to approve
+- **Install the handbook:** — → add it to your phone or laptop as an app, with its own icon
+- **Table screen dice:** — → each new roll tumbles in, with natural 20s and 1s picked out
+- **Light and Dark Magic sigil:** a yin-yang → a sun and moon
 
 ## 2 Dec 2026
 

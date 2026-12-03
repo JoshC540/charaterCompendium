@@ -3624,3 +3624,14 @@ body.mm-wide .layout.no-detail { max-width: 1480px; }
 .ss-asks { margin: 10px 0 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 4px; background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
 .ss-asks-h { font: 700 12px var(--head); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 0 0 4px; }
 .ss-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 4px 0; }
+
+/* ---------- the table screen's dice (fx.js): a new roll tumbles in; natural 20s and 1s show it ---------- */
+.fx-dice .ts-rl li { position: relative; }
+.fx-dice .ts-rl li.fx-new { animation: fx-rowin .9s ease-out; }
+.fx-dice .ts-rl li.fx-rolling .n { color: var(--ink-3); animation: fx-wobble .11s linear infinite; }
+.fx-dice .ts-rl li.fx-landed .n { animation: fx-pop .38s cubic-bezier(.2, 1.6, .4, 1); }
+.fx-dice .ts-rl li.fx-nat20 { border-radius: 4px; background: radial-gradient(ellipse at 8% 50%, rgba(255, 214, 110, .4), transparent 60%); }
+.fx-dice .ts-rl li.fx-nat20 .n { color: #d9a933; text-shadow: 0 0 14px rgba(255, 200, 80, .9); }
+.fx-dice .ts-rl li.fx-nat1 { animation: fx-shake .45s; }
+.fx-dice .ts-rl li.fx-nat1 .n { color: #c23b22; }
+.fx-dice .ts-rl li .fx-sparks { left: 1.6em; }

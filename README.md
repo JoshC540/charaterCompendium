@@ -362,6 +362,8 @@ The **Crafting** tab (under Handbook) is for players: pick an item, its material
 
 ## Offline and phones
 
+**Installing it as an app:** on a phone, open the site and use the browser's **Add to Home Screen** (Safari: the share button; Chrome: the menu, then **Install app** or **Add to Home screen**). On a laptop, Chrome and Edge show an install button in the address bar. It then opens full screen with its own icon, like any app. This comes from `manifest.webmanifest` and the pictures in `icons/` (the gold d20 on dark leather); the `<link rel="manifest">` and Apple lines are at the top of `index.html`.
+
 `sw.js` keeps a copy of the site's own files (pages, rules, fonts) as they load, so once someone has visited, the rules, races, classes, spells, gods and crafting open without signal. When online it always fetches the latest files first, so updates show straight away. Nothing from Supabase is kept: notes, characters, party money, the atlas, the session screen and the bestiary need a connection. The one exception is live sheets: HP, coin, conditions and the rest changed with no signal are kept on that device and sent when it's back online. If you add a new file the site loads, add it to the list at the top of `sw.js` too.
 
 On phones (700 px wide or less), the sections (Rules, Characters, Notes and so on) are in a bar at the bottom of the screen, buttons and links are bigger, and an arrow appears beside a section's pages when there are more than fit. Long pages get a round **back to the top** button once you've scrolled down.
@@ -372,9 +374,21 @@ The site has five areas along the top (on a phone, along the bottom): **Home**, 
 
 Signed in, the home page is your table: the campaign's name, your first character large (HP, temp HP from armour, Defence and Min hit, level, with **Play mode** and **Open sheet**), your other characters, the next session vote, and what's new since last session (contracts, the latest handout, the latest note, atlas entries revealed in the last 30 days; the DM also gets a link to the Session screen), then the handbook's sections. Signed out, it's the handbook's welcome page. A section with nothing open uses the full width rather than sitting beside an empty page.
 
+## Keeping the database awake, and backups
+
+**Awake:** Supabase pauses a project on its free plan after a week with little database activity, and everything that needs signing in stops until you press **Resume project** in the Supabase dashboard. To stop that happening over a long break, `.github/workflows/keep-supabase-awake.yml` calls `keep_alive()` in the database every three days. It uses the same public key as the site, reads nothing and changes nothing.
+
+- **Setting it up (once):** run the latest `supabase/setup.sql` (it adds `keep_alive()`), then put the workflow file in the GitHub repo at exactly `.github/workflows/keep-supabase-awake.yml`. The web uploader can skip folders whose names start with a dot, so the sure way is **Add file → Create new file**, type that whole path as the name, and paste the file's contents in.
+- **Checking it works:** the repo's **Actions** tab → **Keep Supabase awake** → **Run workflow**. A green tick means the database answered.
+- GitHub stops scheduled jobs in a repo that has had no commits for 60 days and emails you first; any upload starts them again.
+
+**Backups:** the free plan keeps no backups. **Session → Backup → Download everything** saves the whole database as one file. The session screen reminds you when the last one is more than two weeks old (or there's never been one), with a button to make one there and then. The date of the last backup is kept in `dm_store` (key `backup`). Keep the files somewhere safe, off the laptop as well.
+
 ## Site effects
 
 **DM → Site → Effects** switches each of the small bits of theatre on or off for everyone: dice that tumble (gold for a natural 20, a red crack for a natural 1), wax seals on statuses, HP bars that drain, candles for death saves, the level-up flourish, character seals in their class's colour (for characters with no class yet; the rest show their class pin), glowing Marks, illuminated drop caps, the page turn, gods' banners, bestiary danger ribbons, gilded tier 6 spells (gold-leaf border, a corner flourish in the school's colour, an illuminated capital on their page), school marginalia (each school's motif drawn faintly down both edges of its spell, school and subclass pages), seasonal snow and embers, and the Candlelight theme. They're all on until you switch one off. **Try them** at the bottom shows a natural 20, a natural 1, a level-up and either season. Anyone who reduces motion (on their device or in Settings) gets the still versions.
+
+On the table screen, each new roll tumbles into **The dice** as it arrives, with natural 20s and 1s picked out; rolls already there when the screen opens stay still.
 
 **Setting it up (once):** run the latest `supabase/setup.sql`, which adds the `site_settings` table. Anyone can read it; only the DM can change it. Until it's there, changes on the Effects page only affect your own device.
 

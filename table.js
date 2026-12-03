@@ -805,7 +805,7 @@ window.HandbookTable = function (H) {
     const rolls = el('section', { class: 'ts-card ts-rolls' }, el('h2', {}, 'The dice'),
       scr.rolls.length ? el('ol', { class: 'ts-rl' }, ...scr.rolls.map(x => {
         const o = x.detail && x.detail.outcome;
-        return el('li', { class: o ? o : '' }, el('span', { class: 'n' }, String(x.total)), el('span', { class: 't' }, el('strong', {}, x.who || ''), ' ', x.what || '', o ? el('span', { class: 'o' }, o === 'pass' || o === 'success' ? ' · Success' : o === 'fail' ? ' · Fail' : o === 'dead' ? ' · Death' : ` · ${o}`) : null));
+        return el('li', { class: o ? o : '', 'data-roll': x.id, 'data-nat': (x.detail || {}).nat || null }, el('span', { class: 'n' }, String(x.total)), el('span', { class: 't' }, el('strong', {}, x.who || ''), ' ', x.what || '', o ? el('span', { class: 'o' }, o === 'pass' || o === 'success' ? ' · Success' : o === 'fail' ? ' · Fail' : o === 'dead' ? ' · Death' : ` · ${o}`) : null));
       })) : el('p', { class: 'ts-none' }, 'No rolls yet.'));
     const B = H.Battle, battle = !!(B && B.isOn(scr.camp));
     const main = battle ? null : showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, true))

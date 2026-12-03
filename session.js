@@ -340,7 +340,28 @@ window.HandbookSession = function (H) {
 
   /* ---------- backup ---------- */
   const TABLES = ['profiles', 'campaigns', 'campaign_members', 'sessions', 'notes', 'characters', 'character_play', 'money_tx', 'money_requests', 'money_votes', 'atlas', 'atlas_dm', 'atlas_pins', 'dm_store',
-    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes'];
+    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
+    'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access'];
+  // when the last backup was made (dm_store "backup"): the free Supabase plan keeps no backups, so the page nudges
+  // when it's been more than two weeks
+  let lastBackup, lastBackupBusy = false;
+  async function loadLastBackup() {
+    if (lastBackupBusy || lastBackup !== undefined || !sb()) return;
+    lastBackupBusy = true;
+    const r = await sb().from('dm_store').select('data').eq('key', 'backup').maybeSingle();
+    lastBackupBusy = false;
+    lastBackup = r.error ? null : (r.data && r.data.data && r.data.data.at) || '';
+    render();
+  }
+  function backupNudge() {
+    if (lastBackup === undefined) { loadLastBackup(); return null; }
+    if (lastBackup === null) return null;
+    const days = lastBackup ? Math.floor((Date.now() - Date.parse(lastBackup)) / 86400000) : Infinity;
+    if (days < 14) return null;
+    return el('div', { class: 'notice ss-nudge', role: 'status' },
+      el('span', {}, lastBackup ? `Your last backup was ${days} days ago. ` : 'There’s no backup of the database yet. ', 'The free Supabase plan doesn’t keep backups for you, so download one now and then.'),
+      el('button', { type: 'button', class: 'btn small primary', disabled: backupState === 'Gathering…', onclick: backup }, 'Download everything now'));
+  }
   async function backup() {
     backupState = 'Gathering…'; render();
     const out = { made: new Date().toISOString(), note: 'Everything in the handbook’s database except the bestiary (which is in bestiary-data).', tables: {}, problems: {} };
@@ -363,6 +384,8 @@ window.HandbookSession = function (H) {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     const probs = Object.keys(out.problems);
     backupState = `Downloaded ${n.toLocaleString('en-GB')} rows from ${TABLES.length - probs.length} tables.${probs.length ? ` Couldn’t read: ${probs.join(', ')}.` : ''}`;
+    const w = await sb().from('dm_store').upsert({ key: 'backup', data: { at: out.made, rows: n } });
+    if (!w.error) lastBackup = out.made;
     render();
   }
   function backupCard() {
@@ -397,6 +420,7 @@ window.HandbookSession = function (H) {
     const T = H.Table ? H.Table.dmCards(campId, (kind, text) => { if (plan) { logEvent(kind, text); changed(); } }) : null;
     box.replaceChildren(el('div', { class: 'lab ss' }, head,
       el('p', { class: 'd-note ss-intro' }, 'Only you see this page. Everything on it saves as you go.'),
+      backupNudge(),
       msg ? el('p', { class: 'notes-msg' + (/^(Done|Revealed|Hidden|Saved|Posted|\d|.*paid into|.*in the party stash)/.test(msg) ? ' ok' : ''), role: 'status' }, msg) : null,
       el('div', { class: 'lab-cols' },
         el('div', { class: 'lab-col' }, partyCard(), encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard()),

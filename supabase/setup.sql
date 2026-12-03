@@ -1540,3 +1540,13 @@ do $$ begin
     end if;
   end if;
 end $$;
+
+-- =====================================================================
+--  Keeping the project awake. Supabase pauses a free project after a week with little database activity, so a
+--  scheduled job (.github/workflows/keep-supabase-awake.yml) calls this every few days with the public key.
+--  It reads nothing and changes nothing.
+-- =====================================================================
+create or replace function public.keep_alive() returns timestamptz
+language sql stable set search_path = public as $$ select now() $$;
+revoke all on function public.keep_alive() from public;
+grant execute on function public.keep_alive() to anon, authenticated;
