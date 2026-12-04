@@ -992,6 +992,7 @@ window.HandbookTable = function (H) {
     else if (state.tab === 'shops') shopsList(box, meta);
     else if (state.tab === 'jobs') jobsList(box, meta);
     else if (state.tab === 'cal') { if (CAL()) CAL().page(box, meta, { gate, campSel, campId: () => campId }); else box.replaceChildren(el('div', { class: 'empty' }, 'calendar.js didn’t load.')); }
+    else if (state.tab === 'story') { if (H.Story) H.Story.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'story.js didn’t load.')); }
     else if (state.tab === 'screen') screenView(box, meta);
   }
   function renderDetail(pane) {

@@ -167,6 +167,10 @@ classes, subclasses, spells, drawbacks and quirks show up in it automatically.
   document. Signed-in players can also save characters to their account. Players see only their own;
   the admin sees everyone's, read-only.
 - Unsaved work is kept in the browser as a draft until it's saved.
+- **Plan ahead** (on a saved character's sheet): **Start a plan** takes a copy to a target level and opens it in the full editor, with a bar saying it's a plan. Make the choices you'd make, then **Save the plan**; the real sheet doesn't change. Up to six plans are kept on the character. Tick one to compare it with the sheet, or two to compare them with each other (HP, stats, Subclass points, subclasses, feats, skills, spells known; differences are highlighted). **Apply…** is offered once the character reaches the plan's level: the plan's level-ups, skills, feats, boons, Subclass points and school spells replace the sheet's, keeping the real hit die and HP rolls.
+- **Print spell cards** (the sheet's **⋯** menu): every spell the character knows as cut-out cards, nine to an A4 page, with the spell's school, tier, dice, concentration and text.
+- **Quick build:** pick a race, a class (and path), a level and a name (or **Roll a name** from the race's lore), then **Build it**. Stats are rolled and placed on the class's main stats, level-ups, hit dice, boons, soft skills, feats, Subclass points, school spells and starting gear are all chosen, and it opens as an unsaved draft to change and save. Every choice goes through the editor's own checks. The picks for each class are in `content/quick-build.md` (stat order, combat stats, skills, the order Subclass points go into subclasses, path, weapon, feats), marked as a draft for the DM to check.
+- **Characters for players (DM):** the DM's own characters are pregens, allies and stand-ins. On one's sheet, **DM: hand this character to a player** gives it to a player (and a campaign they're in); **Keep a copy for myself** leaves one to hand out again. Once handed over it's the player's like any other. Needs the latest `supabase/setup.sql` (`character_hand_over`).
 - New characters start in a step-by-step setup (it can be skipped). Saved characters open on their sheet;
   **Edit** shows every section, with a side panel of what's left to do.
 - **Level up** raises the character one level and lists what that level gives, with each choice in one
@@ -253,17 +257,30 @@ Summons, tames, mounts and familiars get their own cards in a character's **Play
 
 Who can see and change them: the player and the DM see every card; others in the campaign see approved ones (in the fight view and on the map). Only the player and the DM change a companion, and only through the database functions (`companion_save`, `companion_review`, `companion_summon`, `companion_play`, `companion_roll`, `companion_end_fight`, `companion_token`), so two people changing HP at once can't overwrite each other. Run the latest `supabase/setup.sql` first.
 
+## The story so far (Party → Story)
+
+Per campaign, in four views:
+
+- **Quests:** the party's open threads. The DM writes them (**+ New quest**): a name, what the party knows (with `[[Atlas entry]]` links), objectives to tick off, links to Atlas entries and contracts, and a note only the DM sees. A quest stays hidden until **Reveal**, and so does any objective marked **Hidden** (its text stays in a DM-only table until then). **Done** and **Failed** move it to **Finished**. Open quests the party knows about show on the home page.
+- **Timeline:** every session, newest first: the DM's recap, then what happened (fights, discoveries, coin, items, levels), quests finished, damage dealt and creatures downed, the in-world date and the night's dice awards. This comes from the session screen when the DM posts the recap; older sessions show the recap only.
+- **Dice luck:** every roll in the campaign's dice log (not secret rolls), per character: rolls, d20s, the average d20, natural 20s and 1s, and awards over the whole campaign: **Blessed dice**, **Cursed dice of the night**, **Steadiest hand**, **Biggest hit** and **Busiest dice**.
+- **Hall of heroes:** retired and fallen characters, with their player, the date, a line for the hall and **Their last sheet**. A player (or the DM) sends a character here from the sheet's **⋯** menu, **Retire or mark as fallen…**: the sheet as it is goes into the hall and the character leaves the campaign (it stays in its player's list).
+- **Download for Obsidian:** a .zip of markdown files to unzip into an Obsidian vault: a note per session (recap, notes, what happened, awards), per revealed quest (with objectives as tick boxes), per revealed Atlas entry, and per hero, plus an index, with `[[links]]` that work in Obsidian.
+
+Needs the latest `supabase/setup.sql` (tables `quests`, `quest_secrets`, `heroes`, the `sessions.story` column and `hero_retire`). Files: `story.js`.
+
 ## Atlas
 
 The **Atlas** tab (under Party) holds places, factions, people, creatures, items and lore. The DM writes every entry and decides when players see it:
 
+- **See the web** draws the Atlas as a web: one dot per entry, coloured by kind, with a line for every `[[link]]` between them. Players see only what's been revealed; the DM can show hidden entries (faded) and entries with no links. Pick a dot to open the entry.
 - Signed in as the DM, **+ New entry** adds one: kind, name, region (entries are grouped by kind, then region), an optional picture link, what the players learn, and **your notes**.
 - Every entry starts **hidden**. **Reveal to players** shows it to every signed-in player; **Hide it again** takes it back.
 - Write `[[Another entry]]` to link to another entry (or `[[Another entry|shown text]]`). A link only works for players once the entry it points to is revealed too; until then they see plain text. Each entry also lists the entries that mention it.
 - **Your notes** are kept in a separate table only the admin account can read, so they never reach a player's browser.
 - Players see only revealed entries, can filter by kind and search them, and the main search box finds them too.
 - **Pictures:** in the editor, choose a picture or drop one on the box. It's shrunk in the browser (at most 2400 px, WebP) and stored in a private Supabase Storage bucket (`atlas`), so players can only load it once its entry is revealed. A link to a picture hosted elsewhere still works.
-- **Maps:** any entry with a picture can be a map. Signed in as the DM, press **Use as a map: place pins**, click the picture where a pin goes and pick the entry it points to. Players see a pin only once the map and that entry are both revealed, and each entry lists the maps it's on.
+- **Maps:** any entry with a picture can be a map. Signed in as the DM, press **Use as a map: place pins**, click the picture where a pin goes and pick the entry it points to. To move a pin later, press **Edit the pins** and drag it, or press **Move** beside it in the list and click the new spot; a selected pin also nudges with the arrow keys (Shift for bigger steps). It saves when you let go. If the pin is one of the two that set the map's scale, the miles between them stay the same, so other distances on that map change with it. Players see a pin only once the map and that entry are both revealed, and each entry lists the maps it's on.
 - **Scale, routes and travel:** signed in as the DM, **Set the scale** on a map with two or more pins: click two pins and type the miles between them (the picture's shape is saved too, so up and across measure the same). Anyone can then **Measure a route**: click the pins along the way, in order, for the distance in miles (**Undo the last pin**, **Clear**, **Done**). The DM also gets **Travel**: type how many days the journey takes (you set that, not a fixed speed), pick the campaign if there's more than one, and the calendar moves on, the journey goes in its log, and the map shows "*Campaign* is here" on the last pin (also on the table screen).
 - **Busy maps:** pins are numbered, with a key under the map grouped by kind; pointing at a pin or a line in the key picks it out and fades the rest. Only one name shows at a time unless **Show all names** is on (it's on by default for 8 pins or fewer). The kind buttons under the map show only places, people and so on. **Enlarge** opens the map full screen: drag to move around, and zoom with + and −, a pinch, or Ctrl + scroll (up to 600%), so crowded pins spread apart. Esc or Close goes back.
 
@@ -277,6 +294,8 @@ This is enforced by the database (row-level security on `atlas`, `atlas_dm` and 
 - **Encounters for tonight:** build an encounter in Encounters, then **Add the one in Encounters** with a name. Each shows its KR and how it rates against this party. **Start the fight** puts the party's saved characters (linked to their live sheets) and the creatures into the combat tracker.
 - **To reveal:** queue hidden atlas entries the party might uncover, then reveal each with one tap.
 - **Loot:** items to tick off as you hand them out, and coin (`40 gp`, `12 gp 5 sp`, or a plain number for gold) that **Pay into the party account** adds to the campaign's party money.
+- **Quick rolls:** **Names** for any race from the naming table in its lore (`content/lore/*.md`): only the lore's own names, new names made up in the same style, or both; the lore's other name parts (clans, titles) come along underneath. **Places** names taverns, shops (by trade, with an owner named from a random race's lore) and temples of the Twelve Thrones. **Loot** rolls coin and items for a KR (or one of tonight's encounters) from the item list, with qualities, worth about the KR's share of silver. Names and places have **Save to the Atlas** (hidden until you reveal them); loot has **Add to tonight's loot**. The loot amounts live in `content/loot.json`, marked as a draft until you sign them off. Files: `rolls.js`.
+- **Tonight's dice:** tonight's rolls per character (since the last recap), with the awards that go into the recap: natural 20s and 1s, the average d20, the biggest hit. The combat tracker's damage dealt and creatures downed are counted too. **Post** saves all of this with the recap for the campaign's timeline (Party → Story).
 - **Notes for tonight:** only you see them.
 - **Table dice:** roll for the table or in secret; the campaign's dice log is underneath.
 - **End of the session:** fights started, entries revealed, coin paid out, items handed out and levels given are noted as you go. **Write the recap** turns them into a draft you can edit, then **Post to Notes** adds it to a new session (or an existing one) for the players.
@@ -397,11 +416,19 @@ The **Crafting** tab (under Handbook) is for players: pick an item, its material
 **Materials.** In the inventory and when stocking a shop, an item from the list can be made of any material of its kind (**Made of**). Its numbers then scale by that material's tier against the standard's: each tier up alternately adds +1 damage and a bigger damage die (1d8 → 1d8+1 → 1d10 → 1d10+1 → 1d12; past a d20 it's +2 a tier); armour gets +1 Min hit and +20% temp HP a tier, and +1 Defence every two tiers (body armour and shields). A worse material takes the same off. A shop's suggested price adds the difference in what the main material costs per kg. The rule is in Core rules → Attacks and armour. Special materials also carry `fx`: `w` (on a weapon) and `a` (on armour), a line of rules text each. It counts only when the material is the item's main one, and shows in the sheet's attack notes and armour list, the inventory, the PDF and Word sheet, shop stock and the crafting estimate. It's text for the table to apply, not worked into the numbers. `fightDraft: true` means the numbers are a first draft; change any in the file, and set it to `false` once they're signed off (the inventory stops saying they're being checked).
 
 
+## Search
+
+The search box finds rules, races, classes, subclasses, spells, gods and patch notes (and, signed in, the Atlas and for the DM the bestiary). It forgives typos: when nothing matches, a word is swapped for the closest word in an entry's name ("gorgonbood" finds Gorgonblood, "fireblal" Fireball), with a line saying so. When even that finds nothing, it offers the nearest names as **Did you mean**.
+
+## Accessibility
+
+Every page has a top heading for screen readers, **Skip to the page** is the first thing the Tab key reaches, keyboard focus stays on the card or tab you were on when the page redraws, and the colours meet the WCAG AA contrast ratio in light and dark. Checked with axe on 16 pages, light and dark.
+
 ## Offline and phones
 
 **Installing it as an app:** on a phone, open the site and use the browser's **Add to Home Screen** (Safari: the share button; Chrome: the menu, then **Install app** or **Add to Home screen**). On a laptop, Chrome and Edge show an install button in the address bar. It then opens full screen with its own icon, like any app. This comes from `manifest.webmanifest` and the pictures in `icons/` (the gold d20 on dark leather); the `<link rel="manifest">` and Apple lines are at the top of `index.html`.
 
-`sw.js` keeps a copy of the site's own files (pages, rules, fonts) as they load, so once someone has visited, the rules, races, classes, spells, gods and crafting open without signal. When online it always fetches the latest files first, so updates show straight away. Nothing from Supabase is kept: notes, characters, party money, the atlas, the session screen and the bestiary need a connection. The one exception is live sheets: HP, coin, conditions and the rest changed with no signal are kept on that device and sent when it's back online. If you add a new file the site loads, add it to the list at the top of `sw.js` too.
+`sw.js` keeps a copy of the site's own files, so once someone has visited, the rules, races, classes, spells, gods and crafting open without signal. Each new version (the `CACHE` name at its top, changed with every update) saves the whole site when it installs. The code, styles and pictures then come straight from that saved copy, so repeat visits open at once even on a slow phone. The page itself and the rules (`content/`) still come from the network first, so an edit to a rules file shows straight away; if the network takes more than 2.5 seconds, the saved copy is used and the fresh one is saved for next time. When a new version takes over while the site is open, a note says so with a **Reload** button. Supabase (notes, characters, party money, the bestiary) is never stored and needs a connection.
 
 On phones (700 px wide or less), the sections (Rules, Characters, Notes and so on) are in a bar at the bottom of the screen, buttons and links are bigger, and an arrow appears beside a section's pages when there are more than fit. Long pages get a round **back to the top** button once you've scrolled down.
 
@@ -417,9 +444,51 @@ Signed in, the home page is your table: the campaign's name, your first characte
 
 - **Setting it up (once):** run the latest `supabase/setup.sql` (it adds `keep_alive()`), then put the workflow file in the GitHub repo at exactly `.github/workflows/keep-supabase-awake.yml`. The web uploader can skip folders whose names start with a dot, so the sure way is **Add file → Create new file**, type that whole path as the name, and paste the file's contents in.
 - **Checking it works:** the repo's **Actions** tab → **Keep Supabase awake** → **Run workflow**. A green tick means the database answered.
-- GitHub stops scheduled jobs in a repo that has had no commits for 60 days and emails you first; any upload starts them again.
+- GitHub stops scheduled jobs in a repo that has had no commits for 60 days and emails you first; any upload starts them again. Once the weekly backup below is set up, it switches both back on every week, so this shouldn't happen.
 
 **Backups:** the free plan keeps no backups. **Session → Backup → Download everything** saves the whole database as one file. The session screen reminds you when the last one is more than two weeks old (or there's never been one), with a button to make one there and then. The date of the last backup is kept in `dm_store` (key `backup`). Keep the files somewhere safe, off the laptop as well.
+
+### Weekly backup to Google Drive
+
+`.github/workflows/weekly-backup.yml` makes a backup every Sunday (03:17 UTC) and saves it to a **Handbook backups** folder in your Google Drive as `handbook-backup-YYYY-MM-DD.tar.gz`. Each one holds:
+
+- `public.sql`: every table, with its rows, functions, rules and permissions. That covers characters, campaigns, notes, the atlas, money, the bestiary and the final classes.
+- `auth-users.sql`: the sign-in accounts, so characters still belong to the right players after a restore.
+- `storage/`: every picture in Supabase Storage (atlas maps, handouts, portraits), one folder per bucket.
+
+**Six copies are kept:** the four newest (about 1, 2, 3 and 4 weeks old) and two older ones, about 3 months and about 6 months old. With only six copies the older two can't be exact. Every 13 weeks, the copy leaving the four newest is held back, so the "3 months" copy is 4 to 16 weeks old and the "6 months" copy is 17 to 29 weeks old. Everything else is deleted, and goes to Drive's bin for 30 days. Until the backups are old enough, there are fewer than six. Each run also records the date for the session screen: **Backup** shows "Last backup: … the weekly one to Google Drive". If no backup has run for two weeks, the reminder appears and tells you to check the **Actions** tab. GitHub also emails you when a run fails.
+
+The repo is public, and so are its Actions logs. The workflow only logs file names and sizes, and the backup goes nowhere but your Drive. It contains the accounts' emails and password hashes (not the passwords), so keep the Drive folder to yourself.
+
+**Setting it up (once, about 15 minutes):**
+
+1. **The database address.** In the Supabase dashboard, press **Connect** at the top, then choose **Session pooler** and copy the URI. It looks like `postgresql://postgres.adeahwjowoywcunewwno:[YOUR-PASSWORD]@aws-0-….pooler.supabase.com:5432/postgres`. Put your database password in place of `[YOUR-PASSWORD]`, without the brackets. If you don't know it, use **Project Settings → Database → Reset database password**; the site doesn't use it, so nothing else changes. Use the session pooler address, not the direct one: GitHub can't reach the direct one.
+2. **The storage key.** Go to **Project Settings → API Keys → Legacy API keys** and copy the `service_role` key (**Reveal**). It can read everything, so it only ever goes in a GitHub secret, never in a file.
+3. **Google Drive access with rclone,** on your laptop:
+   1. Install rclone (rclone.org/downloads) and run `rclone config`.
+   2. Choose **n** (new remote), name it `gdrive`, and choose **Google Drive** as the storage.
+   3. Leave client_id and client_secret blank.
+   4. For the scope, choose `drive.file`. This lets it see only the files it makes itself.
+   5. Leave the root folder and the service account blank, and answer **No** to advanced config.
+   6. Answer **Yes** to auto config. A browser opens; sign in to the Google account you want the backups in and press **Allow**.
+   7. Answer **No** to a shared drive, then **Yes** to keep the remote.
+   8. Run `rclone config show gdrive` and copy everything it prints, starting at `[gdrive]`.
+4. **The GitHub secrets.** In the repo on GitHub, go to **Settings → Secrets and variables → Actions → New repository secret** and add three secrets:
+   - `SUPABASE_DB_URL`: the address from step 1.
+   - `SUPABASE_SERVICE_KEY`: the key from step 2.
+   - `RCLONE_CONF`: the text from step 3.
+5. **The workflow.** Use **Add file → Create new file**, name it `.github/workflows/weekly-backup.yml` and paste the file's contents in. The web uploader can skip folders whose names start with a dot.
+6. **Check it works.** Go to the **Actions** tab, choose **Weekly backup to Google Drive** and press **Run workflow**. A green tick means a backup is in **Handbook backups** in your Drive. A red cross shows the failed step: a missing secret is named in the first step, and a wrong password fails at **Dump the database**. Running it twice on the same day replaces that day's file.
+
+**Restoring.** You need `psql`, which comes with PostgreSQL. Unpack the backup first.
+
+- **Into a new, empty Supabase project:**
+  1. In the SQL editor, run `drop schema public cascade;`.
+  2. Run `psql "<the new project's session pooler URI>" -f auth-users.sql`, then the same with `-f public.sql`.
+  3. In **Storage**, make buckets with the same names as the folders in `storage/`, and upload each folder's contents.
+  4. Change the project address and public key in `notes.js` and the keep-awake workflow, and the `SB_URL` and secrets of this one.
+- **Into the same project, after losing data:** do the same, but skip `auth-users.sql` (the accounts are still there) and only upload any pictures that are missing.
+- **One table only:** open `public.sql` in a text editor and copy that table's `COPY … FROM stdin;` block into a file, then run it with psql after emptying the table.
 
 ## Site effects
 
@@ -544,6 +613,7 @@ The **DM** area only appears for the admin account. Its pages are in groups: **R
 **What's in it:**
 
 - **Bestiary:** search by name, filter by type, role and KR range, sort by KR or name. Each stat card has Alpha, Boss and Minion toggles that apply the template maths, tooltips on statuses and rule keywords (hover, or tap on a phone), **Add to encounter**, **Print** (one page, A4 or Letter) and **Copy as text** (plain text for Discord or a virtual tabletop).
+- **Volume IV (your own creatures):** **+ Make a monster** opens the monster maker. Fill in the creature (or **Start from a creature in the book** to copy one), its numbers, attacks with their damage dice, traits and how to play it, with the stat card filling in underneath. The **KR check** works it out as you type, the same way the Balance lab checks the book: its damage a round and the damage it takes to bring down, against the creatures of about the same KR. It shows the KR it plays like, how far off the KR you gave it is, its numbers beside what's typical at that KR, and the five creatures most like it. **Use KR …** takes the suggestion. A draft keeps in the browser until you save or throw it away. Saved creatures (table `made_monsters`, DM only) appear in search, Encounters, the combat tracker and the battle map like any other, with the Alpha, Boss and Minion templates; their stat card has **Edit**, **Make a copy** and **Delete…**. Files: `maker.js`.
 - **Dragons & elementals:** pick dragon or elemental, tier, flavour and disposition to get the finished block, with the flavour's status, weakness, movement, lair effect and signature moves.
 - **Encounters:** add creatures from either volume and the party's levels (level 0 counts as ½). The Pemmaroth encounter tables show both volumes: Volume II's creatures are placed by family (set in `REGION_FAMILIES` near the top of the encounter code in `bestiary.js`), and its named monsters are left out because they aren't tied to a place. **Suggested encounters** offers an easy, a fair and a deadly group for the party's total, built from one Volume III faction, rival party or section, Volume II family or Volume I type (or any), using the solo, pack, leader and followers, boss, and boss and minions shapes. Press **Another** for a different one, **Use this** to replace the encounter, or **Add to the encounter**. It applies the group multiplier (minions don't count towards group size) and rates the fight: **easy** when the party total is at least 1.5× the KR, **fair** from 0.75× to 1.5×, **deadly** below 0.75×. The encounter is saved in the browser on that device.
 - **Volume II:** the intro (with Weak Point, Countdown and Shift), a page per family with its creatures in KR order, the 50 named monsters, and an index of all 300 (or both volumes) you can sort and filter by family, KR range and named only. Every stat block has its own link, e.g. `#tab=vol2&page=beasts-of-the-wilds&mon=gloamfox`, and a **Copy link** button.

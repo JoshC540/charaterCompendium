@@ -19,6 +19,8 @@ window.HandbookSession = function (H) {
   let open = new Set();             // party tiles opened into full sheets
   let msg = '', busy = false, encName = '', lootText = '', lootCoin = '', revealPick = '', levelTo = '';
   let backupState = '';
+  // quick rolls (rolls.js): names, loot by KR, taverns and shops
+  const Rolls = window.HandbookRolls ? window.HandbookRolls({ el, Notes, render }) : null;
 
   /* ---------- money, as the party money tab writes it ---------- */
   const fmt = cp => {
@@ -74,7 +76,10 @@ window.HandbookSession = function (H) {
     if (r.error) { planErr = /dm_store|does not exist|schema cache/i.test(String(r.error.message || r.error)) ? 'missing' : friendly(r.error); plan = null; render(); return; }
     const d = (r.data && r.data.data) || {};
     plan = { encounters: Array.isArray(d.encounters) ? d.encounters : [], reveal: Array.isArray(d.reveal) ? d.reveal : [], loot: Array.isArray(d.loot) ? d.loot : [], notes: typeof d.notes === 'string' ? d.notes : '',
-      log: Array.isArray(d.log) ? d.log : [], recap: typeof d.recap === 'string' ? d.recap : '' };
+      log: Array.isArray(d.log) ? d.log : [], recap: typeof d.recap === 'string' ? d.recap : '',
+      // when tonight started (the last recap, or the first thing logged), and the combat tracker's running totals
+      since: typeof d.since === 'string' ? d.since : (Array.isArray(d.log) && d.log[0] && d.log[0].at) || new Date(Date.now() - 6 * 3600000).toISOString(),
+      tally: d.tally && typeof d.tally === 'object' ? { dealt: Number(d.tally.dealt) || 0, downed: Array.isArray(d.tally.downed) ? d.tally.downed.slice(0, 100) : [] } : { dealt: 0, downed: [] } };
     planFor = id; planErr = '';
     render();
   }
@@ -275,6 +280,35 @@ window.HandbookSession = function (H) {
       done ? el('button', { type: 'button', class: 'mini', onclick: () => { plan.loot = plan.loot.filter(x => !x.done); changed(); render(); } }, `Clear the ${done} handed out`) : null);
   }
 
+  function rollsCard() {
+    if (!Rolls) return null;
+    const party = (chars || []).map(c => c.level);
+    const krs = plan && campId ? plan.encounters.filter(x => !x.fought).map(x => {
+      try { return [x.name, B.mathsFor({ party: party.length ? party : x.enc.party, rows: x.enc.rows }).total]; } catch (e) { return null; }
+    }).filter(x => x && x[1] > 0) : [];
+    return card('Quick rolls', Rolls.card({
+      krs,
+      addLoot: plan && campId ? rows => { for (const r of rows) plan.loot.push({ id: uid(), text: String(r.text || 'Loot').slice(0, 200), cp: Math.max(0, Math.round(r.cp || 0)), done: false }); changed(); render(); } : null,
+      onAtlas: () => { if (H.Atlas && H.Atlas.api && H.Atlas.api.load) H.Atlas.api.load(); },
+    }));
+  }
+
+  // tonight's dice from the campaign's dice log (story.js), with the awards that go into the recap
+  function diceCard() {
+    if (!H.Story || !plan || !campId) return null;
+    const t = plan.tally || {};
+    return card('Tonight’s dice', H.Story.tonightCard(campId, plan.since),
+      t.dealt || (t.downed || []).length ? el('p', { class: 'bs-fine' }, [t.dealt ? `${t.dealt} damage dealt to monsters` : '', (t.downed || []).length ? `${t.downed.length} downed` : ''].filter(Boolean).join(' · ')) : null);
+  }
+  // the combat tracker reports damage dealt and creatures downed (bestiary.js)
+  window.addEventListener('hb-tally', e => {
+    if (!plan || !e.detail) return;
+    plan.tally = plan.tally || { dealt: 0, downed: [] };
+    if (e.detail.dealt > 0) plan.tally.dealt += Math.round(e.detail.dealt);
+    if (e.detail.downed) plan.tally.downed.push(String(e.detail.downed).slice(0, 60));
+    changed();
+  });
+
   function notesCard() {
     return card('Notes for tonight',
       el('textarea', { class: 'ss-notes', rows: 7, maxlength: 50000, placeholder: 'Names to remember, what they’re after, what happens if they go left…', 'aria-label': 'Notes for tonight',
@@ -300,6 +334,8 @@ window.HandbookSession = function (H) {
     list('Coin', by('coin'));
     list('Handed out', by('item'));
     for (const t of by('level')) lines.push(`**Levels:** ${t}.`);
+    const T = H.Story && plan.since ? H.Story.tonight(campId, plan.since) : null;
+    if (T && T.awards.length) lines.push(H.Story.awardsMd(T.awards));
     return `### What happened\n\n${lines.join('\n\n') || 'Write what happened tonight.'}\n`;
   }
   function recapCard() {
@@ -318,7 +354,18 @@ window.HandbookSession = function (H) {
         }
         const r2 = await sb().from('notes').insert({ session_id: sid, body: body.slice(0, 20000) });
         if (r2.error) throw r2.error;
+        // the session's story for the timeline: what happened, tonight's dice and awards, quests finished, the date
+        if (H.Story) {
+          try {
+            const st = await H.Story.storyFor(campId, plan);
+            const old = recapTarget !== 'new' ? await sb().from('sessions').select('story').eq('id', sid).maybeSingle() : null;
+            const prev = old && old.data && old.data.story && old.data.story.events ? old.data.story : null;
+            if (prev) { st.events = [...prev.events, ...st.events].slice(-120); st.quests = [...(prev.quests || []), ...st.quests]; }
+            await sb().from('sessions').update({ story: st }).eq('id', sid);
+          } catch (e) { /* the recap is posted; the timeline just won't have the extras */ }
+        }
         plan.log = []; plan.recap = ''; sessions = null; sessionsFor = '';
+        plan.since = new Date().toISOString(); plan.tally = { dealt: 0, downed: [] };
         msg = 'Posted to Notes. The players can read it there.'; changed(true);
       } catch (e) { msg = friendly(e); }
       posting = false; render();
@@ -344,13 +391,14 @@ window.HandbookSession = function (H) {
     'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access'];
   // when the last backup was made (dm_store "backup"): the free Supabase plan keeps no backups, so the page nudges
   // when it's been more than two weeks
-  let lastBackup, lastBackupBusy = false;
+  let lastBackup, lastBackupAuto = false, lastBackupBusy = false;
   async function loadLastBackup() {
     if (lastBackupBusy || lastBackup !== undefined || !sb()) return;
     lastBackupBusy = true;
     const r = await sb().from('dm_store').select('data').eq('key', 'backup').maybeSingle();
     lastBackupBusy = false;
     lastBackup = r.error ? null : (r.data && r.data.data && r.data.data.at) || '';
+    lastBackupAuto = !!(r.data && r.data.data && r.data.data.auto);   // the weekly backup to Google Drive writes this
     render();
   }
   function backupNudge() {
@@ -359,7 +407,7 @@ window.HandbookSession = function (H) {
     const days = lastBackup ? Math.floor((Date.now() - Date.parse(lastBackup)) / 86400000) : Infinity;
     if (days < 14) return null;
     return el('div', { class: 'notice ss-nudge', role: 'status' },
-      el('span', {}, lastBackup ? `Your last backup was ${days} days ago. ` : 'There’s no backup of the database yet. ', 'The free Supabase plan doesn’t keep backups for you, so download one now and then.'),
+      el('span', {}, lastBackup ? `Your last backup was ${days} days ago. ` : 'There’s no backup of the database yet. ', lastBackupAuto ? 'The weekly backup to Google Drive may have stopped: check the repo’s Actions tab. ' : '', 'The free Supabase plan doesn’t keep backups for you, so download one now and then.'),
       el('button', { type: 'button', class: 'btn small primary', disabled: backupState === 'Gathering…', onclick: backup }, 'Download everything now'));
   }
   async function backup() {
@@ -385,12 +433,14 @@ window.HandbookSession = function (H) {
     const probs = Object.keys(out.problems);
     backupState = `Downloaded ${n.toLocaleString('en-GB')} rows from ${TABLES.length - probs.length} tables.${probs.length ? ` Couldn’t read: ${probs.join(', ')}.` : ''}`;
     const w = await sb().from('dm_store').upsert({ key: 'backup', data: { at: out.made, rows: n } });
-    if (!w.error) lastBackup = out.made;
+    if (!w.error) { lastBackup = out.made; lastBackupAuto = false; }
     render();
   }
   function backupCard() {
+    if (lastBackup === undefined) loadLastBackup();
     return card('Backup',
       el('p', { class: 'd-note' }, 'Downloads everything in the database as one file: campaigns, sessions and notes, characters and their live sheets, party money, the atlas with your notes, and this plan. Keep a copy somewhere safe now and then.'),
+      lastBackup ? el('p', { class: 'bs-fine' }, `Last backup: ${new Date(lastBackup).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${lastBackupAuto ? ', the weekly one to Google Drive' : ', downloaded here'}.`) : null,
       el('div', { class: 'ss-add' }, el('button', { type: 'button', class: 'btn small', disabled: backupState === 'Gathering…', onclick: backup }, 'Download everything'), backupState ? el('span', { class: 'bs-fine', role: 'status' }, backupState) : null));
   }
 
@@ -424,7 +474,7 @@ window.HandbookSession = function (H) {
       msg ? el('p', { class: 'notes-msg' + (/^(Done|Revealed|Hidden|Saved|Posted|\d|.*paid into|.*in the party stash)/.test(msg) ? ' ok' : ''), role: 'status' }, msg) : null,
       el('div', { class: 'lab-cols' },
         el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard()),
-        el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, revealCard(), lootCard(), notesCard(), backupCard()))));
+        el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, revealCard(), lootCard(), rollsCard(), diceCard(), notesCard(), backupCard()))));
   }
 
   return { renderList, parseCoin };

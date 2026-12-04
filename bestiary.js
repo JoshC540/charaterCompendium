@@ -7,8 +7,8 @@ window.HandbookBestiary = function (H) {
   const { el, md, esc, norm, state, go, render, Notes, $ } = H;
   const statusMd = H.statusMd || (() => '');
 
-  const TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules'];
-  const LABEL = { beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session' };
+  const TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules'];
+  const LABEL = { beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session' };
   const TIERS = ['Juvenile', 'Adult', 'Elder', 'Ancient', 'Primordial'];
   const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
   const COMBAT = ['melee', 'ranged', 'dodge', 'disengage', 'casting'];
@@ -50,14 +50,17 @@ window.HandbookBestiary = function (H) {
     if (loading || D || !sb() || !admin()) return;
     loading = true; loadErr = '';
     try {
-      const r = await sb().from('bestiary').select('key, data');
+      const [r, mm] = await Promise.all([sb().from('bestiary').select('key, data'), sb().from('made_monsters').select('id, data')]);
       if (r.error) throw r.error;
+      // Volume IV: the DM's own creatures (monster maker). Missing table: Volume IV says to run setup.sql
+      if (MAKER) MAKER.setMissing(!!mm.error);
       const m = Object.fromEntries((r.data || []).map(x => [x.key, x.data]));
       if (!m.bestiary || !m.templates || !m.flavours) throw new Error('empty');
       // status effects live in content/statuses.json, shared with the players' Core rules page
       const stj = (H.statuses && H.statuses()) || await fetch('content/statuses.json', { cache: 'no-cache' }).then(x => x.ok ? x.json() : null).catch(() => null);
       if (stj) m.statuses = stj;
       for (const st of (m.statuses && m.statuses.statuses) || []) if (st.effect == null) st.effect = st.perStack;   // an older table
+      m.made = mm.error ? [] : (mm.data || []).map(x => ({ ...x.data, id: x.id }));
       D = prep(m);
     } catch (e) {
       console.warn('Bestiary:', e);
@@ -65,6 +68,23 @@ window.HandbookBestiary = function (H) {
     }
     loading = false;
     if (TABS.includes(state.tab) || (state.tab === 'all' && state.q)) render();
+  }
+
+  // a Volume IV creature as the rest of the bestiary expects one
+  function madeOf(c) {
+    return { tags: [], traits: [], attacks: [], tell: '', exploit: '', description: '', typeLine: c.type || '', ...c, kind: 'made', volume: 4 };
+  }
+  function putMade(c) {
+    if (!D) return;
+    const x = madeOf(c), at = D.creatures.findIndex(y => y.id === x.id);
+    if (at >= 0) D.creatures[at] = x; else D.creatures.push(x);
+    D.byId.set(x.id, x); D.byName.set(x.name.toLowerCase(), x);
+  }
+  function dropMade(id) {
+    if (!D) return;
+    const c = D.byId.get(id);
+    D.creatures = D.creatures.filter(y => y.id !== id); D.byId.delete(id);
+    if (c && D.byName.get(c.name.toLowerCase()) === c) D.byName.delete(c.name.toLowerCase());
   }
 
   function prep(m) {
@@ -82,6 +102,7 @@ window.HandbookBestiary = function (H) {
       d.v3.pow = new Map(d.v3.powers.map(p => [p.id, p]));
       d.creatures = d.creatures.concat(d.v3.creatures);
     }
+    for (const c of m.made || []) d.creatures.push(madeOf(c));
     d.byId = new Map(d.creatures.map(c => [c.id, c]));
     d.byName = new Map(d.creatures.map(c => [c.name.toLowerCase(), c]));
     d.alphaOf = new Map(m.templates.alpha.alphas.map(a => [a.baseId, a]));
@@ -357,8 +378,8 @@ window.HandbookBestiary = function (H) {
   /* ---------------- index ---------------- */
 
   function filtered(kind) {
-    let list = D.creatures.filter(c => kind === 'named' ? c.kind === 'named' : c.kind !== 'named' && c.volume === 1);
-    if (kind !== 'named') {
+    let list = D.creatures.filter(c => kind === 'named' ? c.kind === 'named' : kind === 'made' ? c.volume === 4 : c.kind !== 'named' && c.volume === 1);
+    if (kind === 'beast') {
       if (state.bType) list = list.filter(c => c.type === state.bType);
       if (state.bRole) list = list.filter(c => c.role === state.bRole);
       const lo = parseKr(state.bMin), hi = parseKr(state.bMax);
@@ -409,6 +430,7 @@ window.HandbookBestiary = function (H) {
   function linkFor(c, tpl) {
     if (c.volume === 2) return { tab: 'vol2', rs: c.familyId, mon: c.id, tpl: '', q: '' };
     if (c.volume === 3) return { tab: 'vol3', rs: v3PageOf(c), mon: c.id, tpl: '', q: '' };
+    if (c.volume === 4) return { tab: 'vol4', rs: '', mon: c.id, tpl: (tpl || []).join(','), q: '' };
     return { tab: c.kind === 'named' ? 'named' : 'beast', mon: c.id, tpl: (tpl || []).join(','), q: '' };
   }
   function openCreature(c, tpl) {
@@ -457,7 +479,8 @@ window.HandbookBestiary = function (H) {
       }
       kids.push(monCard(c, state.mon === c.id));
     }
-    if (!list.length) kids.push(el('div', { class: 'empty' }, el('strong', {}, 'Nothing found'), state.q ? `No creatures match “${state.q}”.` : 'Try clearing a filter.'));
+    if (!list.length) kids.push(kind === 'made' && !state.q ? el('div', { class: 'empty' }, el('strong', {}, 'No creatures of your own yet'), 'Press Make a monster to build one.')
+      : el('div', { class: 'empty' }, el('strong', {}, 'Nothing found'), state.q ? `No creatures match “${state.q}”.` : 'Try clearing a filter.'));
     meta.textContent = `${list.length} ${kind === 'named' ? 'named monster' : 'creature'}${list.length === 1 ? '' : 's'}`;
     box.replaceChildren(...kids);
   }
@@ -777,13 +800,13 @@ window.HandbookBestiary = function (H) {
     setTimeout(() => { window.print(); setTimeout(done, 500); }, 50);
   }
 
-  function renderCreature(pane, c) {
+  function renderCreature(pane, c, extra) {
     templateTips();
     const tpl = tplList(state.tpl);
     const v = view(c, tpl);
     pane.replaceChildren(
-      el('button', { class: 'back', onclick: () => go({ mon: '', tpl: '' }, true) }, '← Back to the bestiary'),
-      toolbar(c, v, null),
+      el('button', { class: 'back', onclick: () => go({ mon: '', tpl: '', rs: '' }, true) }, '← Back to the bestiary'),
+      toolbar(c, v, null), extra || null,
       card(v));
     document.title = `${v.name} · Bestiary`;
   }
@@ -1980,6 +2003,9 @@ window.HandbookBestiary = function (H) {
     const v = fview(f);
     if (d > 0 && v && v.tpl.includes('minion')) f.hp = 0;
     else f.hp = Math.max(0, Math.min(f.max, f.hp - d));
+    // the session screen's running totals for tonight
+    const before = FIGHT.undo[FIGHT.undo.length - 1].hp;
+    if (d > 0 && before > f.hp) window.dispatchEvent(new CustomEvent('hb-tally', { detail: { dealt: before - f.hp, downed: f.hp === 0 && before > 0 ? f.name : '' } }));
     fightSave();
   }
 
@@ -2213,11 +2239,12 @@ window.HandbookBestiary = function (H) {
 
   function renderList(box, meta) {
     if (gate(box, meta)) return;
-    const VOLS = [['beast', 'Volume I'], ['vol2', 'Volume II'], ['vol3', 'Volume III'], ['named', 'Named monsters']];
+    const VOLS = [['beast', 'Volume I'], ['vol2', 'Volume II'], ['vol3', 'Volume III'], ['vol4', 'Volume IV'], ['named', 'Named monsters']];
     if (VOLS.some(v => v[0] === state.tab)) {
       if (state.tab === 'beast') renderIndex(box, meta, 'beast');
       else if (state.tab === 'vol2') renderV2List(box, meta);
       else if (state.tab === 'vol3') renderV3List(box, meta);
+      else if (state.tab === 'vol4') { renderIndex(box, meta, 'made'); if (MAKER) box.prepend(MAKER.listTop()); }
       else renderIndex(box, meta, 'named');
       // one Bestiary page: the volumes are a switch at the top rather than four tabs
       box.prepend(el('div', { class: 'bs-vols', role: 'group', 'aria-label': 'Volume' }, ...VOLS.map(([t, label]) =>
@@ -2233,7 +2260,7 @@ window.HandbookBestiary = function (H) {
 
   // returns true when the detail pane is in use (two-pane layout)
   function renderDetail(pane) {
-    const twoPane = ['beast', 'vol2', 'vol3', 'named', 'brules', 'fight'].includes(state.tab);
+    const twoPane = ['beast', 'vol2', 'vol3', 'vol4', 'named', 'brules', 'fight'].includes(state.tab);
     document.body.classList.remove('bs-card-open', 'bs3-roster');
     if (!D || !admin() || !twoPane) {
       document.body.classList.remove('has-detail');
@@ -2266,6 +2293,20 @@ window.HandbookBestiary = function (H) {
       else { pane.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Pick a page'), 'Choose a faction, a rival party, a Powers section, the named leaders or the index on the left.')); document.title = 'Volume III · Bestiary'; }
       return true;
     }
+    if (state.tab === 'vol4' && MAKER) {
+      const c = state.mon && state.mon !== 'new' ? D.byId.get(state.mon) : null;
+      const making = state.mon === 'new' || (c && c.volume === 4 && state.rs === 'edit');
+      const ok = making || (c && c.volume === 4);
+      document.body.classList.toggle('has-detail', !!ok);
+      pane.classList.toggle('placeholder', !ok);
+      document.body.classList.toggle('bs-making', !!making);
+      if (making) { MAKER.editor(pane, state.mon === 'new' ? null : c); return true; }
+      if (!ok) { pane.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Your own creatures'), 'Make a monster from the bestiary’s rules: its KR is worked out as you build it, against the creatures in the book.')); document.title = 'Volume IV · Bestiary'; return true; }
+      renderCreature(pane, c, MAKER.tools(c));
+      document.body.classList.add('bs-card-open');
+      return true;
+    }
+    document.body.classList.remove('bs-making');
     if (state.tab === 'brules') {
       const p = rulePages().find(x => x.id === state.rs);
       document.body.classList.toggle('has-detail', !!p);
@@ -2295,12 +2336,16 @@ window.HandbookBestiary = function (H) {
     return false;
   }
 
+  // Volume IV: the monster maker (maker.js), which uses the Balance lab's maths for its KR check
+  const MAKER = window.HandbookMaker ? window.HandbookMaker({ el, go, render, Notes,
+    B: { data: () => D, view: (c, tpl) => view(c, tpl), card: (v, o) => card(v, o), krText, parseKr, open: c => openCreature(c), putMade, dropMade } }) : null;
+
   // the balance lab (lab.js) works from the same data and the same encounter
   const LAB = window.HandbookLab ? window.HandbookLab({ el, go, render, Notes, fightStats: H.fightStats,
     B: { data: () => D, view: (c, tpl, forge) => view(c, tpl, forge), rowView, encounter: () => ENC, encMaths, open: (c, tpl) => openCreature(c, tpl), krText } }) : null;
 
   // the session screen (session.js): planned encounters go through the same builder and tracker
-  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Comp: H.Comp, Atlas: H.Atlas, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
+  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Comp: H.Comp, Atlas: H.Atlas, Story: H.Story, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
     B: { data: () => D, rowView, krText,
       encounter: () => ENC,
       mathsFor: enc => { const keep = ENC; ENC = enc; try { return encMaths(); } finally { ENC = keep; } },

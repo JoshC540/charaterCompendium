@@ -7,6 +7,19 @@
 
 # 2026
 
+## 4 Dec 2026
+
+- **The story so far:** — → a Story page under Party: the party's quests with objectives, a timeline of every session, dice luck for the whole campaign, and a Hall of heroes for retired and fallen characters
+- **Obsidian:** — → download your campaign's recaps, notes, quests and Atlas as markdown for an Obsidian vault
+- **Atlas:** a list → also a web of who and what links to whom
+- **Plan ahead:** — → try a character at a higher level without touching the sheet, compare plans, and apply one when the levels come
+- **Spell cards:** — → print your spells as cut-out cards, nine to a page
+- **Search:** a typo found nothing → it finds the nearest match, or suggests names
+- **Speed:** every visit waited on the network for the site's code → it opens straight from the saved copy, with a note when there's a new version
+- **Keyboard and screen readers:** a skip link, a heading on every page, focus kept in place, and stronger colours in a few spots
+- **Quick build:** — → pick a race, a class and a level on the Characters tab and get a finished character, stats rolled and choices made, ready to tweak and save
+- **Ready-made characters:** — → the DM can build a character and hand it to you for a one-shot, or as an ally or a stand-in
+
 ## 3 Dec 2026
 
 - **Spell filters:** 17 buttons over three rows → school, source and type menus, a New & changed button and one Tier switch (All, 1–6)

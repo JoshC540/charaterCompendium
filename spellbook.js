@@ -386,8 +386,11 @@ window.HandbookSpellbook = function (H) {
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.nodeValue.trim().length > 3 && !(n.parentElement && n.parentElement.closest(SKIP))) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
     const texts = []; while (walker.nextNode()) texts.push(walker.currentNode);
     const used = new Set();
+    // the big pattern of every spell name only runs on text that could name a spell
+    const maybe = /\b(?:cast(?:s|ing)?|learns?|knows?|spells?|cantrips?)\b/i;
     for (const tn of texts) {
       const text = tn.nodeValue; let frag = null, pos = 0, m;
+      if (!maybe.test(text)) continue;
       re.lastIndex = 0;
       while ((m = re.exec(text))) {
         const name = m[2] || m[3], at = m.index + (m[1] ? m[1].length : 0);

@@ -11,6 +11,7 @@ window.HandbookAtlas = function (H) {
   let scales = new Map();   // map id → { a, b, miles, aspect }: two pins and the miles between them
   let rows = null, dm = new Map(), pins = [], loading = false, loadErr = '', loadedAt = 0;
   let placing = '', pinDraft = null, pinPick = '';   // the map the DM is placing pins on, and the spot just clicked
+  let pinMove = '';   // while editing pins: the pin whose next spot is the next click on the picture
   const mapOnly = new Map(), mapNames = new Map();     // per map: the one kind of pin shown, and whether every name is shown
   let kind = '', find = '';
   let edit = null;          // the entry being written: { id|null, kind, name, region, image_url, summary, notes, revealed }
@@ -112,6 +113,88 @@ window.HandbookAtlas = function (H) {
   }
   const mentions = r => (rows || []).filter(x => x.id !== r.id && new RegExp(`\\[\\[\\s*${r.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(\\|[^\\]]*)?\\]\\]`, 'i').test(x.summary || ''));
 
+  /* ---------------- the web: who and what links to whom, drawn from the [[links]] ---------------- */
+  let webAll = false, webLone = false;
+  const layoutMemo = new Map();
+  function webLayout(nodes, edges, W, Hh) {
+    const key = nodes.map(n => n.id).join(',') + '|' + edges.map(e => e.a + '-' + e.b).join(',');
+    if (layoutMemo.has(key)) return layoutMemo.get(key);
+    // Fruchterman-Reingold, started from positions fixed by each entry's id so the picture is the same every time
+    const hash = s0 => { let h = 2166136261; for (const ch of s0) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
+    const P = new Map(nodes.map(n => [n.id, { x: W * (0.15 + 0.7 * hash(n.id)), y: Hh * (0.15 + 0.7 * hash(n.id + '*')) }]));
+    const k = Math.sqrt((W * Hh) / Math.max(1, nodes.length)) * 0.75;
+    let t = W / 8;
+    for (let it = 0; it < 260; it++) {
+      const D = new Map(nodes.map(n => [n.id, { x: 0, y: 0 }]));
+      for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+        const a = P.get(nodes[i].id), b = P.get(nodes[j].id);
+        let dx = a.x - b.x, dy = a.y - b.y; const d = Math.max(1, Math.hypot(dx, dy)), f = (k * k) / d;
+        dx /= d; dy /= d;
+        const da = D.get(nodes[i].id), db = D.get(nodes[j].id);
+        da.x += dx * f; da.y += dy * f; db.x -= dx * f; db.y -= dy * f;
+      }
+      for (const e of edges) {
+        const a = P.get(e.a), b = P.get(e.b);
+        let dx = a.x - b.x, dy = a.y - b.y; const d = Math.max(1, Math.hypot(dx, dy)), f = (d * d) / k;
+        dx /= d; dy /= d;
+        const da = D.get(e.a), db = D.get(e.b);
+        da.x -= dx * f; da.y -= dy * f; db.x += dx * f; db.y += dy * f;
+      }
+      for (const n of nodes) {
+        const p = P.get(n.id), d = D.get(n.id), m = Math.max(1, Math.hypot(d.x, d.y));
+        p.x += (d.x / m) * Math.min(m, t); p.y += (d.y / m) * Math.min(m, t);
+        // a gentle pull to the middle keeps loose groups on the page
+        p.x += (W / 2 - p.x) * 0.01; p.y += (Hh / 2 - p.y) * 0.01;
+        p.x = Math.max(80, Math.min(W - 80, p.x)); p.y = Math.max(28, Math.min(Hh - 34, p.y));
+      }
+      t *= 0.985;
+    }
+    layoutMemo.set(key, P);
+    return P;
+  }
+  function webView(pane) {
+    const showHidden = admin() && webAll;
+    const live = rows.filter(r => r.revealed || showHidden);
+    const names = new Map(live.map(r => [r.name.toLowerCase(), r]));
+    const E = new Map();
+    for (const r of live) for (const m of String(r.summary || '').matchAll(/\[\[([^\]|]{1,120})(\|[^\]]*)?\]\]/g)) {
+      const t = names.get(m[1].trim().toLowerCase());
+      if (t && t.id !== r.id) { const [a, b] = [r.id, t.id].sort(); E.set(a + '|' + b, { a, b }); }
+    }
+    const edges = [...E.values()];
+    const deg = new Map(); for (const e of edges) { deg.set(e.a, (deg.get(e.a) || 0) + 1); deg.set(e.b, (deg.get(e.b) || 0) + 1); }
+    const nodes = live.filter(r => webLone || deg.get(r.id));
+    const W = 720, Hh = Math.max(460, Math.min(1200, 100 + nodes.length * 24));
+    const P = webLayout(nodes, edges.filter(e => nodes.some(n => n.id === e.a) && nodes.some(n => n.id === e.b)), W, Hh);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`); svg.setAttribute('class', 'at-web'); svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', 'How the atlas entries link to each other');
+    const mk = (tag, attrs, parent) => { const x = document.createElementNS(NS, tag); for (const [k2, v] of Object.entries(attrs)) x.setAttribute(k2, v); (parent || svg).appendChild(x); return x; };
+    const gl = mk('g', { class: 'at-web-lines' });
+    for (const e of edges) { const a = P.get(e.a), b = P.get(e.b); if (a && b) mk('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, 'data-a': e.a, 'data-b': e.b }, gl); }
+    for (const n of nodes) {
+      const p = P.get(n.id), r = 7 + Math.min(9, (deg.get(n.id) || 0) * 1.5);
+      const a = mk('a', { href: `#tab=atlas&ent=${encodeURIComponent(n.id)}`, class: `at-wn k-${n.kind}${n.revealed ? '' : ' hid'}`, 'aria-label': `${n.name} (${(KIND[n.kind] || {}).one || n.kind}, ${deg.get(n.id) || 0} link${deg.get(n.id) === 1 ? '' : 's'})` });
+      a.addEventListener('mouseenter', () => svg.classList.add('focus') || svg.querySelectorAll(`line[data-a="${n.id}"], line[data-b="${n.id}"]`).forEach(l => l.classList.add('on')));
+      a.addEventListener('mouseleave', () => { svg.classList.remove('focus'); svg.querySelectorAll('line.on').forEach(l => l.classList.remove('on')); });
+      a.addEventListener('focus', () => a.dispatchEvent(new Event('mouseenter'))); a.addEventListener('blur', () => a.dispatchEvent(new Event('mouseleave')));
+      mk('circle', { cx: p.x, cy: p.y, r }, a);
+      const tx = mk('text', { x: p.x, y: p.y + r + 13, 'text-anchor': 'middle' }, a); tx.textContent = n.name.length > 26 ? n.name.slice(0, 25) + '…' : n.name;
+    }
+    const kinds = KINDS.filter(([k2]) => nodes.some(n => n.kind === k2));
+    const lone = live.filter(r => !deg.get(r.id)).length;
+    pane.replaceChildren(
+      el('button', { class: 'back', onclick: () => go({ ent: '' }, true) }, '← The Atlas'),
+      el('h1', { class: 'd-title' }, 'The web'),
+      el('p', { class: 'd-note' }, `Each line is a [[link]] in an entry. ${admin() ? (webAll ? 'Hidden entries are shown faded.' : 'Only what the party knows is shown.') : 'Only what your party has uncovered is shown.'} Pick a name to open it.`),
+      el('div', { class: 'at-webtools' },
+        admin() ? el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: webAll, onchange: e => { webAll = e.target.checked; render(); } }), ' Show hidden entries') : null,
+        lone ? el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: webLone, onchange: e => { webLone = e.target.checked; render(); } }), ` Show the ${lone} with no links`) : null),
+      el('div', { class: 'at-webkey' }, ...kinds.map(([k2, , one]) => el('span', { class: `at-wk k-${k2}` }, el('i', { 'aria-hidden': 'true' }), one))),
+      nodes.length ? el('div', { class: 'at-webbox' }, svg) : el('div', { class: 'empty' }, el('strong', {}, 'No links yet'), admin() ? 'Write [[Another entry]] in an entry to link them.' : 'As entries link to each other, the web fills in.'));
+    document.title = 'The web · Atlas';
+  }
+
   /* ---------------- list ---------------- */
 
   function renderList(box, meta) {
@@ -165,6 +248,7 @@ window.HandbookAtlas = function (H) {
     box.replaceChildren(el('div', { class: 'at' },
       el('div', { class: 'at-top' },
         el('h1', { class: 'at-title' }, 'The Atlas'),
+        rows.length > 1 ? el('button', { class: 'btn small', onclick: () => go({ ent: 'web' }, true) }, 'See the web') : null,
         admin() ? el('button', { class: 'btn small primary', onclick: () => startEdit(null) }, '+ New entry') : null),
       el('p', { class: 'd-note' }, admin()
         ? `Everything here is hidden from players until you reveal it.${hidden ? ` ${hidden} of ${rows.length} ${rows.length === 1 ? 'entry is' : 'entries are'} hidden now.` : rows.length ? ' Everything is revealed.' : ''}`
@@ -287,6 +371,7 @@ window.HandbookAtlas = function (H) {
     if (!user() || !rows || !id) { document.body.classList.remove('has-detail'); pane.replaceChildren(); return false; }
     document.body.classList.add('has-detail');
     pane.classList.remove('placeholder');
+    if (id === 'web') { webView(pane); return true; }
     if (admin() && edit && ((id === 'new' && !edit.id) || edit.id === id)) { editor(pane); return true; }
     if (id === 'new') {
       if (!admin()) { pane.replaceChildren(); document.body.classList.remove('has-detail'); return false; }
@@ -449,6 +534,57 @@ window.HandbookAtlas = function (H) {
   // where each campaign's party is (from the calendar), as a mark on that pin
   const heresOn = r => (CAL() ? CAL().heres() : []).filter(h => h.map === r.id);
 
+  /* ---------- moving pins (DM, while editing a map's pins) ----------
+     Drag a pin, or press Move in the list and click the new spot, or select a pin and nudge it with the arrow keys
+     (Shift for bigger steps). The spot saves when you let go. Distances follow the pins: the scale's miles stay the
+     same between its two places, so moving one of them changes how far everything else on the map is. */
+  const isScalePin = (mapId, id) => { const S = scales.get(mapId); return !!S && (S.a === id || S.b === id); };
+  const clampPct = v => Math.max(0, Math.min(100, Math.round(v * 10) / 10));
+  async function movePin(r, id, x, y) {
+    const p = pinOf(id); if (!p) return;
+    const was = { x: p.x, y: p.y };
+    p.x = clampPct(x); p.y = clampPct(y);
+    if (p.x === was.x && p.y === was.y) { render(); return; }
+    render();
+    const res = await sb().from('atlas_pins').update({ x: p.x, y: p.y }).eq('id', id);
+    if (res.error) { p.x = was.x; p.y = was.y; msg = friendly(res.error); render(); return; }
+    msg = isScalePin(r.id, id) ? 'Moved. This pin sets the map’s scale, so distances on this map now follow its new spot.' : '';
+    render();
+  }
+  function dragPins(r, box) {
+    let drag = null, nudge = null;
+    const at = ev => { const b = box.getBoundingClientRect(); return { x: (ev.clientX - b.left) / b.width * 100, y: (ev.clientY - b.top) / b.height * 100 }; };
+    box.addEventListener('pointerdown', ev => {
+      const a = ev.target.closest('.at-pin:not(.draft)'); if (!a || ev.button > 0) return;
+      ev.preventDefault();
+      drag = { a, id: a.dataset.pin, sx: ev.clientX, sy: ev.clientY, moved: false };
+      a.setPointerCapture(ev.pointerId);
+    });
+    box.addEventListener('pointermove', ev => {
+      if (!drag) return;
+      if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 4) return;
+      drag.moved = true; drag.a.classList.add('dragging');
+      const q = at(ev); drag.a.style.left = clampPct(q.x) + '%'; drag.a.style.top = clampPct(q.y) + '%';
+    });
+    const end = ev => {
+      if (!drag) return;
+      const d = drag; drag = null; d.a.classList.remove('dragging');
+      if (!d.moved) { pinMove = ''; d.a.focus(); return; }
+      const q = at(ev); movePin(r, d.id, q.x, q.y);
+    };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', ev => { if (drag) { drag = null; render(); } });
+    box.addEventListener('keydown', ev => {
+      const a = ev.target.closest && ev.target.closest('.at-pin'); if (!a) return;
+      const step = ev.shiftKey ? 2 : 0.5, k = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
+      if (!k) return;
+      ev.preventDefault();
+      const p = pinOf(a.dataset.pin); if (!p) return;
+      const nx = clampPct(parseFloat(a.style.left) + k[0]), ny = clampPct(parseFloat(a.style.top) + k[1]);
+      a.style.left = nx + '%'; a.style.top = ny + '%';
+      clearTimeout(nudge); nudge = setTimeout(() => movePin(r, p.id, nx, ny).then(() => { const b = document.querySelector(`.at-mapbox.placing [data-pin="${p.id}"]`); if (b) b.focus(); }), 600);
+    });
+  }
+
   // bare: for the table screen (no tools, and only what players may see, even when the DM is signed in)
   function mapFigure(r, opts) {
     const bare = !!(opts && opts.bare);
@@ -471,9 +607,12 @@ window.HandbookAtlas = function (H) {
         else if (RT.path[RT.path.length - 1] !== id) RT.path.push(id);
         render();
       } : isPlacing ? ev => {
-        if (ev.target.closest('.at-pin')) return;
+        const onPin = ev.target.closest('.at-pin');
+        if (onPin) { ev.preventDefault(); return; }   // while editing, a pin is moved, not opened
         const b = ev.currentTarget.getBoundingClientRect();
-        pinDraft = { x: Math.round((ev.clientX - b.left) / b.width * 1000) / 10, y: Math.round((ev.clientY - b.top) / b.height * 1000) / 10 };
+        const at = { x: Math.round((ev.clientX - b.left) / b.width * 1000) / 10, y: Math.round((ev.clientY - b.top) / b.height * 1000) / 10 };
+        if (pinMove) { const id = pinMove; pinMove = ''; movePin(r, id, at.x, at.y); return; }
+        pinDraft = at;
         render();
       } : null },
       img,
@@ -482,6 +621,7 @@ window.HandbookAtlas = function (H) {
       RT ? routeLine(r) : null,
       ...heresOn(r).map(h => { const p = pins.find(x => x.map_id === r.id && x.entry_id === h.entry); return p ? el('span', { class: 'at-here', style: `left:${p.x}%;top:${p.y}%`, title: `${h.name} is here` }, el('span', { class: 'lbl' }, `${h.name} is here`)) : null; }));
     if (RT) for (const a of box.querySelectorAll('.at-pin')) { const k = RT.path.indexOf(a.dataset.pin); if (k >= 0) a.classList.add('inroute'); }
+    if (isPlacing) dragPins(r, box);
     const kids = [box];
 
     if (!isPlacing && !bare) {
@@ -519,16 +659,20 @@ window.HandbookAtlas = function (H) {
           pinDraft = null; pinPick = ''; msg = ''; await load(true);
         };
         kids.push(el('div', { class: 'at-mapbar placing' },
-          el('p', { class: 'bs-fine' }, pinDraft ? 'Which entry goes here?' : 'Click the picture where a pin should go. Players see a pin once both this map and its entry are revealed.'),
+          el('p', { class: 'bs-fine' }, pinMove ? `Click the picture where ${(all.find(x => x.p.id === pinMove) || { e: { name: 'the pin' } }).e.name} should go.`
+            : pinDraft ? 'Which entry goes here?' : 'Click the picture where a new pin should go, or drag a pin to move it (arrow keys nudge a selected pin). Players see a pin once both this map and its entry are revealed.'),
+          pinMove ? el('button', { type: 'button', class: 'mini', onclick: () => { pinMove = ''; render(); } }, 'Don’t move it') : null,
           pinDraft ? el('div', { class: 'at-pinadd' },
             el('select', { class: 'select', 'aria-label': 'Entry for this pin', onchange: e => { pinPick = e.target.value; } },
               el('option', { value: '' }, 'Pick an entry…'), ...others.map(x => el('option', { value: x.id, selected: pinPick === x.id }, `${x.name}${x.revealed ? '' : ' (hidden)'}`))),
             el('button', { type: 'button', class: 'btn small primary', disabled: busy, onclick: addPin }, 'Pin it'),
             el('button', { type: 'button', class: 'mini', onclick: () => { pinDraft = null; render(); } }, 'Not there')) : null,
           all.length ? el('ul', { class: 'at-pinlist' }, ...all.map(x => el('li', { 'data-pin': x.p.id, onmouseenter: () => hover(x.p.id, true), onmouseleave: () => hover(x.p.id, false) },
-            el('span', {}, `${x.n}. ${x.e.name}`),
-            el('button', { type: 'button', class: 'mini', 'aria-label': `Remove the pin for ${x.e.name}`, disabled: busy, onclick: async () => { busy = true; render(); const res = await sb().from('atlas_pins').delete().eq('id', x.p.id); busy = false; if (res.error) { msg = friendly(res.error); render(); return; } await load(true); } }, 'Remove')))) : null,
-          el('button', { type: 'button', class: 'btn small', onclick: () => { placing = ''; pinDraft = null; render(); } }, 'Done')));
+            el('span', {}, `${x.n}. ${x.e.name}`, isScalePin(r.id, x.p.id) ? el('span', { class: 'bs-fine' }, ' · sets the scale') : null),
+            el('span', { class: 'at-pinbtns' },
+            el('button', { type: 'button', class: 'mini', 'aria-label': `Move the pin for ${x.e.name}`, 'aria-pressed': String(pinMove === x.p.id), disabled: busy, onclick: () => { pinMove = pinMove === x.p.id ? '' : x.p.id; pinDraft = null; render(); } }, pinMove === x.p.id ? 'Moving…' : 'Move'),
+            el('button', { type: 'button', class: 'mini', 'aria-label': `Remove the pin for ${x.e.name}`, disabled: busy, onclick: async () => { busy = true; render(); const res = await sb().from('atlas_pins').delete().eq('id', x.p.id); busy = false; if (res.error) { msg = friendly(res.error); render(); return; } await load(true); } }, 'Remove'))))) : null,
+          el('button', { type: 'button', class: 'btn small', onclick: () => { placing = ''; pinDraft = null; pinMove = ''; render(); } }, 'Done')));
       }
     }
     fig = el('figure', { class: 'at-img at-map' }, ...kids);
@@ -648,6 +792,7 @@ window.HandbookAtlas = function (H) {
   }
 
   function onEscape() {
+    if (pinMove) { pinMove = ''; render(); return true; }
     if (placing) { placing = ''; pinDraft = null; render(); return true; }
     if (edit) { edit = null; msg = ''; go({ ent: state.ent === 'new' ? '' : state.ent }, true); return true; }
     if (state.ent) { go({ ent: '' }, true); return true; }

@@ -13,8 +13,8 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', cal: 'Calendar', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
-  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects' };
+  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
 
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -184,7 +184,9 @@
     DB.byId.set(item.id, item);
     item._name = norm(item.name);
     item._meta = norm(item.metaText || '');
-    item._body = norm(plain(item.bodyText || ''));
+    // the full text for search is worked out the first time anyone searches, not while the page is opening
+    let body = null;
+    Object.defineProperty(item, '_body', { get: () => body === null ? (body = norm(plain(item.bodyText || ''))) : body, configurable: true });
     return item;
   }
 
@@ -335,7 +337,7 @@
     state.camp = state.tab === 'bank' ? (p.get('camp') || '') : '';
     state.acct = state.tab === 'bank' ? (p.get('acct') || '') : '';
     state.ent = state.tab === 'atlas' ? (p.get('ent') || '') : '';
-    state.pick = ['shops', 'jobs', 'finals'].includes(state.tab) ? (p.get('pick') || '') : '';
+    state.pick = ['shops', 'jobs', 'finals', 'story'].includes(state.tab) ? (p.get('pick') || '') : '';
     if (Beast) Beast.readHash(p);
   }
   function hashFor(s = state) {
@@ -358,7 +360,7 @@
     if (s.tab === 'bank' && s.camp) p.set('camp', s.camp);
     if (s.tab === 'bank' && s.acct) p.set('acct', s.acct);
     if (s.tab === 'atlas' && s.ent) p.set('ent', s.ent);
-    if (['shops', 'jobs', 'finals'].includes(s.tab) && s.pick) p.set('pick', s.pick);
+    if (['shops', 'jobs', 'finals', 'story'].includes(s.tab) && s.pick) p.set('pick', s.pick);
     if (Beast) Beast.writeHash(p);
     const h = p.toString();
     return h ? '#' + h : location.pathname + location.search;
@@ -417,6 +419,56 @@
     return score;
   }
 
+  /* typos: "gorgonbood" or "hibernl" still find the page. A word that appears nowhere is swapped for the closest word
+     in an entry's name (or, failing that, its details), within 1 letter for short words and 2 for longer ones. */
+  let vocab = null, vocabFor = null;
+  function vocabOf() {
+    if (vocabFor === DB.items && vocab) return vocab;
+    vocabFor = DB.items;
+    const name = new Map(), meta = new Map();
+    for (const it of DB.items) {
+      for (const w of it._name.split(' ')) if (w.length > 2) name.set(w, (name.get(w) || 0) + 1);
+      for (const w of String(it._meta || '').split(' ')) if (w.length > 3 && !/\d/.test(w)) meta.set(w, (meta.get(w) || 0) + 1);
+    }
+    return (vocab = { name, meta });
+  }
+  // edit distance with swapped neighbours counted as one (Damerau, optimal string alignment), giving up past max
+  function editDist(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let low = i;
+      for (let j = 1; j <= b.length; j++) {
+        let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+        cur.push(v); if (v < low) low = v;
+      }
+      if (low > max) return max + 1;
+      prev2 = prev; prev = cur;
+    }
+    return prev[b.length];
+  }
+  function closestWord(t) {
+    if (t.length < 4) return null;
+    const lim = t.length <= 5 ? 1 : 2, V = vocabOf();
+    for (const pool of [V.name, V.meta]) {
+      let best = null, bd = lim + 1, bn = 0;
+      for (const [w, n] of pool) {
+        const d = editDist(t, w, lim);
+        if (d < bd || (d === bd && n > bn)) { best = w; bd = d; bn = n; }
+      }
+      if (best && bd <= lim) return best;
+    }
+    return null;
+  }
+  // the names nearest to the whole search, for "Did you mean"
+  function nearNames(qn, n = 3) {
+    if (qn.length < 3) return [];
+    const lim = Math.max(2, Math.round(qn.length / 3));
+    return DB.items.filter(i => i.type !== 'patch').map(i => [editDist(qn, i._name, lim), i]).filter(([d]) => d <= lim)
+      .sort((a, b) => a[0] - b[0] || a[1].order - b[1].order).slice(0, n).map(x => x[1]);
+  }
+
   function filtered() {
     let items = DB.items;
     if (state.tab !== 'all') items = items.filter(i => i.type === state.tab);
@@ -442,8 +494,18 @@
       const s = searchScore(it, qn, tokens);
       if (s >= 0) scored.push([s, it]);
     }
+    let corrected = '';
+    if (!scored.length) {
+      const known = t => DB.items.some(i => i._name.includes(t) || i._meta.includes(t) || i._body.includes(t));
+      const fixed = tokens.map(t => known(t) ? t : closestWord(t) || t);
+      if (fixed.some((t, k) => t !== tokens[k])) {
+        const q2 = fixed.join(' ');
+        for (const it of items) { const s2 = searchScore(it, q2, fixed); if (s2 >= 0) scored.push([s2, it]); }
+        if (scored.length) { corrected = q2; tokens.splice(0, tokens.length, ...fixed); }
+      }
+    }
     scored.sort((a, b) => b[0] - a[0] || a[1].order - b[1].order);
-    return { items: scored.map(x => x[1]), ranked: true, tokens };
+    return { items: scored.map(x => x[1]), ranked: true, tokens, corrected };
   }
 
   function highlight(text, tokens) {
@@ -462,7 +524,7 @@
     { key: 'home', label: 'Home', tabs: ['all'] },
     { key: 'character', label: 'Character', tabs: ['chars'] },
     { key: 'handbook', label: 'Handbook', tabs: ['race', 'class', 'subclass', 'spell', 'finals', 'adv', 'god', 'craft'] },
-    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'cal', 'notes', 'atlas', 'screen'] },
+    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'story', 'cal', 'notes', 'atlas', 'screen'] },
     { key: 'dm', label: 'DM', tabs: DM_TABS, dm: true },
   ];
   const lastInGroup = {};
@@ -493,7 +555,7 @@
     sub.classList.toggle('dm', !!(cur && cur.key === 'dm'));
     if (cur && cur.key === 'dm') {
       // the DM's pages in two groups: running the session, and preparing for it. The bestiary's volumes are one page.
-      const VOL = ['beast', 'vol2', 'vol3', 'named'];
+      const VOL = ['beast', 'vol2', 'vol3', 'vol4', 'named'];
       if (VOL.includes(state.tab)) lastVol = state.tab;
       const grp = (label, ...btns) => [el('span', { class: 'subtab-grp', 'aria-hidden': 'true' }, label), ...btns];
       sub.replaceChildren(
@@ -514,13 +576,17 @@
     };
     if (more && !more._on) { more._on = true; more.addEventListener('click', () => sub.scrollBy({ left: Math.max(120, sub.clientWidth * 0.6), behavior: 'smooth' })); }
     if (!sub._edge) { sub._edge = true; sub.addEventListener('scroll', edge, { passive: true }); window.addEventListener('resize', edge); }
-    requestAnimationFrame(edge);
-    const on = sub.querySelector('[aria-current="page"]');
-    if (on && (on.offsetLeft < sub.scrollLeft || on.offsetLeft + on.offsetWidth > sub.scrollLeft + sub.clientWidth)) sub.scrollLeft = Math.max(0, on.offsetLeft - 40);
     const gear = $('#gear');
     if (gear) gear.setAttribute('aria-current', state.tab === 'settings' ? 'page' : 'false');
-    const head = $('.top');
-    if (head) document.documentElement.style.setProperty('--head-h', head.offsetHeight + 'px');
+    // sizes are read after the browser lays the page out once, not in the middle of drawing it (much faster on phones)
+    cancelAnimationFrame(renderTabs._raf);
+    renderTabs._raf = requestAnimationFrame(() => {
+      edge();
+      const on = sub.querySelector('[aria-current="page"]');
+      if (on && (on.offsetLeft < sub.scrollLeft || on.offsetLeft + on.offsetWidth > sub.scrollLeft + sub.clientWidth)) sub.scrollLeft = Math.max(0, on.offsetLeft - 40);
+      const head = $('.top');
+      if (head) { const h = head.offsetHeight + 'px'; if (document.documentElement.style.getPropertyValue('--head-h') !== h) document.documentElement.style.setProperty('--head-h', h); }
+    });
   }
 
   function renderFoot() {
@@ -574,9 +640,9 @@
       if (Spellbook && Spellbook.activeLabel())
         kids.push(el('button', { class: 'chip fresh' + (state.kind === 'fresh' ? ' on' : ''), 'aria-pressed': String(state.kind === 'fresh'), onclick: () => go({ kind: state.kind === 'fresh' ? '' : 'fresh' }, false) }, 'New & changed'));
       // the tiers as one compact switch: Tier  All 1 2 3 4 5 6
-      kids.push(el('div', { class: 'seg-row', role: 'group', 'aria-label': 'Tier' }, el('span', { class: 'seg-lbl', 'aria-hidden': 'true' }, 'Tier'),
-        el('div', { class: 'seg' }, ...[0, 1, 2, 3, 4, 5, 6].map(t =>
-          el('button', { class: 'seg-b' + (state.tier === t ? ' on' : ''), 'aria-pressed': String(state.tier === t), 'aria-label': t ? `Tier ${t}` : 'All tiers', onclick: () => go({ tier: t }, false) }, t ? String(t) : 'All')))));
+      kids.push(el('div', { class: 'tseg-row', role: 'group', 'aria-label': 'Tier' }, el('span', { class: 'tseg-lbl', 'aria-hidden': 'true' }, 'Tier'),
+        el('div', { class: 'tseg' }, ...[0, 1, 2, 3, 4, 5, 6].map(t =>
+          el('button', { class: 'tseg-b' + (state.tier === t ? ' on' : ''), 'aria-pressed': String(state.tier === t), 'aria-label': t ? `Tier ${t}` : 'All tiers', onclick: () => go({ tier: t }, false) }, t ? String(t) : 'All')))));
     }
     f.replaceChildren(...kids);
   }
@@ -828,6 +894,7 @@
     const next = Table ? Table.nextCard(null, true) : null;
     const news = [
       ...(Table ? Table.homeLines().filter(x => !x.classList.contains('ns')) : []),
+      Story && Table && Table.campaign && Table.campaign() ? Story.homeLine(Table.campaign().id) : null,
       homeNote ? el('button', { class: 'yt-line', onclick: () => go({ tab: 'notes', ses: homeNote.session_id }, true) },
         el('span', { class: 'k' }, 'Latest note' + (homeNote.ses ? ` · Session ${homeNote.ses.number}${homeNote.ses.title ? ': ' + homeNote.ses.title : ''}` : '')),
         el('span', { class: 'v' }, plain(homeNote.body).slice(0, 140) + (homeNote.body.length > 140 ? '…' : ''))) : null,
@@ -955,7 +1022,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Final classes are unavailable'), 'finals.js didn’t load.')); }
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen'].includes(state.tab)) {
       if (Table) Table.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'This page is unavailable'), 'table.js didn’t load.')); }
       return;
@@ -986,8 +1053,9 @@
         el('span', { class: 'cnt' }, `${DB.items.filter(x => x.type === 'spell' && inSchool(x, sc)).length} spells`)))));
       return;
     }
-    const { items: found, ranked, tokens } = filtered();
+    const { items: found, ranked, tokens, corrected } = filtered();
     const kids = [];
+    if (corrected) kids.push(el('p', { class: 'srch-fix', role: 'status' }, 'Nothing matched “', state.q.trim(), '”, so these are for “', el('strong', {}, corrected), '”.'));
     // the All tab's search can be narrowed to one section in a tap
     const counts = {};
     if (state.tab === 'all' && ranked) for (const i of found) counts[i.type] = (counts[i.type] || 0) + 1;
@@ -1025,8 +1093,10 @@
     if (ah && ah.length) kids.push(el('div', { class: 'section-head' }, `Atlas · ${ah.length}${ah.length >= 12 ? '+' : ''}`), ...ah.map(r => atlasCard(r)));
     if (!bestFirst) kids.push(...bestiary);
     if (!items.length && !bestiary.length && !(ah && ah.length)) {
+      const near = state.q.trim() ? nearNames(norm(state.q)) : [];
       kids.push(el('div', { class: 'empty' }, el('strong', {}, 'Nothing found'),
-        state.q ? `No ${state.tab === 'all' ? 'entries' : TYPE_LABEL[state.tab].toLowerCase()} match “${state.q}”.` : 'Try clearing a filter.'));
+        state.q ? `No ${state.tab === 'all' ? 'entries' : TYPE_LABEL[state.tab].toLowerCase()} match “${state.q}”.` : 'Try clearing a filter.',
+        near.length ? el('div', { class: 'srch-near' }, 'Did you mean ', ...near.flatMap((i, k) => [k ? (k === near.length - 1 ? ' or ' : ', ') : '', el('button', { type: 'button', class: 'linkish', onclick: () => go({ tab: 'all', q: i.name, sel: i.id }, true) }, i.name)]), '?') : null));
     }
     const n = state.tab === 'all' ? found.length : items.length;
     meta.textContent = (DOC_TYPES.includes(state.tab) && !ranked) ? 'Contents' : n ? `${n} result${n === 1 ? '' : 's'}${n > LIMIT ? ` — showing the first ${LIMIT}, refine your search to see more` : ''}` : bestiary.length ? 'Only in the bestiary' : ah && ah.length ? 'Only in the atlas' : '';
@@ -1226,7 +1296,7 @@
     return [
       el('div', { class: 'sp-seal' }, sigil(i.school, 'lg'),
         el('div', { class: 'sp-seal-t' }, el('span', { class: 'sch-name' }, i.school),
-          el('span', { class: 'pips', title: `Tier ${i.tier} of 9`, 'aria-label': `Tier ${i.tier}` }, ...Array.from({ length: 9 }, (_, k) => el('span', { class: k < i.tier ? 'on' : '' }))))),
+          el('span', { class: 'pips', role: 'img', title: `Tier ${i.tier} of 9`, 'aria-label': `Tier ${i.tier}` }, ...Array.from({ length: 9 }, (_, k) => el('span', { class: k < i.tier ? 'on' : '' }))))),
       el('div', { class: 'stats' }, stat('Tier', String(i.tier)), stat('School', i.school), i.alsoSchools && i.alsoSchools.length ? stat('Shared with', i.alsoSchools.join(', ')) : null, stat('Dice / effect', i.dice)),
       el('div', { class: 'prose' }, el('p', { class: 'sp-desc' }, i.desc)),
       Spellbook ? Spellbook.rollRow(i) : null,
@@ -1326,7 +1396,7 @@
       if (!shown) document.title = 'Final classes · Player’s Handbook';
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen'].includes(state.tab)) {
       const shown = Table ? Table.renderDetail(pane) : false;
       if (!shown) { pane.replaceChildren(); document.body.classList.remove('has-detail'); }
       else document.body.classList.add('has-detail');
@@ -1437,7 +1507,21 @@
     return null;
   }
 
+  // screen readers: every page has a top heading. Pages without a visible one get a hidden one named after the page.
+  function pageHeading() {
+    const ph = $('#page-h1'); if (!ph) return;
+    const has = !!document.querySelector('main h1:not(#page-h1)');
+    const t = has ? '' : document.title.split(' · ')[0];
+    ph.hidden = has; if (ph.textContent !== t) ph.textContent = t;
+  }
   function render() {
+    // keyboard users keep their place: a redrawn list or tab gives focus back to the same card or tab
+    const fa = document.activeElement, fid = fa && fa !== document.body && fa.closest ? (fa.closest('[data-id]') || fa.closest('[data-g]')) : null;
+    const fkey = fid ? (fid.dataset.id ? `[data-id="${CSS.escape(fid.dataset.id)}"]` : `[data-g="${CSS.escape(fid.dataset.g)}"]`) : '';
+    cancelAnimationFrame(render._ph); render._ph = requestAnimationFrame(() => {
+      pageHeading();
+      if (fkey && (document.activeElement === document.body || !document.activeElement)) { const n = document.querySelector(fkey); if (n) n.focus({ preventScroll: true }); }
+    });
     if (Spellbook && state.tab === 'spell' && state.sel) Spellbook.markRead(state.sel);
     // the character a player last opened rolls their spells' dice (spellbook.js)
     if (state.tab === 'chars' && state.char && state.char !== 'new') { try { localStorage.setItem('hb-last-char', JSON.stringify(state.char)); } catch (e) { /* fine */ } }
@@ -1536,7 +1620,20 @@
     render();
 
     // offline copy (see sw.js): the rules still open at the table without signal
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // "Skip to the page" moves the keyboard to the page itself; the site's own address (#tab=…) is left alone
+    const skip = $('.skip');
+    if (skip) skip.addEventListener('click', e => { e.preventDefault(); const m = $('#main'); if (m) m.focus(); });
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      const had = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+      // a new version took over: say so, since this page is still running the old one
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!had || document.querySelector('.sw-new')) return;
+        document.body.append(el('div', { class: 'sw-new', role: 'status' }, 'The handbook has been updated. ',
+          el('button', { class: 'btn small primary', onclick: () => location.reload() }, 'Reload'),
+          el('button', { class: 'mini', 'aria-label': 'Not now', onclick: e => e.target.closest('.sw-new').remove() }, '×')));
+      });
+    }
 
     // back to the top, on long pages on phones
     const top = el('button', { type: 'button', class: 'to-top', 'aria-label': 'Back to the top', title: 'Back to the top',
@@ -1601,10 +1698,12 @@
   const Calendar = window.HandbookCalendar ? window.HandbookCalendar({ el, render: () => render(), Notes, go }) : null;
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes, Calendar }) : null;
   const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, Atlas, Play, Dice, Comp, Creator, classPin, Portraits }) : null;
-  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator }) : null;
+  // the story so far (story.js): quests, the timeline, dice luck, the hall of heroes and the Obsidian export
+  const Story = window.HandbookStory ? window.HandbookStory({ el, md, state, go, render: () => render(), Notes, Atlas, Calendar, Creator }) : null;
+  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator, Story }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
-  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Comp, Atlas, Dice, Table, Portraits, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
+  const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Comp, Atlas, Dice, Table, Story, Portraits, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
   boot();
 })();

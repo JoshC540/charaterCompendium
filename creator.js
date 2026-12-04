@@ -48,6 +48,7 @@
     const ROMAN = { I: 1, II: 2, III: 3, IV: 4, V: 5 };
     const romanOf = n => ['', 'I', 'II', 'III', 'IV', 'V'][n];
     const DRAFT_KEY = 'hb-character-draft';
+    const Rolls = window.HandbookRolls ? window.HandbookRolls({ el, Notes: H.Notes, render }) : null;   // names for Quick build
 
     /* ================= handbook data ================= */
     const races = () => DB.items.filter(i => i.type === 'race');
@@ -179,7 +180,7 @@
     let lvlup = null;        // { to, snap, wasDirty, skills: [], fp } while walking through a level-up
 
     function loadDraft() { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { return null; } }
-    function saveDraft() { try { if (cur && !cur.id) localStorage.setItem(DRAFT_KEY, JSON.stringify(cur.data)); } catch { /* private mode */ } }
+    function saveDraft() { try { if (cur && !cur.id && !cur.plan) localStorage.setItem(DRAFT_KEY, JSON.stringify(cur.data)); } catch { /* private mode */ } }
     function clearDraft() { try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ } }
 
     // older saves had one class (classId/groupKey) and a single general flag; bring them up to date
@@ -501,6 +502,7 @@
         if (!cur || cur.id) { cur = { id: null, data: normalize(loadDraft()), dirty: !!loadDraft(), readOnly: false }; enterMode(); }
         return;
       }
+      if (want === 'plan') { if (!cur || !cur.plan) cur = null; return; }   // a plan lives only while it's open
       if (cur && cur.id === want) return;
       const row = list && list.find(x => x.id === want);
       if (row) cur = { id: row.id, owner_id: row.owner_id, campaign_id: row.campaign_id || null, data: normalize(row.data), dirty: false, readOnly: !!(user() && row.owner_id !== user().id) };
@@ -509,6 +511,7 @@
     }
 
     async function save() {
+      if (cur && cur.plan) return savePlan();
       const c = cur.data;
       if (!user()) { Notes.openSignIn('Sign in to save this character to your account. Your work so far stays on this page.'); return; }
       if (!c.name.trim()) { msg = 'Give your character a name before saving.'; render(); return; }
@@ -660,7 +663,36 @@
         el('div', { class: 'cc-menu-list' },
           el('button', { onclick: e => { e.target.closest('details').open = false; printSheet(cur.data); } }, 'Download PDF'),
           el('button', { onclick: e => { e.target.closest('details').open = false; downloadDocx(cur.data); } }, 'Download Word'),
+          spellCardList(cur.data).length ? el('button', { onclick: e => { e.target.closest('details').open = false; printSpellCards(cur.data); } }, 'Print spell cards') : null,
+          cur.id && cur.campaign_id && (!cur.readOnly || admin()) ? el('button', { onclick: e => { e.target.closest('details').open = false; RT.open = true; render(); } }, 'Retire or mark as fallen…') : null,
           canDel ? el('button', { class: 'danger', onclick: () => { confirmDel = true; render(); } }, 'Delete character…') : null));
+    }
+    /* ---- the Hall of heroes (story.js): retire a character, or mark it fallen, with a line for the hall ---- */
+    const RT = { open: false, fate: 'retired', note: '', busy: false };
+    function retireBox() {
+      if (!RT.open || !cur || !cur.id || !cur.campaign_id) return null;
+      const go2 = async () => {
+        RT.busy = true; render();
+        const r = await sb().rpc('hero_retire', { cid: cur.id, fate: RT.fate, note: RT.note.trim() });
+        RT.busy = false;
+        if (r.error) { msg = /hero_retire/.test(String(r.error.message)) ? 'Run the latest supabase/setup.sql first: it adds the Hall of heroes.' : friendly(r.error); render(); return; }
+        const name = cur.data.name || 'They';
+        RT.open = false; RT.note = '';
+        window.dispatchEvent(new Event('hb-story-stale'));
+        await refreshList(); const id = cur.id; cur = null; ensureCurrent(); if (state.char !== id) open(id);
+        msg = `${name} ${RT.fate === 'fallen' ? 'has fallen' : 'has retired'}, and has a place in the Hall of heroes (Party → Story). The character has left the party.`;
+        render();
+      };
+      return el('div', { class: 'notice cc-retire', role: 'region', 'aria-label': 'Retire this character' },
+        el('h3', { class: 'cc-h3' }, `${cur.data.name || 'This character'} leaves the party`),
+        el('p', { class: 'd-note' }, 'Their sheet as it is now goes into the campaign’s Hall of heroes. The character stays in its player’s list, out of the campaign.'),
+        el('div', { class: 'cc-seg', role: 'radiogroup', 'aria-label': 'How they leave' },
+          ...[['retired', 'Retired'], ['fallen', 'Fallen']].map(([k, t]) => el('button', { type: 'button', class: 'cc-seg-b', role: 'radio', 'aria-checked': String(RT.fate === k), onclick: () => { RT.fate = k; render(); } }, t))),
+        el('label', { class: 'cc-retire-note' }, el('span', { class: 'k' }, 'A line for the hall (optional)'),
+          el('textarea', { rows: 2, maxlength: 2000, placeholder: RT.fate === 'fallen' ? 'Fell holding the bridge at Morrow’s Ford.' : 'Hung up the axe and opened a tavern.', oninput: e => { RT.note = e.target.value; } }, RT.note)),
+        el('div', { class: 'cc-ho-row' },
+          el('button', { class: 'btn small primary', disabled: RT.busy, onclick: go2 }, RT.busy ? 'Saving…' : RT.fate === 'fallen' ? 'Mark as fallen' : 'Retire them'),
+          el('button', { class: 'btn small ghost', onclick: () => { RT.open = false; render(); } }, 'Not yet')));
     }
     document.addEventListener('click', e => {
       for (const m of document.querySelectorAll('details.cc-menu[open]')) if (!m.contains(e.target)) m.open = false;
@@ -737,7 +769,9 @@
       meta.textContent = '';
       const kids = [el('div', { class: 'notes-bar' },
         el('button', { class: 'btn small primary', onclick: () => { cur = null; open('new'); } }, '+ New character'),
+        el('button', { class: 'btn small', 'aria-expanded': String(QB.open), onclick: () => { QB.open = !QB.open; render(); } }, 'Quick build'),
         user() ? el('button', { class: 'btn small ghost', onclick: async () => { await refreshList(); render(); } }, '↻ Refresh') : null)];
+      if (QB.open) kids.push(quickPanel());
       const draft = loadDraft();
       if (draft && (draft.name || draft.raceId || draft.classId || (draft.classes && draft.classes.some(x => x.classId)))) {
         kids.push(el('div', { class: 'section-head' }, 'Unsaved draft'),
@@ -757,6 +791,7 @@
       } else {
         const mine = list.filter(x => x.owner_id === user().id);
         kids.push(el('div', { class: 'section-head' }, 'My characters'));
+        if (admin()) kids.push(el('p', { class: 'd-note' }, 'Build pregens, allies and stand-ins here, then hand them to a player from the character’s sheet.'));
         if (!mine.length) kids.push(el('p', { class: 'd-note' }, 'No saved characters yet.'));
         for (const x of mine) kids.push(charCard(x));
         if (admin()) {
@@ -828,12 +863,361 @@
         const dm = admin() && cur.id && cur.readOnly ? el('details', { class: 'cc-dmbox', open: dmBoxOpen || !!asking, ontoggle: e => { dmBoxOpen = e.target.open; } },
           el('summary', {}, 'DM: give this character something', asking ? el('span', { class: 'cc-asking' }, ` · ${asking} custom request${asking === 1 ? '' : 's'} waiting`) : null, hasGrants(d.grants) ? el('span', { class: 'bs-fine' }, ' · already given: ' + [d.grants.marks.length ? `${d.grants.marks.length} Mark${d.grants.marks.length === 1 ? '' : 's'}` : '', d.grants.feats.length + d.grants.featPicks.length ? `${d.grants.feats.length + d.grants.featPicks.length} feat${d.grants.feats.length + d.grants.featPicks.length === 1 ? '' : 's'}` : '', d.grants.skills.length || d.grants.skillPicks ? 'skill ranks' : '', d.grants.drawbacks.length + d.grants.quirks.length ? 'traits' : '', d.grants.other.length ? 'other' : '', d.grants.sp ? 'SP' : '', d.grants.gear.length || Object.keys(d.grants.tweaks).length || d.grants.arm.def || d.grants.arm.minHit || d.grants.arm.thp ? 'gear' : ''].filter(Boolean).join(', ')) : null),
           dmTools(c, d)) : null;
-        body = [dm, jumpBar(sh), el('div', { class: 'cc-sheetview' }, sh), rollRecord(c)];
+        body = [dm, retireBox(), handOverBox(), planBox(c), jumpBar(sh), el('div', { class: 'cc-sheetview' }, sh), rollRecord(c)];
       }
       else if (mode === 'guide') body = guideView(c, d);
       else body = [levelUpPanel(c, d), ...editSections(d).map(t => section(t, SECTION_FNS[t](c, d)))];
-      pane.replaceChildren(...[...head, ...body].flat().filter(Boolean), phoneBar(c, d) || '');
+      pane.replaceChildren(...[planBanner(c), ...head, ...body].flat().filter(Boolean), phoneBar(c, d) || '');
       return true;
+    }
+
+
+    /* ================= Planning ahead =================
+       A plan is a copy of the character taken to a target level, built in the full editor without touching the
+       real sheet. Up to six are kept on the character (data.plans). Two can be compared with each other or with
+       the sheet, and one can be applied once the character reaches its level: its choices (level-ups, skills,
+       feats, boons, Subclass points, school spells) replace the sheet's, keeping the real hit die and HP rolls. */
+    const PL = { level: '', cmp: [], apply: -1, del: -1 };
+    const plansOf = c => Array.isArray(c && c.plans) ? c.plans : [];
+    const cloneData = x => JSON.parse(JSON.stringify(x || {}));
+    function startPlan(idx) {
+      const row = list && list.find(x => x.id === cur.id);
+      if (!row) return;
+      const base = idx >= 0 ? plansOf(row.data)[idx] : null;
+      const data = normalize(cloneData(base ? base.data : row.data));
+      delete data.plans; delete data.fate; delete data.card; delete data.pin;
+      if (!base) data.level = Math.max(num(row.data.level), Math.min(200, num(PL.level) || num(row.data.level) + 5));
+      data.guide = { ...(data.guide || {}), done: true };
+      cur = { id: null, data, dirty: !base, readOnly: false, plan: { parentId: row.id, index: idx, name: base ? base.name : `Level ${data.level}`, parentName: row.name, parentLevel: num(row.data.level) } };
+      mode = 'edit'; msg = base ? '' : `Planning level ${data.level}. Make the choices you’d make, then save the plan.`;
+      go({ char: 'plan' }, true); toTop();
+    }
+    async function savePlan() {
+      const P = cur.plan;
+      const row = list && list.find(x => x.id === P.parentId);
+      if (!row) { msg = 'The character this plan belongs to isn’t here any more.'; render(); return; }
+      const parent = cloneData(row.data), plans = plansOf(parent).slice();
+      if (P.index < 0 && plans.length >= 6) { msg = 'A character can keep six plans. Delete one first.'; render(); return; }
+      const snap = cloneData(cur.data); delete snap.plans; delete snap.card; delete snap.pin; delete snap.fate;
+      const entry = { name: String(P.name || '').trim().slice(0, 60) || `Level ${snap.level}`, level: num(snap.level), at: new Date().toISOString(), data: snap };
+      if (P.index >= 0) plans[P.index] = entry; else { plans.push(entry); P.index = plans.length - 1; }
+      parent.plans = plans;
+      saving = true; render();
+      const r = await sb().from('characters').update({ data: parent }).eq('id', P.parentId);
+      saving = false;
+      if (r.error) { msg = friendly(r.error); render(); return; }
+      cur.dirty = false; msg = 'Plan saved. The real sheet hasn’t changed.';
+      await refreshList(); render();
+    }
+    function leavePlan() { const id = cur.plan.parentId; cur = null; mode = 'sheet'; msg = ''; go({ char: id }, true); }
+    function planBanner(c) {
+      if (!cur || !cur.plan) return null;
+      const P = cur.plan;
+      return el('div', { class: 'notice cc-planbar', role: 'region', 'aria-label': 'Planning ahead' },
+        el('div', { class: 'cc-planrow' },
+          el('strong', {}, `Planning ahead for ${P.parentName}`),
+          el('span', { class: 'bs-fine' }, `now level ${P.parentLevel} · this doesn’t change the real sheet`)),
+        el('div', { class: 'cc-planrow' },
+          el('label', {}, el('span', { class: 'k' }, 'Plan name'), el('input', { type: 'text', maxlength: 60, value: P.name, oninput: e => { P.name = e.target.value; cur.dirty = true; } })),
+          el('label', {}, el('span', { class: 'k' }, 'Target level'), el('input', { type: 'number', class: 'num', min: String(P.parentLevel), max: '200', value: String(c.level),
+            onchange: e => { c.level = Math.max(P.parentLevel, Math.min(200, num(e.target.value))); cur.dirty = true; render(); } })),
+          el('button', { class: 'btn small primary', disabled: saving, onclick: savePlan }, saving ? 'Saving…' : 'Save the plan'),
+          el('button', { class: 'btn small ghost', onclick: () => { if (cur.dirty && !confirm('Leave without saving this plan?')) return; leavePlan(); } }, `Back to ${P.parentName}`)));
+    }
+    // a few lines that say what a build is
+    function planFacts(c) {
+      const d = derived(c);
+      const stat = k => { const x = d.stats.find(y => y.k === k); return x && x.final != null ? String(x.final) : '—'; };
+      const feats = Object.values(c.lv.feats || {}).filter(Boolean);
+      const skills = Object.entries(c.lv.skills || {}).filter(([, r]) => num(r) > 0).sort((a, b) => num(b[1]) - num(a[1])).slice(0, 6).map(([n, r]) => `${n} ${num(r)}`);
+      const subs = [];
+      for (const slot of d.slots) if (slot.g) for (const sub of slot.g.items) {
+        const a = (c.buys.abil[sub.id] || []).length, f = c.buys.feat[sub.id], t = (c.buys.tiers[sub.id] || []).length;
+        if (a || f || t) subs.push(`${sub.name}${a ? ` (${a} abilit${a === 1 ? 'y' : 'ies'})` : ''}${t ? ` (tiers ${(c.buys.tiers[sub.id] || []).join(', ')})` : ''}`);
+      }
+      let spells = 0; try { spells = new Set(knownSpellsOf(c, d).map(x => x.id)).size; } catch (e) { /* none */ }
+      return [['Level', String(d.L)], ['HP', String(d.hp)], ['Defence', d.defence == null ? '—' : String(d.defence)],
+        ...BASE_STATS.map(k => [k.toUpperCase(), stat(k)]), ...COMBAT_STATS.map(k => [k[0].toUpperCase() + k.slice(1), stat(k)]),
+        ['Subclass points', `${d.total - d.left} of ${d.total}`], ['Subclasses', subs.join('; ') || '—'], ['Feats', feats.join(', ') || '—'],
+        ['Soft skills', skills.join(', ') || '—'], ['Spells known', String(spells)]];
+    }
+    function planBox(c) {
+      if (!cur || !cur.id || cur.readOnly || !user()) return null;
+      const plans = plansOf(c), L = num(c.level);
+      PL.cmp = PL.cmp.filter(i => i < plans.length);
+      const apply = async i => {
+        const real = cloneData(c), plan = normalize(cloneData(plans[i].data));
+        real.lv = { ...plan.lv, hd: { ...plan.lv.hd, ...(real.lv && real.lv.hd || {}) } };
+        real.buys = plan.buys; real.schoolPicks = plan.schoolPicks; real.classes = plan.classes;
+        real.hpRolls = { ...(plan.hpRolls || {}), ...(real.hpRolls || {}) };
+        cur.data = normalize(real); cur.dirty = true; PL.apply = -1;
+        await save();
+        msg = `Applied “${plans[i].name}”. Check the sheet, and use Change it if anything needs a tweak.`; render();
+      };
+      const del = async i => {
+        const next = cloneData(c); next.plans = plans.filter((_, k) => k !== i);
+        cur.data = normalize(next); cur.dirty = true; PL.del = -1; PL.cmp = [];
+        await save(); msg = 'Plan deleted.'; render();
+      };
+      const cols = PL.cmp.length === 1 ? [['Now', c], [plans[PL.cmp[0]].name, normalize(cloneData(plans[PL.cmp[0]].data))]]
+        : PL.cmp.length === 2 ? PL.cmp.map(i => [plans[i].name, normalize(cloneData(plans[i].data))]) : null;
+      let table = null;
+      if (cols) {
+        const facts = cols.map(([, x]) => planFacts(x));
+        table = el('div', { class: 'cc-plancmp' }, el('table', {},
+          el('thead', {}, el('tr', {}, el('th', {}, ''), ...cols.map(([n]) => el('th', {}, n)))),
+          el('tbody', {}, ...facts[0].map(([k], r) => el('tr', { class: facts.some(f => f[r][1] !== facts[0][r][1]) ? 'diff' : '' }, el('th', {}, k), ...facts.map(f => el('td', {}, f[r][1])))))));
+      }
+      return el('details', { class: 'cc-dmbox cc-plans', open: PL.open, ontoggle: e => { PL.open = e.target.open; } },
+        el('summary', {}, `Plan ahead${plans.length ? ` · ${plans.length} plan${plans.length === 1 ? '' : 's'}` : ''}`),
+        el('p', { class: 'd-note' }, 'Try out where this character could go: take a copy to a higher level and make its choices, without changing the sheet. Tick plans to compare them.'),
+        plans.length ? el('ul', { class: 'cc-planlist' }, ...plans.map((p, i) => el('li', {},
+          el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: PL.cmp.includes(i), disabled: !PL.cmp.includes(i) && PL.cmp.length >= 2, onchange: e => { PL.cmp = e.target.checked ? [...PL.cmp, i] : PL.cmp.filter(x => x !== i); render(); } }),
+            ' ', el('strong', {}, p.name), ` · level ${p.level}`),
+          el('span', { class: 'cc-planbtns' },
+            el('button', { class: 'mini', onclick: () => startPlan(i) }, 'Open'),
+            PL.apply === i ? [el('span', { class: 'bs-fine' }, 'Replace the sheet’s choices with this plan’s? '), el('button', { class: 'mini primary', disabled: saving, onclick: () => apply(i) }, 'Apply'), el('button', { class: 'mini', onclick: () => { PL.apply = -1; render(); } }, 'No')]
+              : L >= p.level ? el('button', { class: 'mini', onclick: () => { PL.apply = i; PL.del = -1; render(); } }, 'Apply…') : el('span', { class: 'bs-fine' }, `apply at level ${p.level}`),
+            PL.del === i ? [el('button', { class: 'mini danger', disabled: saving, onclick: () => del(i) }, 'Delete it'), el('button', { class: 'mini', onclick: () => { PL.del = -1; render(); } }, 'Keep')]
+              : el('button', { class: 'mini danger', onclick: () => { PL.del = i; PL.apply = -1; render(); } }, 'Delete…'))))) : null,
+        table,
+        PL.cmp.length === 1 ? el('p', { class: 'bs-fine' }, 'Tick a second plan to compare two plans, or keep one to compare it with the sheet now.') : null,
+        plans.length < 6 ? el('div', { class: 'cc-ho-row' },
+          el('label', {}, el('span', { class: 'k' }, 'Target level '), el('input', { type: 'number', class: 'num', min: String(L), max: '200', value: PL.level || String(L + 5), oninput: e => { PL.level = e.target.value; } })),
+          el('button', { class: 'btn small', disabled: cur.dirty, onclick: () => startPlan(-1) }, 'Start a plan')) : null,
+        cur.dirty ? el('p', { class: 'bs-fine' }, 'Save your changes first.') : null);
+    }
+
+    /* ================= Quick build =================
+       Race + class + level → a finished character with stats rolled and sensible picks made (content/quick-build.md),
+       opened as an unsaved draft to tweak and save. Every choice goes through the same checks as the editor. */
+    let QBP = null, qbLoading = false;
+    const QB = { open: false, race: '', cls: '', path: '', level: '0', name: '', busy: false, msg: '' };
+    function quickPicks() {
+      if (!QBP && !qbLoading) {
+        qbLoading = true;
+        fetch('content/quick-build.md', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').catch(() => '').then(t => { QBP = parseQuickPicks(t); if (state.tab === 'chars') render(); });
+      }
+      return QBP;
+    }
+    function parseQuickPicks(text) {
+      const out = { defaults: {}, classes: {} };
+      let sec = '', cur0 = null;
+      for (const raw of String(text || '').replace(/<!--[\s\S]*?-->/g, '').split('\n')) {
+        const l = raw.trim();
+        if (l.startsWith('# ')) { sec = l.slice(2).trim().toLowerCase(); cur0 = null; continue; }
+        if (l.startsWith('## ')) { cur0 = {}; (sec === 'defaults' ? out.defaults : out.classes)[l.slice(3).trim()] = cur0; continue; }
+        const m = l.match(/^-\s*([A-Za-z]+)\s*:\s*(.*)$/);
+        if (m && cur0) cur0[m[1].toLowerCase()] = m[2].trim();
+      }
+      return out;
+    }
+    const listOf = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
+    function picksFor(cls) {
+      const P = quickPicks() || { defaults: {}, classes: {} };
+      return Object.assign({}, P.defaults[cls.category] || {}, P.classes[cls.name] || {});
+    }
+    function orderOf(want, all) {
+      const w = listOf(want).map(x => all.find(k => k.toLowerCase() === x.toLowerCase())).filter(Boolean);
+      return [...new Set([...w, ...all])];
+    }
+    function quickBuild(o) {
+      const cls = byId(o.classId), race = byId(o.raceId);
+      if (!cls || !race) return null;
+      const P = picksFor(cls), L = Math.max(0, Math.min(200, num(o.level)));
+      const c = normalize(null);
+      c.name = (o.name || '').trim().slice(0, 80); c.level = L; c.raceId = race.id;
+      const gs = groupsOf(cls);
+      const g = gs.find(x => x.key === o.pathKey) || (P.path && gs.find(x => norm(x.title).includes(norm(P.path)))) || gs[0] || null;
+      c.classes = [{ classId: cls.id, groupKey: g ? g.key : '' }];
+      // stats: one set for each group, best (lowest) on the class's most important stats
+      const log = (what, values) => { c.rollLog = c.rollLog || []; c.rollLog.push({ at: new Date().toISOString(), what, how: 'quick build', values }); };
+      for (const [keys, label, want, grp] of [[BASE_STATS, 'Stats', P.stats, 'base'], [COMBAT_STATS, 'Combat stats', P.combat, 'combat']]) {
+        const set = keys.map(() => rollOne()).sort((a, b) => a.v - b.v), ord = orderOf(want, keys);
+        c.pool = c.pool || {}; c.pool[grp] = set.map((x, i) => ({ ...x, to: ord[i] }));
+        ord.forEach((k, i) => { c.stats[k] = set[i].v; c.rolls[k] = set[i].dice; });
+        c.rollCount = c.rollCount || {}; c.rollCount[grp] = 1;
+        log(label, set.map(x => x.v));
+      }
+      const baseOrd = orderOf(P.stats, BASE_STATS), combOrd = orderOf(P.combat, COMBAT_STATS);
+      let d = derived(c);
+      const valOf = k => (d.stats.find(x => x.k === k) || {}).final;
+      // level-ups: improvements on levels ending 1 go to base stats, on 4 to combat stats, best first while above the floor
+      for (const x of d.G.stat) {
+        const ord = x.lvl % 10 === 4 ? [...combOrd, ...baseOrd] : [...baseOrd, ...combOrd];
+        const k = ord.find(s => valOf(s) != null && valOf(s) > x.floor);
+        if (k) { c.lv.stat[x.lvl] = k; d = derived(c); }
+      }
+      const die = (bestDie(d) || '1d8').match(/(\d+)d(\d+)/);
+      for (const n of d.G.hd) c.lv.hd[n] = roll(num(die[1]), num(die[2])).reduce((a, x) => a + x, 0);
+      d.boons.forEach((b, i) => {
+        if (i % 2 === 1) { c.lv.boons[b.lvl] = { type: 'skills2' }; return; }
+        const k = combOrd.find(s => valOf(s) != null && valOf(s) > 5);
+        c.lv.boons[b.lvl] = k ? { type: 'combat', stat: k } : { type: 'skills2' };
+      });
+      d = derived(c);
+      // soft skills: a rank in each listed skill in turn, then round again
+      const sks = listOf(P.skills).map(n => skillList().find(x => x.name.toLowerCase() === n.toLowerCase())).filter(Boolean);
+      for (let guard = 0; guard < 200 && d.skillRanks - d.skillsUsed > 0; guard++) {
+        let any = false;
+        for (const sk of sks) {
+          if (d.skillRanks - d.skillsUsed <= 0) break;
+          const r = num(c.lv.skills[sk.name]);
+          if (skillCheck(c, d, sk, r + 1)) continue;
+          c.lv.skills[sk.name] = r + 1; d = derived(c); any = true;
+        }
+        if (!any) {
+          // the listed skills are as high as they can go: the rest of their families, then anything
+          const fams = new Set(sks.map(x => x.family));
+          const more = [...skillList().filter(x => fams.has(x.family)), ...skillList()].find(sk => !skillCheck(c, d, sk, num(c.lv.skills[sk.name]) + 1));
+          if (!more) break;
+          c.lv.skills[more.name] = num(c.lv.skills[more.name]) + 1; d = derived(c);
+        }
+      }
+      // feats: the listed ones first, then the highest tier the slot allows
+      const wantF = listOf(P.feats).map(n => n.toLowerCase());
+      // feats from the class's own field first: Melee, Ranged or Arcane, then Defence
+      const featCats = { Melee: ['Melee', 'Defence'], Ranged: ['Ranged', 'Defence'], Magic: ['Arcane', 'Defence'], Other: ['Defence', 'Survival and exploration', 'Melee', 'Ranged'] }[cls.category] || ['Defence'];
+      for (const slot of d.featSlots) {
+        if (slot.dm) continue;
+        const ok = featList().filter(f => featOk(c, d, f, slot));
+        if (!ok.length) continue;
+        const pref = ok.find(f => wantF.includes(f.name.toLowerCase()));
+        const fit = ok.filter(f => featCats.includes(f.cat)), from = fit.length ? fit : ok;
+        const top = Math.max(...from.map(f => f.tier)), best = from.filter(f => f.tier === top);
+        c.lv.feats[slot.key] = (pref || best[Math.floor(Math.random() * best.length)]).name;
+        d = derived(c);
+      }
+      // subclass points: the class-wide benefits first, then the subclasses in the class's order
+      if (g && d.left >= RULES.costGeneral) {
+        c.buys.general[g.key] = true;
+        const hpDice = (g.intro || '').match(/Gain (\d+)d(\d+) hit points/i);
+        if (hpDice) c.hpRolls[g.key] = roll(num(hpDice[1]), num(hpDice[2]));
+        if (g.schoolPick) {
+          const pool = pickPool(g).slice().sort((a, b) => a.tier - b.tier || Math.random() - 0.5);
+          c.schoolPicks[g.key] = pool.slice(0, g.schoolPick.n).map(x => x.id);
+        }
+        d = derived(c);
+        let left = d.left;
+        const subs = orderOf(P.subclasses, g.items.map(x => x.name)).map(n => g.items.find(x => x.name === n))
+          .filter(sub => sub && !sub.upcoming && !(sub.sixth && !sixthOpen(c, sub.id)));
+        for (const sub of subs) {
+          if (left <= 0) break;
+          if (!isMagic(g)) {
+            for (const a of abilities(sub)) { if (left < RULES.costAbility) break; (c.buys.abil[sub.id] = c.buys.abil[sub.id] || []).push(a.key); left -= RULES.costAbility; }
+          } else {
+            if (left < RULES.costFeat) break;
+            c.buys.feat[sub.id] = true; left -= RULES.costFeat;
+            const tiers = [1, 2, 3, 4, 5, 6].filter(t => spellsWith(sub.spellsTag).some(sp => sp.tier === t)), have = [];
+            for (const t of tiers) {
+              const delta = RULES.tierCost(have.length + 1) - RULES.tierCost(have.length);
+              if (delta > left) break;
+              have.push(t); left -= delta;
+            }
+            if (have.length) c.buys.tiers[sub.id] = have;
+          }
+        }
+      }
+      // starting gear: the pack, the class's chosen weapon, its armour and shield
+      const SG0 = startingGear(), known = catalogueItems();
+      if (SG0 && known.length) {
+        const ref = n => known.find(k => k.name.toLowerCase() === n.toLowerCase());
+        const take = (list, equip) => { for (const x of list || []) { const r = ref(x.name), gg = r && r.fight ? cleanGear(r.fight) : null;
+          c.items.push({ id: itemId(), name: r ? r.name : x.name, qty: x.qty, notes: '', on: !!(equip && gg && gg.kind !== 'ammo'), ...(r ? { ref: r.id } : {}), ...(gg ? { g: gg } : {}) }); } };
+        take(SG0.pack, false);
+        const w = SG0.weapons[cls.name] || [];
+        take(w[Math.max(0, Math.min(w.length - 1, num(P.weapon, 1) - 1))], true);
+        take((SG0.armour[cls.name] || SG0.armour[cls.category] || [])[0], true);
+        take((SG0.shields[cls.name] || [])[0], true);
+        c.kitDone = true;
+      }
+      c.guide = { step: 0, seen: 0, done: true };
+      c.quickBuilt = new Date().toISOString();
+      return c;
+    }
+    function quickPanel() {
+      const P = quickPicks(); startingGear(); catalogueItems();
+      if (QB.race === '' && Rolls) Rolls.races();
+      const cls = byId(QB.cls), gs = cls ? groupsOf(cls) : [];
+      const rollName = async () => {
+        const r = byId(QB.race); if (!r || !Rolls) return;
+        const ids = (Rolls.races() || []).map(x => x.id), slugR = slug(r.name);
+        const id = ids.find(x => x === slugR) || ids.find(x => slugR.startsWith(x) || x.startsWith(slugR.replace(/s$/, '')));
+        const n = id ? (await Rolls.names(id, 1, 'mix'))[0] : null;
+        QB.msg = n ? '' : `${r.name} lore has no naming table to roll from.`;
+        if (n) QB.name = n.name;
+        render();
+      };
+      const build = () => {
+        if (!QB.race || !QB.cls) { QB.msg = 'Choose a race and a class.'; render(); return; }
+        if (!P || !startingGear() || !catalogueItems().length) { QB.msg = 'Still loading the picks: try again in a moment.'; render(); return; }
+        const c = quickBuild({ raceId: QB.race, classId: QB.cls, pathKey: QB.path, level: QB.level, name: QB.name });
+        if (!c) { QB.msg = 'That race or class couldn’t be found.'; render(); return; }
+        cur = { id: null, data: c, dirty: true, readOnly: false }; saveDraft();
+        QB.open = false; QB.msg = '';
+        go({ char: 'new' }, true); mode = 'sheet';
+        msg = `Quick build: a level ${c.level} ${byId(c.raceId).name} ${cls.name}. Check the picks, change anything, then save.`;
+        render();
+      };
+      return el('div', { class: 'cc-qb' },
+        el('h3', { class: 'cc-h3' }, 'Quick build'),
+        el('p', { class: 'd-note' }, 'Pick a race, a class and a level: stats are rolled and the rest is chosen for you, ready to tweak.', loadDraft() ? ' It replaces your unsaved draft.' : ''),
+        el('div', { class: 'cc-qb-grid' },
+          el('label', {}, el('span', { class: 'k' }, 'Race'), el('select', { class: 'select', onchange: e => { QB.race = e.target.value; } },
+            el('option', { value: '' }, 'Choose…'), ...races().slice().sort((a, b) => a.name.localeCompare(b.name)).map(r => el('option', { value: r.id, selected: QB.race === r.id }, r.name)))),
+          el('label', {}, el('span', { class: 'k' }, 'Class'), el('select', { class: 'select', onchange: e => { QB.cls = e.target.value; QB.path = ''; render(); } },
+            el('option', { value: '' }, 'Choose…'), ...classes().slice().sort((a, b) => a.name.localeCompare(b.name)).map(x => el('option', { value: x.id, selected: QB.cls === x.id }, x.name)))),
+          gs.length > 1 ? el('label', {}, el('span', { class: 'k' }, 'Path'), el('select', { class: 'select', onchange: e => { QB.path = e.target.value; } },
+            el('option', { value: '' }, 'The usual one'), ...gs.map(x => el('option', { value: x.key, selected: QB.path === x.key }, x.title)))) : null,
+          el('label', {}, el('span', { class: 'k' }, 'Level'), el('input', { type: 'number', class: 'num', min: '0', max: '200', value: QB.level, oninput: e => { QB.level = e.target.value; } })),
+          el('label', { class: 'wide' }, el('span', { class: 'k' }, 'Name'), el('span', { class: 'cc-qb-name' },
+            el('input', { type: 'text', value: QB.name, maxlength: 80, placeholder: 'Optional', oninput: e => { QB.name = e.target.value; } }),
+            Rolls ? el('button', { type: 'button', class: 'btn small', disabled: !QB.race, onclick: rollName }, 'Roll a name') : null))),
+        QB.msg ? el('p', { class: 'notes-msg' }, QB.msg) : null,
+        el('div', { class: 'cc-qb-btns' },
+          el('button', { class: 'btn small primary', onclick: build }, 'Build it'),
+          el('button', { class: 'btn small ghost', onclick: () => { QB.open = false; QB.msg = ''; render(); } }, 'Cancel')));
+    }
+
+    /* ---- the DM's own characters (pregens, allies, stand-ins): hand one to a player, who then owns it ---- */
+    const HO = { to: '', camp: '', keep: true, confirm: false, busy: false, members: null, show: false };
+    function handOverBox() {
+      if (!admin() || !cur || !cur.id || cur.readOnly || !user() || cur.owner_id !== user().id) return null;
+      if (HO.members === null) {
+        HO.members = [];
+        Promise.all([sb().from('campaign_members').select('campaign_id, user_id'), sb().from('campaigns').select('id, name')])
+          .then(([m, c]) => { HO.members = (m.data || []); HO.camps = (c.data || []); if (state.tab === 'chars') render(); });
+      }
+      const players = profiles.filter(p => p.id !== user().id && !p.is_admin);
+      const theirCamps = (HO.camps || []).filter(cp => HO.members.some(m => m.user_id === HO.to && m.campaign_id === cp.id));
+      if (HO.camp && !theirCamps.some(cp => cp.id === HO.camp)) HO.camp = '';
+      const who = players.find(p => p.id === HO.to);
+      const give = async () => {
+        HO.busy = true; msg = ''; render();
+        const r = await sb().rpc('character_hand_over', { cid: cur.id, to_user: HO.to, camp: HO.camp || null, keep_copy: HO.keep });
+        HO.busy = false; HO.confirm = false;
+        if (r.error) { msg = /character_hand_over/.test(String(r.error.message)) ? 'Run the latest supabase/setup.sql first: it adds handing characters over.' : friendly(r.error); render(); return; }
+        const id = cur.id, name = cur.data.name;
+        const said = `${name} now belongs to ${who ? who.display_name : 'the player'}.${HO.keep ? ' Your copy is under My characters.' : ''}`;
+        HO.to = ''; HO.camp = ''; HO.show = false;
+        await refreshList(); cur = null; ensureCurrent();
+        msg = said; render();
+      };
+      return el('details', { class: 'cc-dmbox cc-handover', open: HO.show, ontoggle: e => { HO.show = e.target.open; } },
+        el('summary', {}, 'DM: hand this character to a player'),
+        el('p', { class: 'd-note' }, 'For pregens, allies and stand-ins. Once it’s handed over, it’s theirs like any character: they can change it, play it and delete it.'),
+        cur.dirty ? el('p', { class: 'notes-msg' }, 'Save your changes first.') : null,
+        el('div', { class: 'cc-ho-row' },
+          el('select', { class: 'select', 'aria-label': 'Player', onchange: e => { HO.to = e.target.value; HO.confirm = false; render(); } },
+            el('option', { value: '' }, players.length ? 'Choose a player…' : 'No player accounts yet'), ...players.map(p => el('option', { value: p.id, selected: HO.to === p.id }, p.display_name))),
+          HO.to ? el('select', { class: 'select', 'aria-label': 'Campaign', onchange: e => { HO.camp = e.target.value; } },
+            el('option', { value: '' }, theirCamps.length ? 'No campaign (they choose)' : 'They’re in no campaigns'), ...theirCamps.map(cp => el('option', { value: cp.id, selected: HO.camp === cp.id }, cp.name))) : null),
+        el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: HO.keep, onchange: e => { HO.keep = e.target.checked; } }), ' Keep a copy for myself, to hand out again'),
+        HO.confirm && who
+          ? el('div', { class: 'cc-ho-row' }, el('span', {}, `Give ${cur.data.name} to ${who.display_name}?`),
+            el('button', { class: 'btn small primary', disabled: HO.busy, onclick: give }, HO.busy ? 'Handing over…' : 'Yes, hand it over'),
+            el('button', { class: 'btn small ghost', onclick: () => { HO.confirm = false; render(); } }, 'Not yet'))
+          : el('button', { class: 'btn small', disabled: !HO.to || cur.dirty, onclick: () => { HO.confirm = true; render(); } }, 'Hand it over…'));
     }
 
     // the owner and the DM can add, change or remove a saved character's portrait (portraits.js)
@@ -2698,6 +3082,34 @@
       setTimeout(() => { window.print(); setTimeout(done, 500); }, 50);
     }
 
+    /* ---- spell cards: every spell the character knows, nine to an A4 page, to cut out ---- */
+    function spellCardList(c) {
+      try {
+        const d = derived(c), seen = new Set();
+        return knownSpellsOf(c, d).filter(sp => sp && !seen.has(sp.id) && seen.add(sp.id)).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+      } catch (e) { return []; }
+    }
+    function printSpellCards(c) {
+      const list = spellCardList(c);
+      if (!list.length) return;
+      let root = $('#print-root');
+      if (!root) { root = el('div', { id: 'print-root' }); document.body.append(root); }
+      const pages = [];
+      for (let i = 0; i < list.length; i += 9) pages.push(list.slice(i, i + 9));
+      root.replaceChildren(...pages.map(pg => el('div', { class: 'sc-page' }, ...pg.map(sp => el('div', { class: 'sc-card' },
+        el('div', { class: 'sc-top' }, el('span', { class: 'sc-name' }, sp.name), el('span', { class: 'sc-tier' }, `T${sp.tier}`)),
+        el('div', { class: 'sc-sch' }, sp.school, sp.conc ? el('span', { class: 'sc-conc' }, 'Concentration') : null),
+        sp.dice && !/^[-–—]?$/.test(sp.dice.trim()) ? el('div', { class: 'sc-dice' }, sp.dice) : null,
+        el('div', { class: 'sc-desc', html: md(sp.desc || '') }),
+        el('div', { class: 'sc-foot' }, c.name || ''))))));
+      const title = document.title;
+      document.title = (c.name || 'Character').replace(/[^\w\- ]+/g, '') + ' – spell cards';
+      document.body.classList.add('printing', 'printing-cards');
+      const done = () => { document.body.classList.remove('printing', 'printing-cards'); document.title = title; window.removeEventListener('afterprint', done); };
+      window.addEventListener('afterprint', done);
+      setTimeout(() => { window.print(); setTimeout(done, 500); }, 50);
+    }
+
     /* ---- Word: a real .docx, zipped here (no library needed) ---- */
     const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const run = (t, o = {}) => `<w:r>${o.b || o.i || o.color || o.sz ? `<w:rPr>${o.b ? '<w:b/>' : ''}${o.i ? '<w:i/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${xmlEsc(t)}</w:t></w:r>`;
@@ -2789,6 +3201,8 @@
       pinsOf: data => { try { return pinsOf(normalize(JSON.parse(JSON.stringify(data || {})))); } catch (e) { return []; } },
       // the Party page's summary of a character, worked out fresh (the DM can read every character)
       cardOf: data => { try { return cardOf(normalize(JSON.parse(JSON.stringify(data || {})))); } catch (e) { return null; } },
+      // the Hall of heroes: a character's last sheet, read-only
+      sheetOf: data => { try { const c = normalize(JSON.parse(JSON.stringify(data || {}))); return sheet(c, derived(c)); } catch (e) { return el('p', { class: 'd-note' }, 'This sheet couldn’t be shown.'); } },
       skillFamilies: () => { try { return skillList().map(x => ({ name: x.name, family: x.family })); } catch (e) { return []; } },
       // the home page's "Play mode" button
       openPlay: id => { wantPlay = id; if (cur && cur.id === id) { mode = 'play'; wantPlay = ''; } go({ tab: 'chars', char: id }, true); },

@@ -1,10 +1,10 @@
 /* Offline copy of the handbook, so the rules still open at the table without signal.
-   Network first: when online you always get the latest files, and each one is saved as it arrives.
-   With no connection, the saved copy is used. Only this site's own files are kept; anything from
+   Each new version (CACHE) saves every file of the site when it installs. See the fetch handler below
+   for which files come from the saved copy first and which from the network first. Only this site's own files are kept; anything from
    Supabase (notes, characters, party money, the bestiary) is never stored here and needs a connection. */
-const CACHE = 'handbook-v39';
+const CACHE = 'handbook-v44';
 const FILES = [
-  './', 'index.html', 'style.css', 'notes.js', 'play.js', 'dice.js', 'companions.js', 'creator.js', 'bank.js', 'craft.js', 'calendar.js', 'atlas.js', 'battlemap.js', 'table.js', 'finals.js', 'fx.js', 'emblems.js', 'pins.js', 'portraits.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'mapmaker.js', 'session.js', 'lab.js', 'bestiary.js', 'spellbook.js', 'app.js', 'vendor/supabase.js',
+  './', 'index.html', 'style.css', 'notes.js', 'play.js', 'dice.js', 'companions.js', 'creator.js', 'bank.js', 'craft.js', 'calendar.js', 'atlas.js', 'story.js', 'battlemap.js', 'table.js', 'finals.js', 'fx.js', 'emblems.js', 'pins.js', 'portraits.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'mapmaker.js', 'rolls.js', 'session.js', 'lab.js', 'maker.js', 'bestiary.js', 'spellbook.js', 'app.js', 'vendor/supabase.js',
   'content/races.md', 'content/classes.md', 'content/subclasses.md', 'content/spells.md', 'content/advancement.md',
   'content/gods.md', 'content/patch-notes.md', 'content/items.json', 'content/statuses.json', 'content/spell-changes.json', 'content/starting-gear.md', 'content/lore/index.json', 'content/concentration.md',
   'fonts/cinzel-latin-700-normal.woff2', 'fonts/cinzel-latin-600-normal.woff2', 'fonts/cinzel-decorative-latin-700-normal.woff2',
@@ -23,12 +23,30 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
+// Two ways of answering, so the site opens fast on a slow phone and still shows changes straight away:
+//  - the code, styles and pictures (versioned by CACHE above, saved whole when a new version installs): from the
+//    saved copy at once, falling back to the network for anything not saved yet;
+//  - the page itself and the rules (content/, which can change without a new version): from the network, but if
+//    it hasn't answered within 2.5 seconds, from the saved copy, while the network answer still updates it.
+const FRESH = url => url.pathname.endsWith('/') || url.pathname.endsWith('.html') || url.pathname.includes('/content/');
+const save = (req, res) => { if (res && res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); } return res; };
+const offline = req => caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined))
+  .then(hit => hit || new Response('Offline, and this file wasn’t saved yet.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then(res => {
-    if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); }
-    return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined))
-    .then(hit => hit || new Response('Offline, and this file wasn’t saved yet.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))));
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (FRESH(url) || req.mode === 'navigate') {
+    const net = fetch(req).then(res => save(req, res));
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const t = setTimeout(() => caches.match(req, { ignoreSearch: true }).then(hit => { if (hit && !done) { done = true; resolve(hit); } }), 2500);
+      net.then(res => { if (!done) { done = true; clearTimeout(t); resolve(res); } })
+        .catch(() => { if (!done) { done = true; clearTimeout(t); resolve(offline(req)); } });
+    }));
+    e.waitUntil(net.catch(() => {}));
+    return;
+  }
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => save(req, res)).catch(() => offline(req))));
 });

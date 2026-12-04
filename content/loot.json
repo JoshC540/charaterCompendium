@@ -1,0 +1,17 @@
+{
+  "_about": "Loot rolls on the Session screen (DM). DRAFT for Josh's sign-off: every number here is a first guess, change any of them. Prices come from items.json (in copper), so 100 = 1 silver and 10000 = 1 gold.",
+  "draft": true,
+  "silverPerKr": 30,
+  "spread": [0.75, 1.25],
+  "coinShare": [0.3, 0.6],
+  "maxItems": { "base": 2, "perDoubling": 1, "cap": 8 },
+  "tierByKr": [[0, 1], [2, 2], [8, 3], [30, 4], [100, 5]],
+  "categories": ["weapons", "armour", "gear", "tools", "alchemy", "herbs", "magic", "trade", "books", "music", "clothing", "household", "stone", "hides"],
+  "skip": ["vessel"],
+  "quality": [
+    { "fromKr": 0, "weights": { "Poor": 25, "Normal": 60, "Good": 15 } },
+    { "fromKr": 8, "weights": { "Poor": 10, "Normal": 50, "Good": 28, "Great": 10, "Masterwork": 2 } },
+    { "fromKr": 30, "weights": { "Normal": 30, "Good": 35, "Great": 25, "Masterwork": 10 } },
+    { "fromKr": 100, "weights": { "Good": 30, "Great": 35, "Masterwork": 27, "Legendary": 8 } }
+  ]
+}

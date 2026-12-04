@@ -193,7 +193,7 @@ window.HandbookCompanions = function (H) {
         stSel) : null,
       wild ? el('div', { class: 'cp-wild' },
         el('span', { class: 'k' }, 'Wildness'),
-        el('span', { class: 'cp-pips', 'aria-label': `Wildness ${L.wildness}` }, ...Array.from({ length: Math.max(5, L.wildness) }, (_, i) => el('span', { class: 'pip' + (i < L.wildness ? ' on' : '') }))),
+        el('span', { class: 'cp-pips', role: 'img', 'aria-label': `Wildness ${L.wildness}` }, ...Array.from({ length: Math.max(5, L.wildness) }, (_, i) => el('span', { class: 'pip' + (i < L.wildness ? ' on' : '') }))),
         el('span', { class: 'v' }, String(L.wildness)),
         opts.isDM ? el('button', { type: 'button', class: 'bs-step', 'aria-label': 'Less wild', disabled: L.wildness <= 0, onclick: () => change(r.id, 0, { wildness: Math.max(0, L.wildness - 1) }) }, '−') : null,
         opts.isDM ? el('button', { type: 'button', class: 'bs-step', 'aria-label': 'Wilder', onclick: () => change(r.id, 0, { wildness: L.wildness + 1 }) }, '+') : null,

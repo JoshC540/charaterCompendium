@@ -1876,3 +1876,149 @@ do $$ begin
     alter publication supabase_realtime add table public.campaign_calendar;
   end if;
 end $$;
+
+-- =====================================================================
+--  DM prep toolkit (Dec 2026)
+--  Volume IV: the monsters the DM makes in the monster maker. DM only, like the rest of the bestiary.
+--  Handing a character over: the DM builds a character (a pregen, an ally, a stand-in) on their own account
+--  and gives it to a player, who then owns it like any other. "keep_copy" leaves a copy with the DM for next time.
+-- =====================================================================
+create table if not exists public.made_monsters (
+  id         text primary key check (id ~ '^my-[a-z0-9-]{1,80}$'),
+  data       jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) <= 60000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists made_monsters_touch on public.made_monsters;
+create trigger made_monsters_touch before update on public.made_monsters
+  for each row execute function public.touch_updated_at();
+alter table public.made_monsters enable row level security;
+revoke all on public.made_monsters from anon;
+grant select, insert, update, delete on public.made_monsters to authenticated;
+drop policy if exists "made monsters: DM only" on public.made_monsters;
+create policy "made monsters: DM only" on public.made_monsters for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.character_hand_over(cid uuid, to_user uuid, camp uuid default null, keep_copy boolean default false)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare ch public.characters; copy_id uuid;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can hand characters over'; end if;
+  select * into ch from public.characters where id = cid for update;
+  if not found then raise exception 'That character doesn''t exist any more'; end if;
+  if ch.owner_id <> auth.uid() then raise exception 'You can only hand over your own characters'; end if;
+  if to_user = auth.uid() then raise exception 'Choose a player to give it to'; end if;
+  if not exists (select 1 from public.profiles where id = to_user) then raise exception 'That player doesn''t exist'; end if;
+  if camp is not null and not exists (select 1 from public.campaign_members where campaign_id = camp and user_id = to_user) then
+    raise exception 'That player isn''t in that campaign';
+  end if;
+  if keep_copy then
+    insert into public.characters (owner_id, name, summary, data, campaign_id)
+    values (auth.uid(), ch.name, ch.summary, ch.data, null) returning id into copy_id;
+  end if;
+  update public.characters set owner_id = to_user, campaign_id = camp where id = cid;
+  return copy_id;
+end $$;
+revoke all on function public.character_hand_over(uuid, uuid, uuid, boolean) from public, anon;
+grant execute on function public.character_hand_over(uuid, uuid, uuid, boolean) to authenticated;
+
+-- =====================================================================
+--  The story so far (Dec 2026)
+--  Quests: the party's open threads, written by the DM and revealed when the party learns of them.
+--    quests holds what the players may see; quest_secrets (DM only) holds the DM's note and the objectives
+--    not yet revealed, so nothing hidden is ever sent to a player's browser.
+--  sessions.story: what happened in a session (events, dice stats, awards, the in-world date), saved with its recap.
+--  heroes: the Hall of heroes. A retired or fallen character's last sheet is kept here for the campaign,
+--    and the character leaves the party (it stays in its owner's list).
+-- =====================================================================
+create table if not exists public.quests (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  title       text not null check (length(trim(title)) between 1 and 120),
+  summary     text not null default '' check (length(summary) <= 4000),
+  objectives  jsonb not null default '[]'::jsonb check (jsonb_typeof(objectives) = 'array' and length(objectives::text) <= 20000),
+  links       jsonb not null default '{}'::jsonb check (jsonb_typeof(links) = 'object' and length(links::text) <= 4000),
+  status      text not null default 'open' check (status in ('open', 'done', 'failed')),
+  revealed    boolean not null default false,
+  sort        int not null default 0,
+  done_at     timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists quests_campaign_idx on public.quests(campaign_id, status);
+drop trigger if exists quests_touch on public.quests;
+create trigger quests_touch before update on public.quests for each row execute function public.touch_updated_at();
+alter table public.quests enable row level security;
+revoke all on public.quests from anon;
+grant select, insert, update, delete on public.quests to authenticated;
+drop policy if exists "the party reads revealed quests" on public.quests;
+create policy "the party reads revealed quests" on public.quests for select to authenticated
+  using (public.is_admin() or (revealed and public.is_member(campaign_id)));
+drop policy if exists "the DM writes quests" on public.quests;
+create policy "the DM writes quests" on public.quests for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.quest_secrets (
+  quest_id   uuid primary key references public.quests(id) on delete cascade,
+  note       text not null default '' check (length(note) <= 8000),
+  objectives jsonb not null default '[]'::jsonb check (jsonb_typeof(objectives) = 'array' and length(objectives::text) <= 20000)
+);
+alter table public.quest_secrets enable row level security;
+revoke all on public.quest_secrets from anon;
+grant select, insert, update, delete on public.quest_secrets to authenticated;
+drop policy if exists "quest secrets: DM only" on public.quest_secrets;
+create policy "quest secrets: DM only" on public.quest_secrets for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+alter table public.sessions add column if not exists story jsonb not null default '{}'::jsonb;
+do $$ begin
+  alter table public.sessions add constraint sessions_story_size check (jsonb_typeof(story) = 'object' and length(story::text) <= 60000);
+exception when duplicate_object then null; end $$;
+grant update (story) on public.sessions to authenticated;
+-- only the DM writes a session's story (a player who started a session can still change its title and date)
+create or replace function public.sessions_story_guard() returns trigger language plpgsql as $$
+begin
+  if new.story is distinct from old.story and not public.is_admin() then raise exception 'Only the DM can change a session''s story'; end if;
+  return new;
+end $$;
+drop trigger if exists sessions_story_guard on public.sessions;
+create trigger sessions_story_guard before update on public.sessions for each row execute function public.sessions_story_guard();
+
+create table if not exists public.heroes (
+  id           uuid primary key default gen_random_uuid(),
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  character_id uuid references public.characters(id) on delete set null,
+  owner_id     uuid references public.profiles(id) on delete set null,
+  name         text not null check (length(name) <= 120),
+  fate         text not null check (fate in ('retired', 'fallen')),
+  note         text not null default '' check (length(note) <= 2000),
+  data         jsonb not null check (jsonb_typeof(data) = 'object'),
+  at           timestamptz not null default now()
+);
+create index if not exists heroes_campaign_idx on public.heroes(campaign_id, at desc);
+alter table public.heroes enable row level security;
+revoke all on public.heroes from anon;
+grant select, update, delete on public.heroes to authenticated;
+drop policy if exists "the party reads its heroes" on public.heroes;
+create policy "the party reads its heroes" on public.heroes for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+drop policy if exists "the DM tends the hall" on public.heroes;
+create policy "the DM tends the hall" on public.heroes for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "the DM clears the hall" on public.heroes;
+create policy "the DM clears the hall" on public.heroes for delete to authenticated using (public.is_admin());
+
+-- the owner or the DM retires a character (or marks it fallen): its last sheet goes into the hall, and it leaves the party
+create or replace function public.hero_retire(cid uuid, fate text, note text default '')
+returns uuid language plpgsql security definer set search_path = public as $$
+declare ch public.characters; hid uuid;
+begin
+  if fate not in ('retired', 'fallen') then raise exception 'Retired or fallen'; end if;
+  select * into ch from public.characters where id = cid for update;
+  if not found then raise exception 'That character doesn''t exist any more'; end if;
+  if ch.owner_id <> auth.uid() and not public.is_admin() then raise exception 'Only its player or the DM can do that'; end if;
+  if ch.campaign_id is null then raise exception 'It isn''t in a campaign'; end if;
+  insert into public.heroes (campaign_id, character_id, owner_id, name, fate, note, data)
+  values (ch.campaign_id, ch.id, ch.owner_id, ch.name, fate, left(coalesce(note, ''), 2000), ch.data) returning id into hid;
+  update public.characters set campaign_id = null,
+    data = jsonb_set(ch.data, '{fate}', jsonb_build_object('kind', fate, 'at', now(), 'hero', hid, 'campaign', ch.campaign_id))
+  where id = cid;
+  return hid;
+end $$;
+revoke all on function public.hero_retire(uuid, text, text) from public, anon;
+grant execute on function public.hero_retire(uuid, text, text) to authenticated;
