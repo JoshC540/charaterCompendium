@@ -9,6 +9,10 @@
 
 ## 4 Dec 2026
 
+- **Half variants:** feats 1 and 3 from one parent, 2 and 4 from the other → pick the parent each of feats 1 to 4 comes from
+- **Half Blood:** no HP and no former race → pick the race you were before and its trait 1 or 2; its HP, I.M.P. and languages become yours
+- **Prime races:** HP, I.M.P. and languages showed as blank → they come from the race the Prime is of
+- **Max HP:** Iron Skinned, Frail, Glass Cannon and Slow and Solid had to be added by hand → counted automatically (Iron Skinned: +5, and +5 for each Renown gained since you took it)
 - **The story so far:** — → a Story page under Party: the party's quests with objectives, a timeline of every session, dice luck for the whole campaign, and a Hall of heroes for retired and fallen characters
 - **Obsidian:** — → download your campaign's recaps, notes, quests and Atlas as markdown for an Obsidian vault
 - **Atlas:** a list → also a web of who and what links to whom

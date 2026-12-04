@@ -9,7 +9,7 @@
 
 Below are the standard races, with a brief overview of each, their traits and their language skills.
 
-**Half variants.** Only selectable if your parents are of two different races. You select the races of each parent; you get feat 1 and unlock feat 3 for one parent, and feat 2 and unlock feat 4 for the other. *Example: half dwarf, half human — Dwarf feat 1, Human feat 2, Dwarf unlock and feat 3, Human unlock and feat 4.*
+**Half variants.** Only selectable if your parents are of two different races. You select the races of each parent, then pick which parent each of feats 1 to 4 comes from (feat 3 and 4 still need their unlock). *Example: half dwarf, half human — Dwarf feat 1, Dwarf feat 2, Human unlock and feat 3, Dwarf unlock and feat 4.*
 
 ## Human
 hp: 5

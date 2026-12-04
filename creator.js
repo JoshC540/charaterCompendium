@@ -161,7 +161,7 @@
     /* ================= character model ================= */
     const blank = () => ({
       v: 1, name: '', level: 0, age: '', background: '',
-      raceId: '', half: false, race2Id: '',
+      raceId: '', half: false, race2Id: '', raceFrom: null, formerRaceId: '', formerTrait: 1,
       classes: [{ classId: '', groupKey: '' }],
       stats: Object.fromEntries(STATS.map(s => [s, ''])), rolls: {}, adjust: Object.fromEntries(STATS.map(s => [s, 0])),
       drawbacks: [], quirks: [],
@@ -252,8 +252,8 @@
     // their leading subclass, languages and soft skill ranks. Saved as data.card; campaign_characters hands it out.
     function cardOf(c) {
       const d = derived(c), P = pinsOf(c);
-      const langs = [d.r && d.r.meta.languages, d.r2 && d.r2.meta.languages].filter(Boolean).join(',').split(',')
-        .map(t => t.replace(/\(.*?\)/g, '').trim()).filter(t => /^[A-Z]/.test(t));
+      const langs = [...new Set(langsOf(c, d).split(',')
+        .map(t => t.replace(/\(.*?\)/g, '').trim()))].filter(t => /^[A-Z]/.test(t));
       const sk = { ...c.lv.skills };
       for (const [n, r] of Object.entries(d.dmSkills)) sk[n] = num(sk[n]) + r;
       const classes = d.slots.filter(x => x.cls).map((x, i) => {
@@ -343,11 +343,36 @@
     // a Prime race can be picked once the DM unlocks the Prime of the character's race (one already chosen stays)
     const primeOpen = (c, r) => !r || !r.prime || r.id === c.raceId || r.id === c.race2Id || (grantsFor(c).unlocks.prime && !!r.baseId && (r.baseId === c.raceId || r.baseId === c.race2Id));
     const primeOf = r => r && !r.prime ? races().find(x => x.prime && x.baseId === r.id) || null : null;
-    // race Feat 3 and Feat 4: from the race, or on a half variant feat 3 from the first parent and feat 4 from the other
-    function raceFeats(d) {
-      const t1 = raceTraits(d.r), t2 = d.r2 ? raceTraits(d.r2) : null;
-      return t2 ? [t1.feats.find(f => f.n === 3), t2.feats.find(f => f.n === 4)].filter(Boolean) : t1.feats;
+    /* A race's traits and feats as this character has them.
+       - Half variant: each of feat 1 to 4 comes from the parent the player picks (c.raceFrom; by default 1 and 3
+         from the first parent, 2 and 4 from the other).
+       - A race that starts from another race (Half Blood: "Pick another race: take trait 1 or 2 of that race",
+         HP and I.M.P. "As base race"): the former race and which of its two traits (c.formerRaceId, c.formerTrait). */
+    const FROM = { 1: 'a', 2: 'b', 3: 'a', 4: 'b' };
+    const fromOf = (c, n) => { const f = c && c.raceFrom && c.raceFrom[n]; return f === 'a' || f === 'b' ? f : FROM[n]; };
+    // a Prime race has no stats of its own: they come from the race it is the Prime of
+    const baseOf = r => r && r.prime && r.baseId ? byId(r.baseId) : null;
+    const needsFormer = r => !!r && (/as base race/i.test(String(r.meta.hp || '') + String(r.meta.imp || '')) || raceTraits(r).traits.some(t => /pick another race/i.test(t.text)) || needsFormer(baseOf(r)));
+    const metaOf = (c, r, k) => { if (!r) return ''; let v = r.meta[k] || (baseOf(r) && baseOf(r).meta[k]) || ''; if (/as base race/i.test(v)) { const fr = formerOf(c); v = fr ? fr.meta[k] || '' : v; } return v; };
+    const langsOf = (c, d) => [...new Set([d.r, d.r2, d.former].flatMap(r => String(r ? r.meta.languages || (baseOf(r) && baseOf(r).meta.languages) || '' : '').split(/\s*,\s*/)).filter(Boolean))].join(', ');
+    const formerOf = c => { const r = raceOf(c); return needsFormer(r) && c.formerRaceId && c.formerRaceId !== c.raceId ? byId(c.formerRaceId) : null; };
+    function raceKit(c, d) {
+      const r = d.r, r2 = d.r2;
+      const t1 = raceTraits(r), t2 = r2 ? raceTraits(r2) : null;
+      let traits, feats;
+      if (t2) {
+        const P = n => fromOf(c, n) === 'a' ? t1 : t2, R = n => fromOf(c, n) === 'a' ? r : r2;
+        traits = [P(1).traits[0] && { ...P(1).traits[0], from: R(1).name }, (P(2).traits[1] || P(2).traits[0]) && { ...(P(2).traits[1] || P(2).traits[0]), from: R(2).name }].filter(Boolean);
+        feats = [3, 4].map(n => { const f = P(n).feats.find(x => x.n === n); return f ? { ...f, from: R(n).name } : null; }).filter(Boolean);
+      } else { traits = t1.traits; feats = t1.feats; }
+      const fr = formerOf(c);
+      if (fr) {
+        const ft = raceTraits(fr).traits, pick = ft[num(c.formerTrait) === 2 ? 1 : 0] || ft[0];
+        if (pick) traits = traits.some(t => /pick another race/i.test(t.text)) ? traits.flatMap(t => /pick another race/i.test(t.text) ? [t, { ...pick, from: fr.name }] : [t]) : [...traits, { ...pick, from: fr.name }];
+      }
+      return { traits, feats, former: fr };
     }
+    function raceFeats(d) { return d.kit ? d.kit.feats : raceTraits(d.r).feats; }
     async function loadGrants(id) {
       if (!id || !sb() || GRANTS.has(id)) return;
       GRANTS.set(id, null);
@@ -418,7 +443,7 @@
         + Object.values(b.tiers).reduce((a, x) => a + (x.length ? RULES.tierCost(x.length) : 0), 0)
         + GR.customs.reduce((a, x) => a + num(x.sp), 0);   // custom spells and feats cost what the DM set
       // every class adds its class HP, extra classes included (Advancement: Extra classes)
-      const hpRace = num(r && r.meta.hp), hpClass = slots.reduce((a, x) => a + (x.cls ? num(x.cls.meta.hp) : 0), 0);
+      const fr = formerOf(c), hpRace = num(metaOf(c, r, 'hp')), hpClass = slots.reduce((a, x) => a + (x.cls ? num(x.cls.meta.hp) : 0), 0);
       // HP rolled for class-wide benefits only counts while the benefits still give HP (HP now comes from levelling)
       const hpKeys = new Set(slots.filter(x => x.g && /Gain \d+d\d+ hit points/i.test(x.g.intro || '')).map(x => x.groupKey));
       const hpRolled = liveKeys.filter(k => hpKeys.has(k)).reduce((a, k) => a + (c.hpRolls[k] || []).reduce((x, y) => x + y, 0), 0);
@@ -426,10 +451,28 @@
       const classDefence = slots.reduce((a, x) => Math.max(a, x.cls ? num(String(x.cls.meta.defence || '').replace('+', '')) : 0), 0);
       const gear = gearSummary(c, slots, GR);
       const defence = classDefence + gear.def, minHit = gear.minHit;
+      // max HP from feats, drawbacks and quirks, read from their text ("+5 max HP", "−5 max HP"). Iron Skinned's
+      // "+5 more each time your Renown increases" counts the Renown gained since the level the feat was taken at.
+      const hpBits = [];
+      const hpOf = t => { const m = String(t || '').replace(/−/g, '-').match(/([+-]\s?\d+)\s*max HP/i); return m ? num(m[1].replace(/\s/g, '')) : 0; };
+      const feats = featList();
+      const featHp = (name, atLvl) => {
+        const f = feats.find(x => x.name === name); if (!f) return;
+        let n = hpOf(f.effect); if (!n) return;
+        const more = String(f.effect).match(/\+(\d+) more each time your Renown increases/i);
+        if (more) n += num(more[1]) * Math.max(0, R - RULES.renownAt(atLvl));
+        hpBits.push({ from: f.name, n });
+      };
+      for (const slot of featSlots) { const nm = lv.feats[slot.key]; if (nm) featHp(nm, slot.lvl); }
+      for (const x of GR.feats) featHp(x.name, L);
+      for (const x of [...dSel, ...dGiven]) { const n = hpOf(x.text); if (n) hpBits.push({ from: x.name, n }); }
+      for (const q of qSel) { const n = hpOf(q.gain) + hpOf(q.cost); if (n) hpBits.push({ from: q.name, n }); }
+      const hpTraits = hpBits.reduce((a, x) => a + x.n, 0);
       return {
         classDefence, defence, minHit, gear, armourThp: gear.thp, attacks: [...gear.attacks, ...c.attacks.filter(a => a.name.trim() || a.dice.trim())],
         r, r2, cls, g, slots, magic: isMagic(g), dSel, qSel, refund, stats, earned, total, spent, left: total - spent,
-        hp: hpRace + hpClass + hpRolled + hdRolled + num(c.hpAdjust), hpRace, hpClass, hpRolled, hdRolled,
+        hp: hpRace + hpClass + hpRolled + hdRolled + hpTraits + num(c.hpAdjust), hpRace, hpClass, hpRolled, hdRolled, hpTraits, hpBits,
+        former: fr, get kit() { return raceKit(c, this); },
         L, R, G, boons, fp, skillRanks, skillsUsed, pastMaster, pastUsed, featSlots,
         grants: GR, dGiven,
         dmFeats: GR.feats.map(x => ({ ...(featList().find(f => f.name === x.name) || { name: x.name, tier: 0, effect: x.text || '' }), given: true, gid: x.id })),
@@ -1027,6 +1070,7 @@
       const P = picksFor(cls), L = Math.max(0, Math.min(200, num(o.level)));
       const c = normalize(null);
       c.name = (o.name || '').trim().slice(0, 80); c.level = L; c.raceId = race.id;
+      if (needsFormer(race)) { const pool = races().filter(r => !r.prime && !needsFormer(r) && r.meta.hp); const fr = pool[Math.floor(Math.random() * pool.length)]; if (fr) { c.formerRaceId = fr.id; c.formerTrait = Math.random() < .5 ? 1 : 2; } }
       const gs = groupsOf(cls);
       const g = gs.find(x => x.key === o.pathKey) || (P.path && gs.find(x => norm(x.title).includes(norm(P.path)))) || gs[0] || null;
       c.classes = [{ classId: cls.id, groupKey: g ? g.key : '' }];
@@ -1660,24 +1704,45 @@
 
     function raceSection(c, d) {
       const kids = [el('div', { class: 'cc-grid' },
-        field(c.half ? 'Parent race (feat 1 and 3)' : 'Race', el('select', { class: 'select', onchange: e => set('raceId', e.target.value) }, ...raceOptions(c, c.raceId))),
+        field(c.half ? 'First parent' : 'Race', el('select', { class: 'select', onchange: e => set('raceId', e.target.value) }, ...raceOptions(c, c.raceId))),
         el('label', { class: 'toggle cc-check' }, el('input', { type: 'checkbox', checked: c.half, onchange: e => set('half', e.target.checked) }), 'Half variant (parents of two different races)'),
-        c.half ? field('Other parent (feat 2 and 4)', el('select', { class: 'select', onchange: e => set('race2Id', e.target.value) }, ...raceOptions(c, c.race2Id, c.raceId))) : null)];
+        c.half ? field('Other parent', el('select', { class: 'select', onchange: e => set('race2Id', e.target.value) }, ...raceOptions(c, c.race2Id, c.raceId))) : null)];
+      // a half variant picks the parent each feat comes from
+      if (c.half && d.r && d.r2) {
+        const t1 = raceTraits(d.r), t2 = raceTraits(d.r2);
+        const nameOf = (t, n) => n <= 2 ? ((n === 1 ? t.traits[0] : t.traits[1] || t.traits[0]) || {}).name : (t.feats.find(f => f.n === n) || {}).name;
+        kids.push(el('div', { class: 'cc-from' }, el('p', { class: 'hint' }, 'Pick the parent each feat comes from.'),
+          ...[1, 2, 3, 4].map(n => el('div', { class: 'cc-from-row', role: 'radiogroup', 'aria-label': `Feat ${n} from` },
+            el('span', { class: 'k' }, `Feat ${n}`),
+            ...[['a', d.r, t1], ['b', d.r2, t2]].map(([k, rr, t]) => el('label', { class: 'cc-from-opt' + (fromOf(c, n) === k ? ' on' : '') },
+              el('input', { type: 'radio', name: `from${n}`, checked: fromOf(c, n) === k, onchange: () => { const f = { ...FROM, ...(c.raceFrom || {}) }; f[n] = k; set('raceFrom', f); } }),
+              el('span', {}, rr.name, nameOf(t, n) ? el('span', { class: 'hint' }, ` · ${nameOf(t, n)}`) : null)))))));
+      }
+      // a race that starts from another race: which race, and which of its first two traits
+      if (d.r && needsFormer(d.r)) {
+        const fr = d.former, ft = fr ? raceTraits(fr).traits : [];
+        kids.push(el('div', { class: 'cc-grid' },
+          field('Former race', el('select', { class: 'select', onchange: e => set('formerRaceId', e.target.value) }, ...raceOptions(c, c.formerRaceId, c.raceId).map(o => { if (o.tagName === 'OPTGROUP') for (const x of [...o.children]) if (x.value && needsFormer(byId(x.value))) x.remove(); return o; }))),
+          fr ? el('div', { class: 'cc-from-row', role: 'radiogroup', 'aria-label': 'Trait from the former race' }, el('span', { class: 'k' }, 'Its trait'),
+            ...[1, 2].filter(n => ft[n - 1]).map(n => el('label', { class: 'cc-from-opt' + ((num(c.formerTrait) || 1) === n ? ' on' : '') },
+              el('input', { type: 'radio', name: 'formerTrait', checked: (num(c.formerTrait) || 1) === n, onchange: () => set('formerTrait', n) }), el('span', {}, `Trait ${n}: ${ft[n - 1].name}`)))) : null));
+        if (!fr) kids.push(el('p', { class: 'notice' }, `Pick the race you were before: its HP${/as base race/i.test(metaOf(c, d.r, 'imp')) ? ' and I.M.P.' : ''} and one of its first two traits become yours.`));
+      }
       if (!d.r) return kids;
       const pr = primeOf(d.r);
       if (pr && grantsFor(c).unlocks.prime) kids.push(el('p', { class: 'notice cc-unl' }, `Your DM has unlocked the ${pr.name}. Pick it above to switch.`));
       else if (!d.r.prime && pr) kids.push(el('p', { class: 'd-note' }, `🔒 The ${pr.name} is unlocked in play, by your DM.`));
-      const t1 = raceTraits(d.r), t2 = d.r2 ? raceTraits(d.r2) : null;
+      const fr = d.former;
       kids.push(el('div', { class: 'stats' },
-        stat('HP', d.r.meta.hp || '—'), stat(el('abbr', { title: 'Innate Magical Potential: how many magic items you can bind to' }, 'I.M.P.'), d.r.meta.imp || '—'),
-        stat('Languages', [d.r.meta.languages, d.r2 && d.r2.meta.languages].filter(Boolean).join(', ') || '—')));
-      const traits = t2 ? [t1.traits[0], t2.traits[1] || t2.traits[0]].filter(Boolean) : t1.traits;
-      const feats = raceFeats(d);
+        stat('HP', metaOf(c, d.r, 'hp') || '—'), stat(el('abbr', { title: 'Innate Magical Potential: how many magic items you can bind to' }, 'I.M.P.'), metaOf(c, d.r, 'imp') || '—'),
+        stat('Languages', langsOf(c, d) || '—')));
+      const { traits, feats } = d.kit;
+      const tag = t => t.from && (d.r2 || fr) ? el('span', { class: 'cc-tag' }, t.from) : null;
       kids.push(el('div', { class: 'cc-list' },
-        ...traits.map(t => el('div', { class: 'cc-item' }, el('strong', {}, t.name), el('div', { class: 'prose', html: md(t.text) }))),
+        ...traits.map(t => el('div', { class: 'cc-item' }, el('strong', {}, t.name), tag(t), el('div', { class: 'prose', html: md(t.text) }))),
         ...feats.map(f => raceFeatOpen(c, f.n)
-          ? el('div', { class: 'cc-item' }, el('strong', {}, `Feat ${f.n}: ${f.name}`), el('span', { class: 'cc-tag' }, 'Unlocked by your DM'), el('div', { class: 'prose', html: md(f.text) }))
-          : el('div', { class: 'cc-item locked' }, el('strong', {}, `🔒 Feat ${f.n}: ${f.name}`), el('div', { class: 'hint' }, f.unlock ? `Unlock: ${f.unlock}` : 'Unlocked in play.')))));
+          ? el('div', { class: 'cc-item' }, el('strong', {}, `Feat ${f.n}: ${f.name}`), tag(f), el('span', { class: 'cc-tag' }, 'Unlocked by your DM'), el('div', { class: 'prose', html: md(f.text) }))
+          : el('div', { class: 'cc-item locked' }, el('strong', {}, `🔒 Feat ${f.n}: ${f.name}`), tag(f), el('div', { class: 'hint' }, f.unlock ? `Unlock: ${f.unlock}` : 'Unlocked in play.')))));
       kids.push(el('button', { class: 'mini', onclick: () => go({ tab: 'race', sel: d.r.id }, true) }, `Open the ${d.r.name} page →`));
       return kids;
     }
@@ -2951,7 +3016,7 @@
     function notesSection() {
       return el('div', { class: 'cc-grid' },
         el('div', { class: 'cc-wide' }, field('Notes', area('notes', 4, 'Personality, goals, allies, anything else'))),
-        field('Extra HP', el('input', { type: 'number', class: 'num', value: String(num(cur.data.hpAdjust)), onchange: e => set('hpAdjust', num(e.target.value)) }), 'Anything else that changes your max HP (level-up hit dice are under Level-ups)'));
+        field('Extra HP', el('input', { type: 'number', class: 'num', value: String(num(cur.data.hpAdjust)), onchange: e => set('hpAdjust', num(e.target.value)) }), 'Anything else that changes your max HP (level-up hit dice are under Level-ups)' + (function () { try { const b = derived(cur.data).hpBits; return b.length ? `. Already counted: ${b.map(x => `${x.from} ${x.n > 0 ? '+' : ''}${x.n}`).join(', ')}` : ''; } catch (e) { return ''; } })()));
     }
 
     /* ================= sheet (shared by page, PDF and Word) ================= */
@@ -2966,7 +3031,7 @@
       const weapons = [...new Set(live.flatMap(x => (x.cls.meta.weapons || '').split(/,\s*/)).filter(Boolean))].join(', ');
       const vitals = [['HP', String(d.hp)], ['Hit die', bestDie(d) || '—'], ['Defence', d.defence ? `+${d.defence}` : ((d.cls && d.cls.meta.defence) || '—')], ...(d.minHit ? [['Min hit', String(d.minHit)]] : []),
         ...(d.gear.worn.length ? [['Armour', d.gear.worn.map(w => w.name).join(', ')]] : []), ...d.gear.worn.filter(w => w.fx).map(w => [`${w.name} (${w.mat})`, w.fx]), ...(d.armourThp ? [['Temp HP from armour', `${d.armourThp} (back on a long rest)`]] : []),
-        ['Trained with', weapons || '—'], ['Languages', [d.r && d.r.meta.languages, d.r2 && d.r2.meta.languages].filter(Boolean).join(', ') || '—'],
+        ['Trained with', weapons || '—'], ['Languages', langsOf(c, d) || '—'],
         ['Renown', String(d.R)], ['SP', `${d.spent} spent of ${d.total}`], ...(d.fp ? [['FP', String(d.fp)]] : [])];
       if (c.age) vitals.splice(0, 0, ['Age', c.age]);
       out.blocks.push({ h: 'At a glance', pairs: vitals });
@@ -2977,13 +3042,12 @@
       }
       if (c.background) out.blocks.push({ h: 'Background', text: c.background });
       if (d.r) {
-        const t1 = raceTraits(d.r), t2 = d.r2 ? raceTraits(d.r2) : null;
-        const traits = t2 ? [t1.traits[0], t2.traits[1] || t2.traits[0]].filter(Boolean) : t1.traits;
-        const feats = raceFeats(d);
-        out.blocks.push({ h: `Race: ${d.r2 ? d.r.name + ' / ' + d.r2.name : d.r.name}`, items: [
-          ...traits.map(t => ({ name: t.name, text: plain(t.text) })),
-          ...feats.map(f => raceFeatOpen(c, f.n) ? { name: `Feat ${f.n}: ${f.name}`, text: plain(f.text) }
-            : { name: `Feat ${f.n}: ${f.name} (locked)`, text: f.unlock ? `Unlock: ${plain(f.unlock)}` : 'Unlocked in play.', locked: true })] });
+        const { traits, feats } = d.kit;
+        const fromTag = t => t.from && (d.r2 || d.former) ? ` (${t.from})` : '';
+        out.blocks.push({ h: `Race: ${d.r2 ? d.r.name + ' / ' + d.r2.name : d.former ? `${d.r.name} (formerly ${d.former.name})` : d.r.name}`, items: [
+          ...traits.map(t => ({ name: t.name + fromTag(t), text: plain(t.text) })),
+          ...feats.map(f => raceFeatOpen(c, f.n) ? { name: `Feat ${f.n}: ${f.name}${fromTag(f)}`, text: plain(f.text) }
+            : { name: `Feat ${f.n}: ${f.name}${fromTag(f)} (locked)`, text: f.unlock ? `Unlock: ${plain(f.unlock)}` : 'Unlocked in play.', locked: true })] });
       }
       for (const slot of live) {
         const items = [];

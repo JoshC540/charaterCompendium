@@ -4040,3 +4040,11 @@ main:focus { outline: none; }
 :root[data-resolved="dark"] .fv-row.me .nm, :root[data-resolved="dark"] .fv-row.me .you, :root[data-resolved="dark"] .cal-due { color: #f2a688; }
 @media (prefers-color-scheme: dark) { :root:not([data-resolved]) .fv-row.me .nm, :root:not([data-resolved]) .fv-row.me .you, :root:not([data-resolved]) .cal-due { color: #f2a688; } }
 @media (max-width: 640px) { .hm-date { min-height: 32px; } }
+
+/* race: pick the parent each feat comes from, and a former race */
+.cc-from { display: grid; gap: 6px; margin: 4px 0 10px; }
+.cc-from-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cc-from-row .k { min-width: 4.5em; font-weight: 600; }
+.cc-from-opt { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line, #ccc); border-radius: 999px; cursor: pointer; }
+.cc-from-opt.on { border-color: var(--accent, #8a4b2a); background: color-mix(in srgb, var(--accent, #8a4b2a) 12%, transparent); }
+.cc-from-opt input { margin: 0; }
