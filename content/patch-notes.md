@@ -9,6 +9,8 @@
 
 ## 4 Dec 2026
 
+- **Soft skills from the DM:** shown apart and couldn't be raised → one row per skill; spend your own ranks on top of the DM's (Trained from the DM + 1 of yours = Expert), with the rank rules checked on the total
+- **Levelling up:** a plan could only be applied all at once → Follow your plan fills in each level's stat, boon, feat, skill ranks and SP from a plan as you go (hit dice are still yours to roll)
 - **Half variants:** feats 1 and 3 from one parent, 2 and 4 from the other → pick the parent each of feats 1 to 4 comes from
 - **Half Blood:** no HP and no former race → pick the race you were before and its trait 1 or 2; its HP, I.M.P. and languages become yours
 - **Prime races:** HP, I.M.P. and languages showed as blank → they come from the race the Prime is of

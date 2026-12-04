@@ -426,7 +426,9 @@
       const skillRanks = G.ranks + 2 * boons.filter(b => b.type === 'skills2').length + boons.filter(b => b.type === 'pastMaster').length + GR.skillPicks;
       const pastMaster = boons.filter(b => b.type === 'pastMaster').length;
       const skillsUsed = Object.values(lv.skills).reduce((a, x) => a + num(x), 0);
-      const pastUsed = Object.values(lv.skills).reduce((a, x) => a + Math.max(0, num(x) - 3), 0);
+      const dmSkills = GR.skills.reduce((o, x) => { o[x.name] = (o[x.name] || 0) + x.ranks; return o; }, {});
+      // a skill's rank is the DM's ranks plus the player's own on top; own ranks above Master need a boon
+      const pastUsed = Object.entries(lv.skills).reduce((a, [n, x]) => { const dm = num(dmSkills[n]); return a + Math.max(0, num(x) + dm - Math.max(3, dm)); }, 0);
       const featSlots = [
         ...G.feats.map(n => ({ key: 'L' + n, lvl: n, max: 3, label: `Level ${n}` })),
         ...boons.filter(b => b.type === 'tier4' || b.type === 'tier5').map(b => ({ key: 'B' + b.lvl, lvl: b.lvl, max: b.type === 'tier4' ? 4 : 5, min: b.type === 'tier4' ? 4 : 5, label: `Level ${b.lvl} milestone` })),
@@ -476,7 +478,7 @@
         L, R, G, boons, fp, skillRanks, skillsUsed, pastMaster, pastUsed, featSlots,
         grants: GR, dGiven,
         dmFeats: GR.feats.map(x => ({ ...(featList().find(f => f.name === x.name) || { name: x.name, tier: 0, effect: x.text || '' }), given: true, gid: x.id })),
-        dmSkills: GR.skills.reduce((o, x) => { o[x.name] = (o[x.name] || 0) + x.ranks; return o; }, {}),
+        dmSkills,
       };
     }
 
@@ -1013,7 +1015,7 @@
       }
       return el('details', { class: 'cc-dmbox cc-plans', open: PL.open, ontoggle: e => { PL.open = e.target.open; } },
         el('summary', {}, `Plan ahead${plans.length ? ` · ${plans.length} plan${plans.length === 1 ? '' : 's'}` : ''}`),
-        el('p', { class: 'd-note' }, 'Try out where this character could go: take a copy to a higher level and make its choices, without changing the sheet. Tick plans to compare them.'),
+        el('p', { class: 'd-note' }, 'Try out where this character could go: take a copy to a higher level and make its choices, without changing the sheet. Tick plans to compare them. When you level up, Follow your plan fills that level in from one.'),
         plans.length ? el('ul', { class: 'cc-planlist' }, ...plans.map((p, i) => el('li', {},
           el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: PL.cmp.includes(i), disabled: !PL.cmp.includes(i) && PL.cmp.length >= 2, onchange: e => { PL.cmp = e.target.checked ? [...PL.cmp, i] : PL.cmp.filter(x => x !== i); render(); } }),
             ' ', el('strong', {}, p.name), ` · level ${p.level}`),
@@ -2029,6 +2031,80 @@
       return out;
     }
 
+    /* Level up from a plan: fill this level's choices (stat, boon, feat, skill ranks, the SP or FP) from a saved plan
+       at this level or higher. Hit die rolls stay yours to roll. SP goes on what the plan bought that the sheet
+       hasn't, in the plan's order: class-wide benefits first, then each subclass's feat, abilities and spell tiers. */
+    function planBuys(c, plan) {
+      const out = [], d = derived(plan);
+      const same = c.classes.every((x, j) => plan.classes[j] && plan.classes[j].classId === x.classId && plan.classes[j].groupKey === x.groupKey);
+      if (!same) return null;
+      plan.classes.forEach((x, j) => { if (j >= c.classes.length) { const cl = byId(x.classId); out.push({ cost: RULES.costClass, label: `${cl ? cl.name : 'a class'} as a new class`, go: () => c.classes.push({ classId: x.classId, groupKey: x.groupKey }) }); } });
+      for (const slot of d.slots) {
+        const g = slot.g; if (!g) continue;
+        if (plan.buys.general[g.key] && !c.buys.general[g.key]) out.push({ cost: RULES.costGeneral, label: `${g.title}: class-wide benefits`,
+          go: () => { c.buys.general[g.key] = true; const sp = (plan.schoolPicks || {})[g.key]; if (sp) (c.schoolPicks = c.schoolPicks || {})[g.key] = [...sp]; } });
+        for (const sub of g.items || []) {
+          if (plan.buys.feat[sub.id] && !c.buys.feat[sub.id]) out.push({ cost: RULES.costFeat, label: `${sub.name}: its feat`, go: () => { c.buys.feat[sub.id] = true; } });
+          const names = Object.fromEntries(abilities(sub).map(a => [a.key, a.name]));
+          for (const k of plan.buys.abil[sub.id] || []) if (!(c.buys.abil[sub.id] || []).includes(k)) out.push({ cost: RULES.costAbility, label: `${sub.name}: ${names[k] || k}`, go: () => { (c.buys.abil[sub.id] = c.buys.abil[sub.id] || []).push(k); } });
+          for (const t of plan.buys.tiers[sub.id] || []) if (!(c.buys.tiers[sub.id] || []).includes(t)) out.push({ cost: null, sub: sub.id, label: `${sub.name}: tier ${t} spells`, go: () => { (c.buys.tiers[sub.id] = c.buys.tiers[sub.id] || []).push(t); } });
+        }
+      }
+      return out;
+    }
+    function followPlan(i, N) {
+      const c = cur.data, row = plansOf(c)[i]; if (!row) return;
+      const plan = normalize(cloneData(row.data)), pl = plan.lv, lv = c.lv, did = [];
+      lvlup.prePlan = { data: cloneData(c), skills: lvlup.skills.slice(), fp: lvlup.fp };
+      if (pl.stat[N] && !lv.stat[N]) { lv.stat[N] = pl.stat[N]; did.push(`${pl.stat[N]} improved`); }
+      if (pl.boons[N] && !lv.boons[N]) { lv.boons[N] = { ...pl.boons[N] }; did.push('the milestone boon'); }
+      for (const k of ['L' + N, 'B' + N]) if (pl.feats[k] && !lv.feats[k]) { lv.feats[k] = pl.feats[k]; did.push(`the feat ${pl.feats[k]}`); }
+      // soft skill ranks the plan has and the sheet doesn't yet, while ranks are left and the rules allow them
+      let d2 = derived(c);
+      for (const [n, r] of Object.entries(pl.skills)) {
+        const sk = skillList().find(x => x.name === n); if (!sk) continue;
+        while (num(lv.skills[n]) < num(r) && d2.skillRanks - d2.skillsUsed > 0 && !skillCheck(c, d2, sk, num(lv.skills[n]) + 1)) {
+          lv.skills[n] = num(lv.skills[n]) + 1; lvlup.skills.push({ n, to: skillTotal(c, d2, n) }); did.push(`${n} to ${RANKS[Math.min(5, skillTotal(c, d2, n))]}`); d2 = derived(c);
+        }
+      }
+      // this level's point: SP on what the plan bought, or FP if the plan took more FP than the sheet has
+      const buys = planBuys(c, plan) || [];
+      const k = N % 10, point = [1, 3, 5, 7, 9, 0].includes(k);
+      if (point && N >= 11 && !buys.length && num(pl.fp) > num(lv.fp) && !lvlup.fp) { lvlup.fp = true; lv.fp = num(lv.fp) + 1; did.push('the point as a Final Point'); }
+      let left = derived(c).left, wait = null;
+      for (const b of buys) {
+        const cost = b.cost != null ? b.cost : (n => RULES.tierCost(n + 1) - RULES.tierCost(n))((c.buys.tiers[b.sub] || []).length);
+        if (cost > left) { if (left > 0) wait = { label: b.label, cost, left }; break; }
+        b.go(); left -= cost; did.push(b.label);
+      }
+      const rest = (planBuys(c, plan) || []).length;
+      lvlup.planned = { name: row.name, did, rest, wait, other: !planBuys(cur.data, plan) };
+      changed(); render();
+    }
+    function planStep(c, N) {
+      const plans = plansOf(c).map((p, i) => ({ p, i })).filter(x => num(x.p.level) >= N);
+      if (!plans.length && !lvlup.planned) return null;
+      if (lvlup.planned) {
+        const P = lvlup.planned;
+        return el('div', { class: 'cc-buy cc-step on cc-lu-plan' },
+          el('div', { class: 'cc-subhead' }, el('span', { class: 'cc-tick', 'aria-hidden': 'true' }, '✓'), `Followed “${P.name}”`),
+          el('p', { class: 'hint' }, P.did.length ? `Filled in: ${P.did.join(', ')}.` : P.wait ? 'Nothing to fill in yet.' : 'Nothing in the plan for this level that the sheet doesn’t already have.'),
+          P.other ? el('p', { class: 'hint' }, 'The plan has different classes from the sheet, so spend SP yourself.')
+            : P.wait ? el('p', { class: 'hint' }, `The plan’s next buy, ${P.wait.label}, costs ${P.wait.cost} SP, so your ${P.wait.left} SP is saved for it.`) : null,
+          !P.other && P.rest ? el('p', { class: 'hint' }, `${P.rest} more SP purchase${P.rest === 1 ? '' : 's'} from the plan wait for later levels.`) : null,
+          el('div', { class: 'cc-row' }, el('button', { class: 'btn small', onclick: () => { const pp = lvlup.prePlan; cur.data = pp.data; lvlup.skills = pp.skills; lvlup.fp = pp.fp; lvlup.planned = null; lvlup.prePlan = null; changed(); render(); } }, 'Undo'),
+            el('span', { class: 'hint' }, 'Check the choices below. Roll your hit die yourself.')));
+      }
+      const pick = plans.find(x => x.i === lvlup.plan) || plans[0];
+      return el('div', { class: 'cc-buy cc-step cc-lu-plan' },
+        el('div', { class: 'cc-subhead' }, el('span', { class: 'cc-tick', 'aria-hidden': 'true' }, '•'), 'Follow your plan'),
+        el('div', { class: 'cc-row' },
+          plans.length > 1 ? el('select', { class: 'select', 'aria-label': 'Plan', onchange: e => { lvlup.plan = num(e.target.value); render(); } },
+            ...plans.map(x => el('option', { value: String(x.i), selected: x === pick }, `${x.p.name} · level ${x.p.level}`))) : el('span', {}, el('strong', {}, pick.p.name), ` · level ${pick.p.level}`),
+          el('button', { class: 'btn small primary', onclick: () => followPlan(pick.i, N) }, `Use its level ${N} choices`)),
+        el('p', { class: 'hint' }, 'Fills in the stat, boon, feat, skill ranks and SP from the plan. You can still change anything after.'));
+    }
+
     function levelUpPanel(c, d) {
       if (!lvlup) return null;
       if (d.L !== lvlup.to) { lvlup = null; return null; }
@@ -2078,9 +2154,9 @@
       const leftRanks = d.skillRanks - d.skillsUsed;
       if (leftRanks > 0 || lvlup.skills.length) {
         steps.push(step(`Spend soft skill ranks${leftRanks > 0 ? ` · ${leftRanks} left` : ''}`, [
-          lvlup.skills.length ? el('ul', { class: 'cc-added' }, ...lvlup.skills.map((x, i) => el('li', {}, `${x.n} → ${RANKS[x.to]} `,
+          lvlup.skills.length ? el('ul', { class: 'cc-added' }, ...lvlup.skills.map((x, i) => el('li', {}, `${x.n} → ${RANKS[Math.min(5, x.to)]} `,
             i === lvlup.skills.length - 1 ? el('button', { class: 'mini', onclick: () => { const r = num(lv.skills[x.n]) - 1; if (r > 0) lv.skills[x.n] = r; else delete lv.skills[x.n]; lvlup.skills.pop(); changed(); render(); } }, 'Undo') : null))) : null,
-          leftRanks > 0 ? el('button', { class: 'btn small primary', onclick: () => skillPicker(c, d, n => { lv.skills[n] = num(lv.skills[n]) + 1; lvlup.skills.push({ n, to: lv.skills[n] }); changed(); render(); }) }, '+ Add a skill rank') : null], leftRanks <= 0));
+          leftRanks > 0 ? el('button', { class: 'btn small primary', onclick: () => skillPicker(c, d, n => { lv.skills[n] = num(lv.skills[n]) + 1; lvlup.skills.push({ n, to: skillTotal(c, d, n) }); changed(); render(); }) }, '+ Add a skill rank') : null], leftRanks <= 0));
         if (leftRanks > 0) todo.push(`${leftRanks} soft skill rank${leftRanks === 1 ? '' : 's'}`);
       }
       // SP (or FP)
@@ -2099,6 +2175,7 @@
         el('p', { class: 'cc-h3' }, 'You gain'),
         el('ul', { class: 'cc-gains' }, ...levelGains(N).map(g => el('li', {}, g))),
         el('p', { class: 'cc-h3' }, 'Your choices'),
+        planStep(c, N),
         ...steps,
         el('div', { class: 'cc-tools' },
           el('button', { class: 'btn primary', onclick: finishLevelUp }, `Finish level ${N}`),
@@ -2127,8 +2204,12 @@
         b.type === 'retrain' || b.type === 'mark' ? el('input', { type: 'text', class: 'cc-note', placeholder: b.type === 'mark' ? 'Which mark, for what deed' : 'What you swapped', value: b.note || '', onchange: e => setB({ note: e.target.value }) }) : null);
     }
 
-    function skillCheck(c, d, sk, to) {
-      const R = d.R, ranks = c.lv.skills;
+    // the rank a skill has: the DM's ranks plus the player's own
+    const skillTotal = (c, d, n) => num(c.lv.skills[n]) + num(d.dmSkills[n]);
+    // can this skill go up one rank? (judged on its total rank, DM ranks included)
+    function skillCheck(c, d, sk) {
+      const R = d.R, ranks = Object.fromEntries([...new Set([...Object.keys(c.lv.skills), ...Object.keys(d.dmSkills)])].map(n => [n, skillTotal(c, d, n)]));
+      const to = num(ranks[sk.name]) + 1;
       if (to > 5) return 'Legendary is the highest rank.';
       if (R < sk.renown) return `Needs Renown ${sk.renown}.`;
       if (R < RULES.rankRenown[to]) return `${RANKS[to]} needs Renown ${RULES.rankRenown[to]}.`;
@@ -2146,8 +2227,8 @@
         title: 'Add a soft skill rank',
         note: `One rank is Trained, two Expert, three Master (Renown ${RULES.rankRenown[3]}). You have ${pl(d.skillRanks - d.skillsUsed, 'rank')} to spend.`,
         groups: fams.map(f => ({ label: f, options: skillList().filter(x => x.family === f).map(sk => {
-          const r = num(c.lv.skills[sk.name]);
-          return { value: sk.name, name: sk.name, meta: r ? `${RANKS[r]} → ${RANKS[r + 1] || '—'}` : 'New · Trained', text: sk.renown > 1 ? `Renown ${sk.renown} skill` : '', why: skillCheck(c, d, sk, r + 1) };
+          const r = skillTotal(c, d, sk.name), dm = num(d.dmSkills[sk.name]);
+          return { value: sk.name, name: sk.name, meta: r ? `${RANKS[Math.min(5, r)]} → ${RANKS[r + 1] || '—'}` : 'New · Trained', text: [sk.renown > 1 ? `Renown ${sk.renown} skill` : '', dm ? `${dm} rank${dm === 1 ? '' : 's'} from the DM` : ''].filter(Boolean).join(' · '), why: skillCheck(c, d, sk) };
         }) })),
         onPick,
       });
@@ -2158,22 +2239,23 @@
       const kids = [el('div', { class: 'sp-bar' }, stat('Ranks', d.skillRanks), stat('Used', d.skillsUsed),
         el('div', { class: 'stat sp-left' + (left < 0 ? ' bad' : '') }, el('span', { class: 'k' }, 'Left'), el('span', { class: 'v' }, String(left))),
         d.pastMaster ? stat('Past Master', `${d.pastUsed}/${d.pastMaster}`) : null)];
-      const dmRows = Object.entries(d.dmSkills).map(([n, r]) => el('div', { class: 'cc-skillrow cc-given' }, el('span', { class: 'nm' }, el('strong', {}, n), fromDm()), pips(Math.min(5, r)), el('span', { class: 'rk' }, `+${r} rank${r === 1 ? '' : 's'}`)));
-      if (dmRows.length) kids.push(el('div', { class: 'cc-skillrows' }, ...dmRows));
-      if (!d.skillRanks && !d.skillsUsed) { if (!dmRows.length) kids.push(el('p', { class: 'd-note' }, 'You gain soft skill ranks at levels X4 and X6, and from milestone boons. Your first comes at level 4.')); return kids; }
       const byFam = skillList();
-      const held = Object.entries(c.lv.skills).filter(([, r]) => num(r) > 0)
-        .map(([n, r]) => ({ n, r: num(r), sk: byFam.find(x => x.name === n) || { name: n, family: '', renown: 1 } }))
+      // one row per skill: ranks from the DM, with the player's own on top (only those can be taken back)
+      const held = [...new Set([...Object.keys(c.lv.skills).filter(n => num(c.lv.skills[n]) > 0), ...Object.keys(d.dmSkills).filter(n => num(d.dmSkills[n]) > 0)])]
+        .map(n => ({ n, own: num(c.lv.skills[n]), dm: num(d.dmSkills[n]), r: skillTotal(c, d, n), sk: byFam.find(x => x.name === n) || { name: n, family: '', renown: 1 } }))
         .sort((a, b) => b.r - a.r || a.n.localeCompare(b.n));
+      if (!d.skillRanks && !d.skillsUsed && !held.length) { kids.push(el('p', { class: 'd-note' }, 'You gain soft skill ranks at levels X4 and X6, and from milestone boons. Your first comes at level 4.')); return kids; }
       if (held.length) kids.push(el('div', { class: 'cc-skillrows' }, ...held.map(h => {
-        const why = skillCheck(c, d, h.sk, h.r + 1);
-        return el('div', { class: 'cc-skillrow' },
-          el('span', { class: 'nm' }, el('strong', {}, h.n), h.sk.family ? el('span', { class: 'fam' }, h.sk.family) : null),
-          pips(h.r), el('span', { class: 'rk' }, RANKS[h.r]),
+        const why = skillCheck(c, d, h.sk);
+        return el('div', { class: 'cc-skillrow' + (h.dm ? ' cc-given' : '') },
+          el('span', { class: 'nm' }, el('strong', {}, h.n), h.sk.family ? el('span', { class: 'fam' }, h.sk.family) : null,
+            h.dm ? el('span', { class: 'cc-dmtag' }, h.own ? `${h.dm} from the DM, ${h.own} yours` : `${h.dm} rank${h.dm === 1 ? '' : 's'} from the DM`) : null),
+          pips(Math.min(5, h.r)), el('span', { class: 'rk' }, RANKS[Math.min(5, h.r)]),
           el('span', { class: 'cc-card-btns' },
-            el('button', { class: 'mini', 'aria-label': `Remove a rank from ${h.n}`, onclick: () => { const v = h.r - 1; if (v > 0) c.lv.skills[h.n] = v; else delete c.lv.skills[h.n]; changed(); render(); } }, '−'),
-            el('button', { class: 'mini', disabled: !!why, title: why || `Raise to ${RANKS[h.r + 1]}`, 'aria-label': `Add a rank to ${h.n}`, onclick: () => { c.lv.skills[h.n] = h.r + 1; changed(); render(); } }, '+')));
+            el('button', { class: 'mini', disabled: !h.own, title: h.own ? `Take back one of your ranks` : 'The DM’s ranks can’t be removed here', 'aria-label': `Remove a rank from ${h.n}`, onclick: () => { const v = h.own - 1; if (v > 0) c.lv.skills[h.n] = v; else delete c.lv.skills[h.n]; changed(); render(); } }, '−'),
+            el('button', { class: 'mini', disabled: !!why, title: why || `Raise to ${RANKS[h.r + 1]}`, 'aria-label': `Add a rank to ${h.n}`, onclick: () => { c.lv.skills[h.n] = h.own + 1; changed(); render(); } }, '+')));
       })));
+      if (!d.skillRanks && !d.skillsUsed) return kids;
       kids.push(el('button', { class: 'btn small cc-add' + (left > 0 && !held.length ? ' primary' : ''), disabled: left <= 0, onclick: () => skillPicker(c, d, n => { c.lv.skills[n] = num(c.lv.skills[n]) + 1; changed(); render(); }) },
         left > 0 ? '+ Add a skill rank' : 'No ranks left to spend'));
       return kids;
