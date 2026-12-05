@@ -41,7 +41,7 @@ window.HandbookMapMaker = (H = {}) => {
           <button class="btn primary" id="mm-tobattle" type="button">Save as a battle map</button>
           <button class="btn" id="mm-toatlas" type="button">Add to the Atlas</button>
         </div>
-        <p class="bs-fine" id="mm-savenote">The battle map gets its grid lined up already, without grid lines painted in (the battle map draws its own). The Atlas copy starts hidden from players; reveal it from the Atlas when you're ready.</p>
+        <p class="bs-fine" id="mm-savenote">The battle map gets its grid lined up already, without grid lines painted in (the battle map draws its own), and your Wall colour comes along as walls for party sight (Walls &amp; light on the battle map). The Atlas copy starts hidden from players; reveal it from the Atlas when you're ready.</p>
         <p class="notes-msg" id="mm-savemsg" role="status" hidden></p>
       </section>
     </section>
@@ -159,7 +159,7 @@ if(!same)L3[i]=best}
 return L3}
 
 /* ---------- render ---------- */
-let gen=0,timer=0,base=null,last=0,lastDims=null;
+let gen=0,timer=0,base=null,last=0,lastDims=null,lastWalls=null;
 function schedule(ms){clearTimeout(timer);timer=setTimeout(render,ms)}
 function prog(p,t){$('prog').classList.add('on');$('pbar').style.width=(p*100).toFixed(1)+'%';if(t)$('plabel').textContent=t}
 async function tick(my,p,t){const now=performance.now();if(now-last<45)return my!==gen;last=now;prog(p,t);await new Promise(r=>setTimeout(r,0));return my!==gen}
@@ -276,7 +276,12 @@ if(shadows&&(all.length||rocks.length)){const sc2=document.createElement('canvas
  ctx.save();ctx.globalAlpha=.4;try{ctx.filter=`blur(${Math.max(1,P*.035)}px)`}catch(e){}ctx.drawImage(sc2,0,0);ctx.restore()}
 for(const o of rocks)drawRock(ctx,o);
 all.sort((a,b)=>a.y-b.y);for(const o of all)drawTree(ctx,o);
-base=cv;lastDims={W,H,P};compose();
+base=cv;lastDims={W,H,P};
+// which grid squares are wall, for the battle map's walls (a square is wall if over a third of it is)
+{const cols=Math.round(W/P),rows=Math.round(H/P),cells=new Uint8Array(cols*rows);
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){let n=0;for(let j=0;j<5;j++)for(let k=0;k<5;k++){const x=Math.min(W-1,((gx+(k+.5)/5)*P)|0),y=Math.min(H-1,((gy+(j+.5)/5)*P)|0);if(out[y*W+x]===WL)n++}cells[gy*cols+gx]=n>=9?1:0}
+ lastWalls={cols,rows,cells}}
+compose();
 $('prog').classList.remove('on');
 $('info').textContent=`${W} × ${H} px · rendered in ${((performance.now()-t0)/1000).toFixed(1)} s`;saveState()}
 
@@ -373,7 +378,7 @@ function example(){const w=600,h=420,c=document.createElement('canvas');c.width=
     const why = blocker(), busyOrWhy = saving || !!why;
     $('tobattle').disabled = busyOrWhy || !$('camp').value;
     $('toatlas').disabled = busyOrWhy;
-    $('savenote').textContent = why && base && why !== 'Wait for the map to finish drawing.' ? why : 'The battle map gets its grid lined up already, without grid lines painted in (the battle map draws its own). The Atlas copy starts hidden from players; reveal it from the Atlas when you’re ready.';
+    $('savenote').textContent = why && base && why !== 'Wait for the map to finish drawing.' ? why : 'The battle map gets its grid lined up already, without grid lines painted in (the battle map draws its own), and your Wall colour comes along as walls for party sight (Walls &amp; light on the battle map). The Atlas copy starts hidden from players; reveal it from the Atlas when you’re ready.';
   }
   function say(text, ok, action) {
     const m = $('savemsg');
@@ -396,10 +401,22 @@ function example(){const w=600,h=420,c=document.createElement('canvas');c.width=
     try { await fn(); } catch (e) { say(/bucket|not found/i.test(String(e && e.message)) ? 'Run the latest supabase/setup.sql to switch on picture uploads.' : friendly(e)); }
     saving = false; saveState();
   }
+  // the edges between wall squares and open ones, joined into long runs: the battle map's walls (battlemap.js)
+  function wallLines() {
+    if (!lastWalls) return [];
+    const { cols, rows, cells } = lastWalls, at = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows ? cells[y * cols + x] : 0, out = [];
+    for (let y = 1; y < rows; y++) { let s = -1; for (let x = 0; x <= cols; x++) { const edge = x < cols && at(x, y - 1) !== at(x, y); if (edge && s < 0) s = x; if (!edge && s >= 0) { out.push([s, y, x, y, 0]); s = -1; } } }
+    for (let x = 1; x < cols; x++) { let s = -1; for (let y = 0; y <= rows; y++) { const edge = y < rows && at(x - 1, y) !== at(x, y); if (edge && s < 0) s = y; if (!edge && s >= 0) { out.push([x, s, x, y, 0]); s = -1; } } }
+    return out;
+  }
   $('tobattle').onclick = () => guard(async () => {
     const camp = $('camp').value; if (!camp) { say('Choose a campaign first.'); return; }
     const pic = await encode(), label = nameOf(), { P } = lastDims;
-    const ins = await sb().from('battle_maps').insert({ campaign_id: camp, name: label, grid: { size: P, ox: 0, oy: 0, feet: 5 } }).select('id').single();
+    // the sketch's walls come along, ready for party sight (off until the DM turns it on)
+    const walls = wallLines();
+    const row = { campaign_id: camp, name: label, grid: { size: P, ox: 0, oy: 0, feet: 5 } };
+    let ins = await sb().from('battle_maps').insert(walls.length ? { ...row, vision: { on: false, amb: 'bright', walls, lights: [] } } : row).select('id').single();
+    if (ins.error && walls.length && /vision/i.test(String(ins.error.message))) ins = await sb().from('battle_maps').insert(row).select('id').single();
     if (ins.error) throw ins.error;
     const path = `${ins.data.id}/map.${pic.ext}`;
     const up = await sb().storage.from('battlemaps').upload(path, pic.blob, { contentType: pic.type, upsert: true });
@@ -407,7 +424,7 @@ function example(){const w=600,h=420,c=document.createElement('canvas');c.width=
     const r = await sb().from('battle_maps').update({ image_path: path }).eq('id', ins.data.id);
     if (r.error) throw r.error;
     const cn = ((camps || []).find(c => c.id === camp) || {}).name || 'the campaign';
-    say(`Saved ${label} to ${cn}’s battle maps, with the grid lined up. Pick it under Set up on the battle map.`, true, ['Open the table screen', () => H.go && H.go({ tab: 'screen', sel: null }, true)]);
+    say(`Saved ${label} to ${cn}’s battle maps, with the grid lined up${walls.length ? ` and its walls drawn in (${walls.length} wall lines, for Walls & light)` : ''}. Pick it under Set up on the battle map.`, true, ['Open the table screen', () => H.go && H.go({ tab: 'screen', sel: null }, true)]);
   });
   $('toatlas').onclick = () => guard(async () => {
     const pic = await encode(), label = nameOf();

@@ -132,7 +132,7 @@ window.HandbookRolls = function ({ el, Notes, render }) {
   function loadLoot() {
     if (items || itemsing) return;
     itemsing = true;
-    Promise.all([fetchJson('content/items.json'), fetchJson('content/loot.json')]).then(([it, lr]) => { items = it; rules = lr; render(); });
+    Promise.all([window.hbItems ? window.hbItems() : fetchJson('content/items.json'), fetchJson('content/loot.json')]).then(([it, lr]) => { items = it; rules = lr; render(); });
   }
   const denoms = () => (items && items.denoms) || [{ k: 'gp', v: 10000 }, { k: 'sp', v: 100 }, { k: 'cp', v: 1 }];
   function coin(cp) {

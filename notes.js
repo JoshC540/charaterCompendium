@@ -489,7 +489,7 @@
     return {
       init, renderList, renderDetail,
       // shared with the character builder
-      client: () => sb, user: () => user, profile: () => me, isAdmin: admin, status: () => status,
+      client: () => sb, url: SUPABASE_URL, key: SUPABASE_ANON_KEY, user: () => user, profile: () => me, isAdmin: admin, status: () => status,
       onAuth: f => authListeners.push(f), openSignIn: reason => openSignIn(reason), friendly: e => friendly(e),
       isReady: () => status === 'ready',
       signedIn: () => !!user,

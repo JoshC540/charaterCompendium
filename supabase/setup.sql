@@ -2022,3 +2022,326 @@ begin
 end $$;
 revoke all on function public.hero_retire(uuid, text, text) from public, anon;
 grant execute on function public.hero_retire(uuid, text, text) to authenticated;
+
+
+-- =====================================================================
+--  Battle maps: walls, light and what the party can see.
+--  battle_maps.vision: { on, amb, walls: [[x1, y1, x2, y2, kind]], lights: [{ id, x, y, b, d, name }] } (the DM sets it).
+--  battle_tokens.light: the light a token carries (the DM, or the character's player through battle_light);
+--  battle_tokens.sight: how far it sees in the dark, set by the DM (otherwise the race's).
+-- =====================================================================
+alter table public.battle_maps add column if not exists vision jsonb check (vision is null or (jsonb_typeof(vision) = 'object' and length(vision::text) <= 60000));
+alter table public.battle_tokens add column if not exists light jsonb check (light is null or (jsonb_typeof(light) = 'object' and length(light::text) <= 200));
+alter table public.battle_tokens add column if not exists sight int check (sight is null or sight between 0 and 1000);
+create or replace function public.battle_light(t uuid, light jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare k public.battle_tokens;
+begin
+  select * into k from public.battle_tokens where id = t;
+  if not found then raise exception 'That token has gone.'; end if;
+  if not (public.is_admin() or ((k.kind = 'pc' or k.companion_id is not null) and exists (select 1 from public.characters c where c.id = k.character_id and c.owner_id = auth.uid()))) then
+    raise exception 'Only the DM, or this character''s player, can change its light.';
+  end if;
+  if light is not null and (jsonb_typeof(light) <> 'object' or coalesce((light->>'b')::int, 0) not between 0 and 240 or coalesce((light->>'d')::int, 0) not between 0 and 240 or length(coalesce(light->>'name', '')) > 40) then
+    raise exception 'A light is up to 240 ft, with a short name.';
+  end if;
+  update public.battle_tokens set light = case when light is null then null else jsonb_build_object('b', coalesce((light->>'b')::int, 0), 'd', coalesce((light->>'d')::int, 0), 'name', left(coalesce(light->>'name', ''), 40)) end,
+    updated_at = now() where id = t;
+end $$;
+revoke all on function public.battle_light(uuid, jsonb) from public, anon;
+grant execute on function public.battle_light(uuid, jsonb) to authenticated;
+
+
+-- =====================================================================
+--  The soundboard (table screen). The DM uploads music, ambience and effects to the private "sounds" bucket, under
+--  <campaign id>/<file>, listed in sounds; the party can load a campaign's sounds. What's playing is in
+--  table_screen.data.sound, which only the DM writes.
+-- =====================================================================
+create table if not exists public.sounds (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text not null check (length(name) between 1 and 80),
+  path        text not null check (path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,100}$'),
+  kind        text not null default 'music' check (kind in ('music', 'ambience', 'effect')),
+  created_at  timestamptz not null default now()
+);
+create index if not exists sounds_campaign_idx on public.sounds(campaign_id, name);
+alter table public.sounds enable row level security;
+revoke all on public.sounds from anon;
+drop policy if exists "the party hears the sounds" on public.sounds;
+drop policy if exists "DM keeps the sounds" on public.sounds;
+create policy "the party hears the sounds" on public.sounds for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "DM keeps the sounds" on public.sounds for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.sounds to authenticated;
+do $$
+begin
+  if to_regclass('storage.buckets') is not null then
+    insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('sounds', 'sounds', false, 26214400, array['audio/mpeg', 'audio/mp3', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/webm', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/flac'])
+      on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+    execute 'drop policy if exists "sounds: the party" on storage.objects';
+    execute 'drop policy if exists "sounds: DM uploads" on storage.objects';
+    execute 'drop policy if exists "sounds: DM changes" on storage.objects';
+    execute 'drop policy if exists "sounds: DM deletes" on storage.objects';
+    execute $p$create policy "sounds: the party" on storage.objects for select to authenticated using (
+      bucket_id = 'sounds' and (public.is_admin() or exists (
+        select 1 from public.campaigns c where c.id::text = split_part(storage.objects.name, '/', 1) and public.is_member(c.id))))$p$;
+    execute $p$create policy "sounds: DM uploads" on storage.objects for insert to authenticated with check (bucket_id = 'sounds' and public.is_admin())$p$;
+    execute $p$create policy "sounds: DM changes" on storage.objects for update to authenticated using (bucket_id = 'sounds' and public.is_admin())$p$;
+    execute $p$create policy "sounds: DM deletes" on storage.objects for delete to authenticated using (bucket_id = 'sounds' and public.is_admin())$p$;
+  end if;
+end $$;
+
+
+-- =====================================================================
+--  Rolls to Discord. The DM gives a campaign a Discord webhook (campaign_discord, which only the DM can read);
+--  every roll that isn't secret is posted to that channel by the database itself (pg_net), so the link never
+--  reaches players' screens. If pg_net isn't there, rolls still work; they just aren't posted.
+-- =====================================================================
+do $$ begin
+  create extension if not exists pg_net;
+exception when others then raise notice 'pg_net is not available here: rolls won''t be posted to Discord.';
+end $$;
+create table if not exists public.campaign_discord (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  webhook     text check (webhook is null or webhook ~ '^https://(ptb\.|canary\.)?discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$'),
+  rolls       boolean not null default true,
+  updated_at  timestamptz not null default now()
+);
+alter table public.campaign_discord enable row level security;
+revoke all on public.campaign_discord from anon;
+drop policy if exists "DM only" on public.campaign_discord;
+create policy "DM only" on public.campaign_discord for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.campaign_discord to authenticated;
+
+create or replace function public.discord_post(c uuid, content text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare hook text;
+begin
+  select webhook into hook from public.campaign_discord where campaign_id = c;
+  if hook is null then return false; end if;
+  begin
+    perform net.http_post(url := hook,
+      body := jsonb_build_object('content', left(content, 1900), 'username', 'The dice', 'allowed_mentions', jsonb_build_object('parse', '[]'::jsonb)),
+      headers := '{"Content-Type": "application/json"}'::jsonb);
+  exception when others then return false;
+  end;
+  return true;
+end $$;
+revoke all on function public.discord_post(uuid, text) from public, anon, authenticated;
+
+create or replace function public.discord_test(c uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM can do that.'; end if;
+  return public.discord_post(c, 'The Player''s Handbook is linked to this channel. Rolls from the table will show up here.');
+end $$;
+revoke all on function public.discord_test(uuid) from public, anon;
+grant execute on function public.discord_test(uuid) to authenticated;
+
+create or replace function public.rolls_to_discord() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare o text := new.detail->>'outcome'; nat text := new.detail->>'nat'; line text;
+begin
+  if new.hidden or not exists (select 1 from public.campaign_discord d where d.campaign_id = new.campaign_id and d.rolls and d.webhook is not null) then return new; end if;
+  line := format('**%s** · %s: **%s**', replace(new.who, '*', ''), replace(new.what, '*', ''), new.total)
+    || case when nat = '20' then ' · natural 20' when nat = '1' then ' · natural 1' else '' end
+    || case o when 'success' then ' · Success' when 'pass' then ' · Success' when 'fail' then ' · Fail' when 'death' then ' · Death' else '' end;
+  perform public.discord_post(new.campaign_id, line);
+  return new;
+exception when others then return new;   -- a roll is never lost because Discord couldn't be reached
+end $$;
+drop trigger if exists rolls_to_discord on public.rolls;
+create trigger rolls_to_discord after insert on public.rolls for each row execute function public.rolls_to_discord();
+
+
+-- =====================================================================
+--  Phone notifications (web push). Each device that turns notifications on saves its push subscription here
+--  (push_subs, its owner's only). When something happens (a handout is shown, the next session's date is offered
+--  or picked, a money request is made or answered, it's your turn in a fight), the database calls the "notify"
+--  Edge Function (supabase/functions/notify), which sends the push. app_config holds the public VAPID key the
+--  devices need; push_config the function's address and shared secret (nobody can read it but the database).
+-- =====================================================================
+create table if not exists public.app_config (
+  key   text primary key check (key ~ '^[a-z_]{1,40}$'),
+  value text check (value is null or length(value) <= 2000)
+);
+alter table public.app_config enable row level security;
+revoke all on public.app_config from anon;
+drop policy if exists "signed in can read" on public.app_config;
+drop policy if exists "DM sets" on public.app_config;
+create policy "signed in can read" on public.app_config for select to authenticated using (true);
+create policy "DM sets" on public.app_config for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.app_config to authenticated;
+
+create table if not exists public.push_config (
+  id     int primary key default 1 check (id = 1),
+  url    text check (url is null or url ~* '^https://'),
+  secret text check (secret is null or length(secret) between 16 and 200)
+);
+alter table public.push_config enable row level security;
+revoke all on public.push_config from anon, authenticated;
+create or replace function public.push_setup(fn_url text, fn_secret text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM can do that.'; end if;
+  insert into public.push_config (id, url, secret) values (1, nullif(trim(fn_url), ''), nullif(trim(fn_secret), ''))
+    on conflict (id) do update set url = excluded.url, secret = coalesce(excluded.secret, public.push_config.secret);
+end $$;
+revoke all on function public.push_setup(text, text) from public, anon;
+grant execute on function public.push_setup(text, text) to authenticated;
+create or replace function public.push_ready() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.push_config where url is not null and secret is not null)
+$$;
+revoke all on function public.push_ready() from public, anon;
+grant execute on function public.push_ready() to authenticated;
+
+create table if not exists public.push_subs (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  endpoint   text not null unique check (endpoint ~* '^https://' and length(endpoint) <= 1000),
+  p256dh     text not null check (length(p256dh) <= 200),
+  auth       text not null check (length(auth) <= 100),
+  prefs      jsonb not null default '{}'::jsonb check (jsonb_typeof(prefs) = 'object' and length(prefs::text) <= 400),
+  device     text check (device is null or length(device) <= 80),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user_idx on public.push_subs(user_id);
+alter table public.push_subs enable row level security;
+revoke all on public.push_subs from anon;
+drop policy if exists "your own devices" on public.push_subs;
+create policy "your own devices" on public.push_subs for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, update, delete on public.push_subs to authenticated;
+
+-- send a push to these people (only people with a device switched on get it); never stops what called it
+create or replace function public.notify(people uuid[], kind text, title text, body text, link text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare cfg public.push_config;
+begin
+  if people is null or cardinality(people) = 0 then return; end if;
+  select * into cfg from public.push_config where id = 1;
+  if cfg.url is null or cfg.secret is null then return; end if;
+  if not exists (select 1 from public.push_subs where user_id = any(people)) then return; end if;
+  begin
+    perform net.http_post(url := cfg.url,
+      body := jsonb_build_object('users', to_jsonb(people), 'kind', kind, 'title', left(title, 80), 'body', left(coalesce(body, ''), 200), 'url', coalesce(link, '')),
+      headers := jsonb_build_object('Content-Type', 'application/json', 'x-notify-secret', cfg.secret));
+  exception when others then null;
+  end;
+end $$;
+revoke all on function public.notify(uuid[], text, text, text, text) from public, anon, authenticated;
+-- everyone at a campaign's table (its players and the DMs), less anyone named
+create or replace function public.table_people(c uuid, but uuid default null) returns uuid[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(distinct u), '{}') from (
+    select user_id as u from public.campaign_members where campaign_id = c
+    union select id from public.profiles where is_admin) x where u is distinct from but
+$$;
+revoke all on function public.table_people(uuid, uuid) from public, anon, authenticated;
+
+create or replace function public.notify_handout() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.shown and (tg_op = 'INSERT' or not old.shown) then
+    perform public.notify(coalesce(new.to_users, (select array_agg(user_id) from public.campaign_members where campaign_id = new.campaign_id)),
+      'handout', 'A handout from the DM', new.title, '#tab=notes');
+  end if;
+  return new;
+exception when others then return new;
+end $$;
+drop trigger if exists notify_handout on public.handouts;
+create trigger notify_handout after insert or update of shown on public.handouts for each row execute function public.notify_handout();
+
+create or replace function public.notify_next_session() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare o jsonb; label text;
+begin
+  if new.chosen is not null and (tg_op = 'INSERT' or new.chosen is distinct from old.chosen) then
+    select x into o from jsonb_array_elements(new.options) x where x->>'id' = new.chosen;
+    label := coalesce(to_char((o->>'at')::timestamp, 'Dy DD Mon, HH24:MI'), 'a new date') || coalesce(' · ' || (o->>'label'), '');
+    perform public.notify((select array_agg(user_id) from public.campaign_members where campaign_id = new.campaign_id), 'session', 'Next session', label, '#tab=all');
+  elsif jsonb_array_length(new.options) > (case when tg_op = 'INSERT' then 0 else jsonb_array_length(old.options) end) and new.chosen is null then
+    perform public.notify((select array_agg(user_id) from public.campaign_members where campaign_id = new.campaign_id), 'session', 'When can you play?', 'The DM offered dates for the next session. Answer on your home page.', '#tab=all');
+  end if;
+  return new;
+exception when others then return new;
+end $$;
+drop trigger if exists notify_next_session on public.next_session;
+create trigger notify_next_session after insert or update on public.next_session for each row execute function public.notify_next_session();
+
+create or replace function public.notify_money() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare who text; amt text;
+begin
+  select name into who from public.characters where id = new.character_id;
+  amt := case when new.amount_cp >= 10000 then (new.amount_cp / 10000)::text || ' gp' when new.amount_cp >= 100 then (new.amount_cp / 100)::text || ' sp' else new.amount_cp::text || ' cp' end;
+  if tg_op = 'INSERT' and new.status = 'pending' then
+    perform public.notify(public.table_people(new.campaign_id, new.requested_by), 'money', 'A money request',
+      coalesce(who, 'Someone') || ' asks for ' || amt || ' from the party account' || coalesce(': ' || new.reason, '') || '.', '#tab=bank');
+  elsif tg_op = 'UPDATE' and new.status <> old.status and new.requested_by is not null then
+    perform public.notify(array[new.requested_by], 'money', case new.status when 'approved' then 'Request approved' else 'Request cancelled' end,
+      'Your request for ' || amt || case new.status when 'approved' then ' was approved.' else ' was cancelled.' end, '#tab=bank');
+  end if;
+  return new;
+exception when others then return new;
+end $$;
+drop trigger if exists notify_money on public.money_requests;
+create trigger notify_money after insert or update of status on public.money_requests for each row execute function public.notify_money();
+
+create or replace function public.notify_turn() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n jsonb; was text; owner uuid;
+begin
+  if not coalesce((new.data->>'active')::boolean, false) then return new; end if;
+  select x into n from jsonb_array_elements(coalesce(new.data->'order', '[]'::jsonb)) x where (x->>'now')::boolean limit 1;
+  if n is null or n->>'charId' is null then return new; end if;
+  if tg_op = 'UPDATE' then
+    select x->>'charId' into was from jsonb_array_elements(coalesce(old.data->'order', '[]'::jsonb)) x where (x->>'now')::boolean limit 1;
+    if was is not distinct from n->>'charId' and (old.data->>'round') is not distinct from (new.data->>'round') then return new; end if;
+  end if;
+  select owner_id into owner from public.characters where id::text = n->>'charId';
+  if owner is not null then
+    perform public.notify(array[owner], 'turn', 'Your turn', coalesce(n->>'name', 'Your character') || ' is up' || coalesce(', round ' || (new.data->>'round'), '') || '.', '#tab=screen');
+  end if;
+  return new;
+exception when others then return new;
+end $$;
+drop trigger if exists notify_turn on public.fight_view;
+create trigger notify_turn after insert or update on public.fight_view for each row execute function public.notify_turn();
+-- "Send me a test" in Settings: a push to your own devices
+create or replace function public.notify_test() returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first.'; end if;
+  if not public.push_ready() then return false; end if;
+  perform public.notify(array[auth.uid()], 'test', 'Notifications work', 'This device will get news from the table.', '#tab=settings');
+  return true;
+end $$;
+revoke all on function public.notify_test() from public, anon;
+grant execute on function public.notify_test() to authenticated;
+
+
+-- =====================================================================
+--  Editing the handbook on the site (editor.js). Each row replaces, removes (body null) or adds one entry of a
+--  content file; the site lays them over content/ as it loads. Anyone can read them (the handbook is public);
+--  only the DM can change them.
+-- =====================================================================
+create table if not exists public.content_edits (
+  id         uuid primary key default gen_random_uuid(),
+  file       text not null check (file in ('race', 'class', 'subclass', 'spell', 'adv', 'god', 'item')),
+  grp        text not null default '' check (length(grp) <= 120),
+  head       text not null default '' check (length(head) <= 120),
+  line       text not null default '' check (length(line) <= 120),
+  body       text check (body is null or length(body) <= 60000),
+  updated_by uuid default auth.uid() references public.profiles(id) on delete set null,
+  updated_at timestamptz not null default now(),
+  unique (file, grp, head, line)
+);
+alter table public.content_edits enable row level security;
+drop policy if exists "everyone reads the edits" on public.content_edits;
+drop policy if exists "DM edits" on public.content_edits;
+create policy "everyone reads the edits" on public.content_edits for select to anon, authenticated using (true);
+create policy "DM edits" on public.content_edits for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select on public.content_edits to anon;
+grant select, insert, update, delete on public.content_edits to authenticated;

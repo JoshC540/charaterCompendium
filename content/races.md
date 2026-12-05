@@ -1,7 +1,7 @@
 <!--
   RACES
   Format:  # Group  →  ## Race name  →  "key: value" lines  →  blank line  →  description (markdown)
-  Keys: hp, imp, languages
+  Keys: hp, imp, languages, darksight (how far they see in the dark, e.g. 60 ft), light (a glow they give off, e.g. dim 10 ft)
   Traits are "### Name". Feats are "### Feat 3: Name" with an "**Unlock:**" line under them.
 -->
 
@@ -44,6 +44,7 @@ You are able to do one of the following three things:
 hp: 10
 imp: 1
 languages: Common, Dwarvish
+darksight: 60 ft
 
 Dwarves are hardy people. They live below ground in massive underground fortresses and cities, which are mighty and difficult to assail. The dwarves are master craftsmen and skilled warriors.
 
@@ -206,6 +207,7 @@ You leverage your elemental half to gain a bonus depending on your element, and 
 hp: 5
 imp: 1
 languages: Common, a secret trading tongue
+darksight: 60 ft
 
 These people are similar to humans but with the features of a cat. They are a nomadic people and travel trading goods. They are peaceful, and their primary goal in life is to gather as much wealth as possible.
 
@@ -275,6 +277,7 @@ All creatures that hear this roar must make a wisdom check or run in fear for a 
 hp: 2
 imp: 1
 languages: Common, Rat
+darksight: 30 ft
 
 The rat people are the biggest cowards known to man. They stand slightly shorter than the average human and are highly skilled at running from their problems.
 
@@ -298,6 +301,7 @@ When struck by a melee attack, the attacker rolls a d2; on a 2 they are poisoned
 hp: 6
 imp: 3
 languages: Common, Infernal
+darksight: 60 ft
 
 Demonborn are the byproduct of human and demonic relationships. They are known to have red-tinged skin, and some have horns and/or tails.
 
@@ -321,6 +325,7 @@ You may summon a hellsteed at any time; this mount instinctively knows your thou
 hp: 7
 imp: 1
 languages: Common, Dweller
+darksight: 120 ft
 
 The dwellers live deep underground. They stand 6 ft tall on average, with six arms, jet black skin and deep blue eyes. They are a very reserved race and live solitary lives deep underground.
 
@@ -344,6 +349,7 @@ When you attack, you may attack with each arm independently — six targets, one
 hp: 1
 imp: 3
 languages: Common, one main-race language of your choice
+darksight: 60 ft
 
 The "lost" are what happens when an individual is slain but their soul refuses to pass into the next realm.
 
@@ -489,6 +495,7 @@ You have advantage on saves against unnatural effects and advantage on attack ro
 ## Half Blood
 hp: As base race
 imp: As base race
+darksight: 60 ft
 
 Half bloods are individuals afflicted with the disease form of vampirism. They are weaker than vampires born of ritual but have similar power in general. The disease comes from a number of sources — most commonly bites, though contact with a half blood's blood can also cause it in rare cases.
 
@@ -535,6 +542,7 @@ You may make dex checks outside of combat based on your charisma stat. You also 
 ## Gnome (Dark Variant)
 hp: 2
 imp: 2
+darksight: 60 ft
 
 Gnomes are normally peaceful folk. These ones aren't. Sadly no researcher has survived an encounter with them in their villages or tribes, so little more can be reported.
 
@@ -630,6 +638,7 @@ Gain +20 natural temp hp, +10 hp and resistance to physical damage.
 hp: 5
 imp: 3
 languages: Common, Primordial
+darksight: 60 ft
 
 Tideborn emerge from the sea's embrace, born when the full moon's light pierces particularly deep into the ocean's heart. Their skin shimmers with iridescent scales that shift between sapphire, seafoam green and abalone pearl depending on their emotions and the water's mood. Gills flutter along their necks and ribs, letting them breathe both air and water, though they must keep their skin moist or risk painful cracking.
 
@@ -780,6 +789,7 @@ Transform into a 10 ft ice monstrosity for 3 turns (+3 to stats, attacks deal +1
 hp: 3
 imp: 4
 languages: Common, Primordial
+darksight: 120 ft
 
 Hollow Veils are not born — they are what remains when light is stolen. When a shadow is severed from its source (by blade, spell or cosmic accident) and left to fester in forgotten places, it sometimes wakes. These beings of sentient darkness have no true form, their bodies a shifting void that drinks in illumination. Their edges ripple with half-glimpsed faces of those whose light they've consumed.
 
@@ -830,6 +840,7 @@ Permanently gain +50 max hp, +25 temp hp and +1d6 melee damage.
 hp: 3
 imp: 4
 languages: Common, Primordial
+light: dim 10 ft
 
 The Luminkin are living lanterns born from the first spark that ever pushed back the darkness. These fox-like humanoids carry fragments of primordial light within their bodies, their fur pulsing with a soft golden glow that waxes and wanes with their emotions. Each is born with a "wicksoul" — a strand of luminous fur along the spine that dims with age and extinguishes at death in a final radiant burst.
 
@@ -1003,6 +1014,7 @@ Turn into a living cloud for 1d4 turns (fly speed 30 ft, but can't attack). You 
 hp: 6
 imp: 2
 languages: Common, Primal
+darksight: 60 ft
 
 Duskpaws are living manifestations of twilight — creatures born in the breath between day and night. Their sleek, panther-like fur changes like the sky: dawn paints them gold and rose, midday bleaches them pale, dusk stains them indigo, and midnight swallows them whole. Their eyes are pools of shadow by day and glow like captured moonlight at night.
 
@@ -1284,6 +1296,7 @@ Once per combat, sound. Every ally who hears it immediately moves up to their fu
 hp: 10
 imp: 1
 languages: Common, Primal
+darksight: 30 ft
 
 Hibernals are the largest of the common races — nine feet on the rare occasions they stand fully upright, and heavy enough that most inn floors are a genuine question. Thick pelts, blunt claws, small deep-set eyes, and a general demeanour that outsiders read as slow and their own people read as correctly paced.
 
@@ -1313,6 +1326,7 @@ Your Stored pool no longer empties at the end of the year — unspent dice carry
 hp: 5
 imp: 4
 languages: Common, Primordial
+darksight: 120 ft
 
 Deepmaw come from below the trenches, where the water is black and the pressure is a physical fact and nothing has needed eyes for a very long time. On land they are unsettling in a way people find hard to place — too thin, too long in the jaw, skin like wet slate, and a mouth that does not fully close.
 

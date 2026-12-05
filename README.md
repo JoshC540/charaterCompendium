@@ -4,7 +4,7 @@ A searchable reference for the campaign's races, classes, subclasses and spells,
 
 ## Editing content
 
-All content lives in plain markdown files in `content/`. Edit them on GitHub (pencil icon) and the site updates on the next Pages build, usually within a minute. No build step is needed.
+All content lives in plain markdown files in `content/`. Edit them on GitHub (pencil icon) and the site updates on the next Pages build, usually within a minute. No build step is needed. The DM can also edit on the site itself (**DM → Edit content**, see below).
 
 | File | What's in it |
 |---|---|
@@ -167,7 +167,7 @@ classes, subclasses, spells, drawbacks and quirks show up in it automatically.
   document. Signed-in players can also save characters to their account. Players see only their own;
   the admin sees everyone's, read-only.
 - Unsaved work is kept in the browser as a draft until it's saved.
-- **Max HP** adds race, class, hit dice, class-wide HP rolls, and any feat, drawback or quirk whose text says "+N max HP" or "−N max HP" (Iron Skinned also adds its "+5 more each time your Renown increases", counted from the level it was taken at). The **Extra HP** box lists what's already counted.
+- **Max HP** adds race, class, hit dice, class-wide HP rolls, and any feat, drawback or quirk whose text says "+N max HP" or "−N max HP" (Iron Skinned also adds its "+5 more each time your Renown increases", counted from the level it was taken at). The **Extra HP** box lists what's already counted. The live sheet's max HP is only set from the character's own page, the one place that counts feats the DM gave; the session page, fight tracker and battle map card just show it.
 - **Plan ahead** (on a saved character's sheet): **Start a plan** takes a copy to a target level and opens it in the full editor, with a bar saying it's a plan. Make the choices you'd make, then **Save the plan**; the real sheet doesn't change. Up to six plans are kept on the character. Tick one to compare it with the sheet, or two to compare them with each other (HP, stats, Subclass points, subclasses, feats, skills, spells known; differences are highlighted). **Apply…** is offered once the character reaches the plan's level: the plan's level-ups, skills, feats, boons, Subclass points and school spells replace the sheet's, keeping the real hit die and HP rolls. While levelling up, the level-up panel shows **Follow your plan** for any plan at that level or higher: it fills in that level's stat, boon and feat, the plan's soft skill ranks that the rules allow, and spends the SP on what the plan bought and the sheet hasn't (class-wide benefits, then each subclass's feat, abilities and spell tiers, in order, saving SP when the next buy costs more), or takes the point as FP if the plan has more FP. Hit dice stay the player's to roll. **Undo** puts the level back as it was. If the plan's classes differ from the sheet's, SP is left to the player.
 - **Print spell cards** (the sheet's **⋯** menu): every spell the character knows as cut-out cards, nine to an A4 page, with the spell's school, tier, dice, concentration and text.
 - **Quick build:** pick a race, a class (and path), a level and a name (or **Roll a name** from the race's lore), then **Build it**. Stats are rolled and placed on the class's main stats, level-ups, hit dice, boons, soft skills, feats, Subclass points, school spells and starting gear are all chosen, and it opens as an unsaved draft to change and save. Every choice goes through the editor's own checks. The picks for each class are in `content/quick-build.md` (stat order, combat stats, skills, the order Subclass points go into subclasses, path, weapon, feats), marked as a draft for the DM to check.
@@ -380,7 +380,7 @@ The next session's dates are at the top of **Notes** and on the home page: answe
 
 The table screen can show a **battle map** instead of a picture. It's built for laptops: everyone opens **Party → Table screen** on their own, and the TV can show it too.
 
-**Switching it on (DM).** On the table screen, **Battle map** switches every screen in the campaign over; **Show the picture instead** switches back. Players follow your choice.
+**Switching it on (DM).** On the table screen, **Battle map** switches every screen in the campaign over; **Show the picture instead** switches back. Players follow your choice. If an atlas map is showing, the button reads **Battle map of** that map and puts it up: the battle map already made from it, or a new one the first time (the Grid tool opens so you can line its squares up).
 
 **Maps (DM).** **Set up → Add a map**: upload a picture (it's shrunk to 2400px and kept private to the campaign), or use a revealed atlas map. Click a map's name to put it up; rename or remove it there too (removing a map removes its tokens).
 
@@ -404,11 +404,45 @@ The table screen can show a **battle map** instead of a picture. It's built for 
 
 **Moving around.** Drag the background to pan, the mouse wheel (or a trackpad pinch) zooms, **Fit** shows the whole map, and **My character** finds your token. On a phone, drag with one finger and pinch with two. Keys: **M** move, **R** ruler, **T** template, **F** fog, **G** grid (the last two for the DM), **+** and **−** zoom, **Delete** removes the selected template.
 
+**Walls, light and sight (DM).** The **Walls & light** tool (W): drag from grid corner to corner to draw a **Wall** or a **Door**; click a door (with this tool, or in Move) to open or close it; **Light** places a torch, lantern, campfire or bigger light in a square; **Erase** removes a wall, door or light. **Light** in the toolbar sets the whole map to Daylight, Dim or Dark. Tick **Party sight on** and players only see what the party can: a square is seen if no wall or closed door is in the way and it's lit, or it's dark but within a token's dark sight. The party shares what it sees. Squares they've seen stay on the map, dimmed (your screen saves them into the fog), and squares they've never seen are black. Enemies out of sight vanish from players' screens (you see them faded). **See what the party sees** shows you their view. A token's card has **Light and sight**: what it carries (players can set their own character's) and, for the DM, how far it sees in the dark; characters use their race's `darksight` (and a race's `light`, like the Luminkin's glow) unless you change it. Maps saved from the Map maker come with the sketch's walls drawn in. Needs the latest `supabase/setup.sql` (`battle_maps.vision`, `battle_tokens.light` and `sight`, `battle_light`). It's for the table, not for secrets: walls and lights reach every screen.
+
 It updates within a few seconds on every screen (straight away where Supabase Realtime is on). It needs the battle map tables from `supabase/setup.sql`: run the latest one first.
+
+## Soundboard (table screen)
+
+The table screen has a **Sound** card. Everyone ticks **Sound on this screen** on the device that should play it (browsers only play sound after a click) and sets its volume. The DM uploads sounds under **Your sounds** (MP3, OGG, WAV or M4A, up to 25 MB each; Supabase's free plan holds about 1 GB in all) as **Music** (one track at a time, looping), **Ambience** (as many layers as you like, looping) or **Effects** (play once), then plays and stops them; each playing sound has its own volume for everyone. Every screen plays the same thing in step, within a few seconds. Sounds are kept in the private `sounds` bucket under the campaign, listed in the `sounds` table; what's playing is in `table_screen.data.sound`. Needs the latest `supabase/setup.sql`.
+
+## Rolls to Discord
+
+On the **Session** screen, the **Discord** card links a campaign to a Discord channel: in Discord, channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, and paste it there. Every roll that isn't secret is then posted to the channel by the database itself (a trigger on `rolls` using the `pg_net` extension), so the link stays in `campaign_discord`, which only the DM can read. **Send a test** checks it. Turn on **pg_net** in Supabase (Database → Extensions) first. If Discord can't be reached, rolls still save.
+
+## Phone notifications
+
+Players can get notifications on their phone or computer for handouts the DM shows them, dates offered or picked for the next session, money requests (and answers to their own), and their turn in a fight. Each device turns them on in **Settings → Notifications** and picks which. On an iPhone or iPad the site has to be added to the Home Screen first.
+
+**Setting it up (DM, once):**
+
+1. Run the latest `supabase/setup.sql`, and turn on **pg_net** in Supabase (Database → Extensions).
+2. Make a pair of keys: `npx web-push generate-vapid-keys`.
+3. In Supabase, Edge Functions → Secrets: add `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_SUBJECT` (`mailto:` and your email) and `NOTIFY_SECRET` (any long random text).
+4. Deploy the function in `supabase/functions/notify`: `supabase functions deploy notify --no-verify-jwt` (or make a function called `notify` in the dashboard, paste in `index.ts`, and turn Verify JWT off).
+5. On the site, **Settings → Notifications → Set up notifications**: paste the public key and the secret and save. The function's address fills itself in.
+
+How it works: each device's subscription is saved in `push_subs` (only its owner can see it). Triggers on `handouts`, `next_session`, `money_requests` and `fight_view` call `notify()`, which posts to the function with the secret; the function sends the pushes and forgets devices that have gone. The public key is in `app_config`; the function's address and secret in `push_config`, which nobody can read.
+
+## Edit content (DM only)
+
+**DM → Edit content** changes the handbook on the site: races, classes, subclasses, spells, rules sections, gods and items. Open anything in the handbook and press **Edit** next to its kicker, or start something new under **Add something new** (pick what, where and a name). The editor shows the entry as it is in the file, with a preview; **Save for everyone** puts it live straight away (the site reloads to show it). **Undo my edit** goes back to the file's version, and **Remove from the handbook** takes it out.
+
+Edits are kept in Supabase (`content_edits`, which everyone can read and only the DM can change) and laid over the files in `content/` as the site loads, so nobody needs a new zip. To fold them into the repo, **Download** each edited file and put it in `content/`, then **Clear the edits** once it's live. A race, class, subclass, rules or gods entry is its whole `## Name` block; a spell is its one line; an item is its JSON. Lore files aren't editable here yet.
+
+## Print the handbook
+
+**Print the handbook** (in the footer) lays the handbook out as a book in a new tab: a cover, contents with page numbers, running heads, page numbers, and an index of every race, class, subclass, spell, rules section and god. Tick which parts to include (spells are off by default, as they're the longest) and pick A4 or Letter. When the pages are laid out, **Print or save as PDF**. It uses Paged.js (`vendor/paged.polyfill.min.js`, MIT, licence in `vendor/paged.LICENSE.txt`), lays out best in Chrome or Edge, and includes any edits made on the site. The whole book is about 300 pages and takes a minute or two.
 
 ## Crafting
 
-The **Crafting** tab (under Handbook) is for players: pick an item, its materials and a quality for an estimate of what it costs to commission, what it costs to make yourself, what it's worth and what a merchant pays for it (half its value), how long it takes and how much it weighs. Making it yourself costs the materials and any special work, plus a rented forge (metal items, by the day) or workshop (by the week) if you tick it, and the tools for each Crafting skill the item needs: already yours, hired (about a tenth of their price a week) or bought. The Artisan feat halves the materials for the skill you pick. **Copy a link to this estimate** gives a link that opens the same choices for someone else. It uses the item list, recipes and maths from the Market Price Ledger, priced for an ordinary market, without the ledger's town settings or enchantments. Choices are remembered in the browser.
+The **Crafting** tab (under Handbook) is for players: pick an item, its materials and a quality for an estimate of what it costs to commission, what it costs to make yourself, what it's worth and what a merchant pays if you make and sell it, how long it takes and how much it weighs. **Your rank** in the item's Crafting skills is a field: Expert and up work in half the time (Soft skills: Expert), and a merchant pays 80% of the materials and forge or service fees plus a share of the workmanship that grows with rank (Trained 50%, Expert 60%, Master 70%, Grandmaster 80%, Legendary 90%). Exotic metal smithing and rare-wood carving are part of a commission's price but free if you make it yourself (you're the smith); a warning shows when the rules need Grandmaster for the material (Smithing, Woodworking). Time is kept in part days. Making it yourself costs the materials and any special work, plus a rented forge (metal items, by the day) or workshop (by the week) if you tick it; anything paid by the day (the forge, divine forge access) uses the cheapest mix of days, week passes (5 days' price) and 30-day passes (18 days' price), and the tools for each Crafting skill the item needs: already yours, hired (about a tenth of their price a week) or bought. The Artisan feat halves the materials for the skill you pick. **Copy a link to this estimate** gives a link that opens the same choices for someone else. It uses the item list, recipes and maths from the Market Price Ledger, priced for an ordinary market, without the ledger's town settings or enchantments. Choices are remembered in the browser.
 
 ## Item list
 

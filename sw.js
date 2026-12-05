@@ -2,9 +2,9 @@
    Each new version (CACHE) saves every file of the site when it installs. See the fetch handler below
    for which files come from the saved copy first and which from the network first. Only this site's own files are kept; anything from
    Supabase (notes, characters, party money, the bestiary) is never stored here and needs a connection. */
-const CACHE = 'handbook-v48';
+const CACHE = 'handbook-v54';
 const FILES = [
-  './', 'index.html', 'style.css', 'notes.js', 'play.js', 'dice.js', 'companions.js', 'creator.js', 'bank.js', 'craft.js', 'calendar.js', 'atlas.js', 'story.js', 'battlemap.js', 'table.js', 'finals.js', 'fx.js', 'emblems.js', 'pins.js', 'portraits.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'mapmaker.js', 'rolls.js', 'session.js', 'lab.js', 'maker.js', 'bestiary.js', 'spellbook.js', 'app.js', 'vendor/supabase.js',
+  './', 'index.html', 'style.css', 'notes.js', 'play.js', 'dice.js', 'companions.js', 'creator.js', 'bank.js', 'craft.js', 'calendar.js', 'atlas.js', 'story.js', 'battlemap.js', 'sound.js', 'notify.js', 'editor.js', 'book.js', 'table.js', 'finals.js', 'fx.js', 'emblems.js', 'pins.js', 'portraits.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'mapmaker.js', 'rolls.js', 'session.js', 'lab.js', 'maker.js', 'bestiary.js', 'spellbook.js', 'app.js', 'vendor/supabase.js',
   'content/races.md', 'content/classes.md', 'content/subclasses.md', 'content/spells.md', 'content/advancement.md',
   'content/gods.md', 'content/patch-notes.md', 'content/items.json', 'content/statuses.json', 'content/spell-changes.json', 'content/starting-gear.md', 'content/lore/index.json', 'content/concentration.md',
   'fonts/cinzel-latin-700-normal.woff2', 'fonts/cinzel-latin-600-normal.woff2', 'fonts/cinzel-decorative-latin-700-normal.woff2',
@@ -49,4 +49,21 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => save(req, res)).catch(() => offline(req))));
+});
+
+// phone notifications (notify.js, supabase/functions/notify): show what the table sent, and open the site on a tap
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Player’s Handbook', {
+    body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || undefined, renotify: d.tag === 'turn', data: { url: d.url || '' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(self.registration.scope + (e.notification.data && e.notification.data.url || ''), self.location.href).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope) && 'focus' in c) { c.navigate(url).catch(() => {}); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });

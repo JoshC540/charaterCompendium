@@ -81,7 +81,7 @@ window.HandbookTable = function (H) {
   function loadLedger() {
     if (ledger || ledgerBusy) return;
     ledgerBusy = true;
-    fetch('content/items.json').then(r => r.json()).then(j => { ledger = j; ledgerBusy = false; render(); }).catch(() => { ledgerBusy = false; });
+    (window.hbItems ? window.hbItems() : fetch('content/items.json').then(r => r.json())).then(j => { ledger = j; ledgerBusy = false; render(); }).catch(() => { ledgerBusy = false; });
   }
   const NOT_SOLD = new Set(['services', 'hire', 'craft', 'temple', 'arcane', 'info', 'leisure']);
   const ledgerItems = () => ledger ? ledger.items.filter(i => !NOT_SOLD.has(i.cat)) : [];
@@ -790,7 +790,7 @@ window.HandbookTable = function (H) {
     if (!camps.some(c => c.id === scr.camp)) { scr.camp = camps[0].id; scr.key = ''; }
     if (!scrTimer) {
       loadScreen();
-      scrTimer = setInterval(() => { if (state.tab !== 'screen') { clearInterval(scrTimer); scrTimer = 0; document.body.classList.remove('ts-on'); if (H.Battle) H.Battle.stop(); return; } if (document.visibilityState === 'visible') loadScreen(); }, 4000);
+      scrTimer = setInterval(() => { if (state.tab !== 'screen') { clearInterval(scrTimer); scrTimer = 0; document.body.classList.remove('ts-on'); if (H.Battle) H.Battle.stop(); if (H.Sound) H.Sound.leave(); return; } if (document.visibilityState === 'visible') loadScreen(); }, 4000);
     }
     document.body.classList.add('ts-on');
     const d = scr.fight;
@@ -805,10 +805,14 @@ window.HandbookTable = function (H) {
     const showHo = scr.ho && Date.now() - Date.parse(scr.ho.shown_at) < 15 * 60000 && !(scr.screen && scr.screen.hoHidden === scr.ho.id) ? scr.ho : null;
     const setScreen = async patch => {
       const data = { ...(scr.screen || {}), ...patch };
+      scr.screen = data;
       const r = await sb().from('table_screen').upsert({ campaign_id: scr.camp, data, updated_at: new Date().toISOString() });
-      if (r.error) { say(missing(r.error) ? SETUP : friendly(r.error)); render(); return; }
+      if (r.error) { const m = missing(r.error) ? SETUP : friendly(r.error); say(m); render(); return m; }
       scr.key = ''; loadScreen();
+      return '';
     };
+    // the soundboard (sound.js): everyone can turn sound on for their own screen; the DM plays the sounds
+    const sound = H.Sound ? H.Sound.card(scr.camp, scr.screen && scr.screen.sound, { setScreen, redraw: () => { if (state.tab === 'screen') render(); } }) : null;
     const order = fighting ? el('section', { class: 'ts-card ts-fight' },
       el('h2', {}, d.started ? `Round ${d.round}` : 'A fight is about to start'),
       el('ol', { class: 'ts-order' }, ...d.order.map(x => el('li', { class: 'ts-row ' + x.side + (x.now ? ' now' : '') + (x.health === 'Down' ? ' down' : '') },
@@ -834,7 +838,7 @@ window.HandbookTable = function (H) {
       : el('section', { class: 'ts-card ts-idle' }, el('p', {}, admin() ? 'Choose a map below to show here. Handouts you show appear here for 15 minutes.' : 'The DM chooses what shows here.'));
     const controls = el('div', { class: 'ts-controls' },
       camps.length > 1 ? el('select', { class: 'select', 'aria-label': 'Campaign', onchange: e => { scr.camp = e.target.value; lsSet(SCR_KEY, scr.camp); scr.key = ''; loadScreen(); render(); } }, ...camps.map(c => el('option', { value: c.id, selected: c.id === scr.camp }, c.name))) : null,
-      admin() && B ? el('button', { class: 'btn small', 'aria-pressed': String(battle), onclick: async () => { const m = await B.setOn(scr.camp, !battle); if (m) say(m); render(); } }, battle ? 'Show the picture instead' : 'Battle map') : null,
+      admin() && B ? el('button', { class: 'btn small', 'aria-pressed': String(battle), onclick: async () => { const m = await B.setOn(scr.camp, !battle, !battle && mapRow && !showHo ? mapRow.id : null); if (m) say(m); render(); } }, battle ? 'Show the picture instead' : mapRow && !showHo ? `Battle map of ${mapRow.name}` : 'Battle map') : null,
       admin() && !battle ? el('select', { class: 'select', 'aria-label': 'Map to show', onchange: e => setScreen({ map: e.target.value || null }) },
         el('option', { value: '' }, maps.length ? 'No map' : 'No revealed maps yet'), ...maps.map(m => el('option', { value: m.id, selected: m.id === mapId }, m.name))) : null,
       showHo && admin() ? el('button', { class: 'mini', onclick: () => setScreen({ hoHidden: showHo.id }) }, 'Stop showing the handout') : null,
@@ -843,7 +847,7 @@ window.HandbookTable = function (H) {
     if (battle) {
       // the battle map stays in place between redraws (so a drag or a pinch isn't cut short); only the rest is redrawn
       const node = B.view(scr.camp, { fight: d });
-      const side = el('div', { class: 'ts-side' }, dateCard, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls);
+      const side = el('div', { class: 'ts-side' }, dateCard, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls, sound);
       const old = box.firstElementChild;
       if (old && old.classList.contains('battle') && old.contains(node)) {
         for (const ch of [...old.children]) if (!ch.classList.contains('ts-main')) ch.remove();
@@ -857,7 +861,7 @@ window.HandbookTable = function (H) {
     }
     box.replaceChildren(el('div', { class: 'ts' + (fighting ? ' fighting' : '') },
       el('div', { class: 'ts-main' }, main),
-      el('div', { class: 'ts-side' }, dateCard, order, rolls),
+      el('div', { class: 'ts-side' }, dateCard, order, rolls, sound),
       msgBox(), controls));
   }
 

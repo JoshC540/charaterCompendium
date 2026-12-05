@@ -9,6 +9,7 @@
 window.HandbookBattle = function (H) {
   'use strict';
   const { el, Notes } = H;
+  const DB = H.DB || { items: [], byId: new Map() };
   const render = () => H.render();
   const sb = () => Notes && Notes.client && Notes.client();
   const user = () => Notes && Notes.user && Notes.user();
@@ -37,7 +38,7 @@ window.HandbookBattle = function (H) {
   const S = { camp: '', maps: null, data: null, tokens: [], chars: null, err: '', busy: false, key: '', fight: null, loadedFor: '' };
   const pend = new Map();          // token id → time until which this device's move wins over what the server says
   let fog = null;                  // { map, base, flip: Set of "x,y" }, the current map's fog
-  let fogDirty = false, fogT = 0, gridDirty = false, gridT = 0, chan = null, chanCamp = '', flash = '', flashT = 0;
+  let fogDirty = false, fogT = 0, gridDirty = false, gridT = 0, visDirty = false, visT = 0, chan = null, chanCamp = '', flash = '', flashT = 0;
 
   const curMap = () => (S.maps || []).find(m => S.data && m.id === S.data.map) || null;
   const gridOf = m => {
@@ -57,10 +58,16 @@ window.HandbookBattle = function (H) {
     if (!c || !sb() || !user() || S.busy) return;
     S.busy = true;
     try {
-      const [m, s] = await Promise.all([
-        sb().from('battle_maps').select('id, campaign_id, name, image_path, atlas_id, grid, fog, created_at').eq('campaign_id', c).order('created_at', { ascending: false }),
+      const cols = 'id, campaign_id, name, image_path, atlas_id, grid, fog, created_at';
+      let [m, s] = await Promise.all([
+        sb().from('battle_maps').select(VIS.missing ? cols : cols + ', vision').eq('campaign_id', c).order('created_at', { ascending: false }),
         sb().from('battle_state').select('data').eq('campaign_id', c).maybeSingle(),
       ]);
+      // walls and light need the latest setup.sql; without it the maps still open
+      if (m.error && !VIS.missing && /vision/i.test(String(m.error.message || ''))) {
+        VIS.missing = true;
+        m = await sb().from('battle_maps').select(cols).eq('campaign_id', c).order('created_at', { ascending: false });
+      }
       if (c !== S.camp) return;
       const e = m.error || s.error;
       if (e) { S.err = missing(e) ? SETUP : friendly(e); S.maps = S.maps || []; S.loadedFor = c; refresh(); return; }
@@ -88,6 +95,7 @@ window.HandbookBattle = function (H) {
     const old = curMap();
     if (old && gridDirty) { const nm = maps.find(m => m.id === old.id); if (nm) nm.grid = old.grid; }
     if (old && fogDirty) { const nm = maps.find(m => m.id === old.id); if (nm) nm.fog = old.fog; }
+    if (old && visDirty) { const nm = maps.find(m => m.id === old.id); if (nm) nm.vision = old.vision; }
     S.loadedFor = S.camp;
     const key = JSON.stringify([maps, data, toks, S.chars]);
     if (key === S.key) return;   // nothing new: keep the objects the panels are holding
@@ -153,7 +161,23 @@ window.HandbookBattle = function (H) {
     S.key = ''; await load();
     return '';
   }
-  const setOn = (c, on) => { if (c !== S.camp) poll(c); return setState({ on: !!on }); };
+  /* Switching the battle map on. If the table screen is showing an atlas map (atlasId), that map goes up: the battle
+     map already made from it, or a new one (then the Grid tool opens to line its squares up). */
+  async function setOn(c, on, atlasId) {
+    if (c !== S.camp) poll(c);
+    if (!on || !atlasId) return setState({ on: !!on });
+    const f = await sb().from('battle_maps').select('id').eq('campaign_id', c).eq('atlas_id', atlasId).order('created_at', { ascending: false }).limit(1);
+    if (f.error) { const m = missing(f.error) ? SETUP : friendly(f.error); say(m); return m; }
+    if (f.data && f.data.length) { V.fitted = ''; return setState({ on: true, map: f.data[0].id }); }
+    const row = ((H.Atlas && H.Atlas.api && H.Atlas.api.rows()) || []).find(r => r.id === atlasId);
+    if (!row) return setState({ on: true });
+    const ins = await sb().from('battle_maps').insert({ campaign_id: c, name: row.name.slice(0, 120), atlas_id: atlasId }).select('id').single();
+    if (ins.error) { const m = missing(ins.error) ? SETUP : friendly(ins.error); say(m); return m; }
+    V.fitted = ''; tool = 'grid';
+    const m = await setState({ on: true, map: ins.data.id });
+    if (!m) say(`Put ${row.name} up as a battle map. Line the grid up with its squares, then press Move.`);
+    return m;
+  }
   const bump = () => setState({});   // players can't be told a token was hidden or removed: this makes them look again
 
   /* ================= pictures ================= */
@@ -368,6 +392,148 @@ window.HandbookBattle = function (H) {
   const templatesHere = () => (((S.data && S.data.templates) || []).filter(t => curMap() && t.m === curMap().id));
   const canDropTpl = t => admin() || (user() && t.by === user().id);
 
+  /* ================= walls, light and sight =================
+     A map's vision (battle_maps.vision): { on, amb: 'bright' | 'dim' | 'dark', walls: [[x1, y1, x2, y2, kind]], lights: [{ id, x, y, b, d }] }.
+     Walls run between grid corners; kind 0 is a wall, 1 a closed door, 2 an open door (which doesn't block).
+     Lights sit in a square and give bright light to b ft and dim light for d ft more; a token can carry one (battle_tokens.light).
+     The party (characters and their companions) shares what it sees: a square is seen when no wall is in the way and
+     it's lit, or it's dark but within a token's dark sight (battle_tokens.sight, else the race's "darksight").
+     Squares the party has seen stay on the map, dimmed (the fog, saved from the DM's screen); the rest is black. */
+  const VIS = { missing: false, partyView: lsGet('hb-bm-partyview') === '1', mode: 'wall', lightPick: 'torch', cache: null };
+  const LIGHTS = [['candle', 'Candle', 5, 5], ['lamp', 'Oil lamp', 15, 15], ['torch', 'Torch', 20, 20], ['lantern', 'Lantern', 30, 30], ['bullseye', 'Bullseye lantern', 60, 60], ['fire', 'Campfire', 20, 20], ['big', 'Bonfire or spell', 40, 40]];
+  const AMB = [['bright', 'Daylight'], ['dim', 'Dim (dusk, moonlight)'], ['dark', 'Dark']];
+  const visOf = m => {
+    const v = (m && m.vision) || {};
+    const walls = Array.isArray(v.walls) ? v.walls.filter(w => Array.isArray(w) && w.length >= 4 && w.slice(0, 4).every(Number.isFinite)).map(w => [w[0], w[1], w[2], w[3], [0, 1, 2].includes(w[4]) ? w[4] : 0]) : [];
+    const lights = Array.isArray(v.lights) ? v.lights.filter(l => l && Number.isFinite(l.x) && Number.isFinite(l.y)).map(l => ({ id: String(l.id || uuid()), x: l.x, y: l.y, b: clamp(Number(l.b) || 0, 0, 240), d: clamp(Number(l.d) || 0, 0, 240), name: String(l.name || '').slice(0, 40) })) : [];
+    return { on: !!v.on, amb: ['bright', 'dim', 'dark'].includes(v.amb) ? v.amb : 'dark', walls, lights };
+  };
+  // a race's "darksight" or "light" line (content/races.md); a Prime uses its base race's; "A / B" is a half variant
+  const raceByName = new Map();
+  function raceMeta(name, key) {
+    if (!raceByName.size) for (const i of DB.items || []) if (i.type === 'race') raceByName.set(i.name.toLowerCase(), i);
+    return String(name || '').split('/').map(nm => {
+      const r = raceByName.get(nm.trim().toLowerCase());
+      if (!r) return '';
+      const b = r.baseId && DB.byId ? DB.byId.get(r.baseId) : null;
+      return (r.meta && r.meta[key]) || (b && b.meta && b.meta[key]) || '';
+    }).filter(Boolean);
+  }
+  const feetIn = v => parseInt(String(v).replace(/[^0-9]/g, ''), 10) || 0;
+  const raceSight = name => Math.max(0, ...raceMeta(name, 'darksight').map(feetIn));
+  const raceLight = name => { const r = raceMeta(name, 'light')[0]; if (!r) return null; const ft = feetIn(r); return /dim/i.test(r) ? { b: 0, d: ft } : { b: ft, d: ft }; };
+  const charOf = t => t.character_id && (S.chars || []).find(c => c.id === t.character_id);
+  // a token's dark sight in feet: what the DM set, else its character's race
+  const sightOf = t => t.sight != null ? Number(t.sight) || 0 : t.kind === 'pc' ? raceSight(((charOf(t) || {}).card || {}).race) : 0;
+  const lightOf = t => t.light && (t.light.b || t.light.d) ? t.light : t.kind === 'pc' && !t.light ? raceLight(((charOf(t) || {}).card || {}).race) : null;
+  const isParty = t => t.kind === 'pc' || !!t.companion_id;
+  // does the line from a to b (in squares) cross a wall?
+  function blocked(ax, ay, bx, by, walls) {
+    for (const w of walls) {
+      if (w[4] === 2) continue;
+      const x1 = w[0], y1 = w[1], x2 = w[2], y2 = w[3];
+      const d = (bx - ax) * (y2 - y1) - (by - ay) * (x2 - x1);
+      if (!d) continue;
+      const u = ((x1 - ax) * (y2 - y1) - (y1 - ay) * (x2 - x1)) / d, v = ((x1 - ax) * (by - ay) - (y1 - ay) * (bx - ax)) / d;
+      if (u > 1e-6 && u < 1 - 1e-6 && v >= -1e-6 && v <= 1 + 1e-6) return true;
+    }
+    return false;
+  }
+  /* What the party sees on map m: for each square in bounds b, 0 not now, 1 seen in dim light (or by dark sight), 2 in bright light.
+     Also which non-party tokens are in sight. Kept until something it depends on changes. */
+  function vision(m, b) {
+    const V0 = visOf(m), g = gridOf(m);
+    const toks = S.tokens.filter(t => !t.hidden || admin());
+    const key = JSON.stringify([m.id, V0, b, g.feet, toks.map(t => [t.id, t.x, t.y, t.size, t.light, t.sight, t.kind, t.companion_id, t.hidden]), (S.chars || []).map(c => [c.id, c.card && c.card.race])]);
+    if (VIS.cache && VIS.cache.key === key) return VIS.cache;
+    const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1, N = w * h, ft = g.feet;
+    const lit = new Uint8Array(N).fill(V0.amb === 'bright' ? 2 : V0.amb === 'dim' ? 1 : 0);
+    const sources = [...V0.lights.map(l => ({ x: l.x + .5, y: l.y + .5, b: l.b, d: l.d }))];
+    for (const t of S.tokens) { if (t.hidden) continue; const L = lightOf(t); if (L) { const sz = t.size || 1; sources.push({ x: t.x + sz / 2, y: t.y + sz / 2, b: Number(L.b) || 0, d: Number(L.d) || 0 }); } }
+    if (V0.amb !== 'bright') for (const L of sources) {
+      const R = (L.b + L.d) / ft; if (R <= 0) continue;
+      const cx0 = Math.max(b.x0, Math.floor(L.x - R - 1)), cx1 = Math.min(b.x1, Math.ceil(L.x + R)), cy0 = Math.max(b.y0, Math.floor(L.y - R - 1)), cy1 = Math.min(b.y1, Math.ceil(L.y + R));
+      for (let y = cy0; y <= cy1; y++) for (let x = cx0; x <= cx1; x++) {
+        const dd = Math.max(Math.abs(x + .5 - L.x), Math.abs(y + .5 - L.y)) - .5;   // squares between, as the ruler counts them
+        if (dd * ft > L.b + L.d) continue;
+        const want = dd * ft <= L.b ? 2 : 1, i = (y - b.y0) * w + (x - b.x0);
+        if (lit[i] >= want) continue;
+        if (!blocked(L.x, L.y, x + .5, y + .5, V0.walls)) lit[i] = want;
+      }
+    }
+    const seen = new Uint8Array(N);
+    const eyes = S.tokens.filter(t => isParty(t) && !t.hidden).map(t => { const sz = t.size || 1; return { x: t.x + sz / 2, y: t.y + sz / 2, s: sightOf(t) / ft + (sz - 1) / 2 }; });
+    for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) {
+      const i = (y - b.y0) * w + (x - b.x0), L = lit[i];
+      for (const e of eyes) {
+        const dd = Math.max(Math.abs(x + .5 - e.x), Math.abs(y + .5 - e.y)) - .5;
+        const want = L ? L : dd <= e.s ? 1 : 0;
+        if (!want || seen[i] >= want) continue;
+        if (!blocked(e.x, e.y, x + .5, y + .5, V0.walls)) { seen[i] = want; if (want === 2) break; }
+      }
+    }
+    const inSight = new Set();
+    for (const t of S.tokens) {
+      if (isParty(t)) { inSight.add(t.id); continue; }
+      const sz = t.size || 1;
+      outer: for (let y = t.y; y < t.y + sz; y++) for (let x = t.x; x < t.x + sz; x++) { if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue; if (seen[(y - b.y0) * w + (x - b.x0)]) { inSight.add(t.id); break outer; } }
+    }
+    VIS.cache = { key, seen, lit, w, h, b, inSight };
+    return VIS.cache;
+  }
+  // does this screen draw what the party sees (players always; the DM when they ask)?
+  const asParty = () => !admin() || VIS.partyView;
+  // the DM's screen remembers what the party has seen, in the fog, so it's still there next session
+  let exploredT = 0;
+  function explore(m, b, vz) {
+    if (!fog || fog.map !== m.id) return;
+    let added = false;
+    for (let y = b.y0; y <= b.y1; y++) for (let x = b.x0; x <= b.x1; x++) {
+      if (!vz.seen[(y - b.y0) * vz.w + (x - b.x0)]) continue;
+      const k = `${x},${y}`;
+      if (fog.base === 'hidden' ? !fog.flip.has(k) : fog.flip.has(k)) { if (fog.base === 'hidden') fog.flip.add(k); else fog.flip.delete(k); added = true; }
+    }
+    if (added && admin()) { fogDirty = true; clearTimeout(exploredT); exploredT = setTimeout(saveFog, 1500); }
+  }
+  function saveVision(patch) {
+    const m = curMap(); if (!m) return;
+    m.vision = { ...visOf(m), ...patch };
+    visDirty = true; VIS.cache = null;
+    paintStage(); chrome();
+    clearTimeout(visT);
+    visT = setTimeout(async () => {
+      const cm = curMap(); if (!cm || cm.id !== m.id) { visDirty = false; return; }
+      const data = visOf(cm);
+      if (JSON.stringify(data).length > 60000) { say('That’s too many walls to save. Remove some, or split the map.'); return; }
+      const r = await sb().from('battle_maps').update({ vision: data }).eq('id', cm.id);
+      visDirty = false;
+      if (r.error) say(missing(r.error) || /vision/i.test(String(r.error.message)) ? SETUP : friendly(r.error));
+    }, 500);
+  }
+  function setVisionOn(on) {
+    const m = curMap(); if (!m) return;
+    // starting with vision: the party hasn't seen anything yet, unless the DM has already painted fog
+    if (on && fog && fog.map === m.id && fog.base === 'clear' && !fog.flip.size) { fog.base = 'hidden'; fogDirty = true; saveFog(); }
+    saveVision({ on });
+  }
+  async function setLight(t, light) {
+    t.light = light; VIS.cache = null; paintStage();
+    const r = admin() ? await sb().from('battle_tokens').update({ light, updated_at: now() }).eq('id', t.id) : await sb().rpc('battle_light', { t: t.id, light });
+    if (r.error) { say(missing(r.error) || /light/i.test(String(r.error.message)) ? SETUP : friendly(r.error)); S.key = ''; load(); }
+  }
+  // the wall nearest a point (in squares), within half a square
+  function wallNear(p, walls) {
+    let best = -1, bd = .45;
+    walls.forEach((w, i) => {
+      const vx = w[2] - w[0], vy = w[3] - w[1], L2 = vx * vx + vy * vy || 1;
+      const u = clamp(((p.x - w[0]) * vx + (p.y - w[1]) * vy) / L2, 0, 1);
+      const d = Math.hypot(p.x - (w[0] + u * vx), p.y - (w[1] + u * vy));
+      if (d < bd) { bd = d; best = i; }
+    });
+    return best;
+  }
+  const inSquares = p => { const g = gridOf(curMap()); return { x: (p.x - g.ox) / g.size, y: (p.y - g.oy) / g.size }; };
+
   /* ================= the view ================= */
   const V = { k: 1, tx: 0, ty: 0, W: 0, H: 0, fitted: '' };
   let root = null, bar = null, view = null, stage = null, img = null, fogCv = null, svgBase = null, tokLow = null, tokHigh = null, svgTop = null, hint = null, card = null, side = null;
@@ -396,7 +562,7 @@ window.HandbookBattle = function (H) {
     view.addEventListener('wheel', wheel, { passive: false });
     view.addEventListener('contextmenu', e => { if (e.target.closest('.bm-tok')) e.preventDefault(); });
     card = el('aside', { class: 'bm-card', 'aria-label': 'Token card' });
-    side = el('aside', { class: 'bm-side', 'aria-label': 'Set up the battle map' });
+    side = el('aside', { class: 'bm-side', id: 'bm-side', 'aria-label': 'Set up the battle map' });
     bar = el('div', { class: 'bm-bar' });
     root = el('div', { class: 'bm' }, bar, el('div', { class: 'bm-body' }, view, side, card));
     // a panel left alone while someone typed in it catches up once they leave the box
@@ -459,6 +625,7 @@ window.HandbookBattle = function (H) {
         tb('ruler', 'Ruler', 'Measure a distance (R)'),
         tb('tpl', 'Template', 'Place a spell area (T)'),
         dm ? tb('fog', 'Fog', 'Hide or reveal parts of the map (F)') : null,
+        dm && !VIS.missing ? tb('vis', 'Walls & light', 'Draw walls and doors, place lights, and turn on what the party can see (W)') : null,
         dm ? tb('grid', 'Grid', 'Line the grid up with the map (G)') : null),
       el('div', { class: 'bm-tools', role: 'group', 'aria-label': 'Zoom' },
         el('button', { type: 'button', class: 'bm-tool', title: 'Zoom out', 'aria-label': 'Zoom out', onclick: () => zoomBy(1 / 1.25) }, '−'),
@@ -500,6 +667,19 @@ window.HandbookBattle = function (H) {
         el('span', { class: 'bm-tip' }, 'Drag the map to slide the grid into place.'));
     } else if (tool === 'ruler') {
       row2 = el('div', { class: 'bm-row sub' }, el('span', { class: 'bm-tip' }, `Drag from one square to another. Diagonals count as one square; each square is ${g.feet} ft.`));
+    } else if (tool === 'vis' && dm && m) {
+      const v = visOf(m);
+      const mb = (k, t, title) => el('button', { type: 'button', class: 'bm-tool' + (VIS.mode === k ? ' on' : ''), 'aria-pressed': String(VIS.mode === k), title, onclick: () => { VIS.mode = k; chrome(); } }, t);
+      row2 = el('div', { class: 'bm-row sub' },
+        el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: v.on, onchange: e => setVisionOn(e.target.checked) }), 'Party sight on'),
+        el('label', { class: 'bm-lab' }, 'Light ', el('select', { class: 'select', 'aria-label': 'Light on the whole map', onchange: e => saveVision({ amb: e.target.value }) }, ...AMB.map(([k, t]) => el('option', { value: k, selected: v.amb === k }, t)))),
+        el('div', { class: 'bm-tools', role: 'group', 'aria-label': 'Draw' },
+          mb('wall', 'Wall', 'Drag from corner to corner to draw a wall'), mb('door', 'Door', 'Drag from corner to corner to draw a door; click a door to open or close it'),
+          mb('light', 'Light', 'Click a square to place a light; click it again to remove it'), mb('erase', 'Erase', 'Click a wall, door or light to remove it')),
+        VIS.mode === 'light' ? el('label', { class: 'bm-lab' }, 'Kind ', el('select', { class: 'select', onchange: e => { VIS.lightPick = e.target.value; } }, ...LIGHTS.map(([k, t, b2, d2]) => el('option', { value: k, selected: VIS.lightPick === k }, `${t} (${b2} ft + ${d2} ft dim)`)))) : null,
+        el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: VIS.partyView, onchange: e => { VIS.partyView = e.target.checked; lsSet('hb-bm-partyview', VIS.partyView ? '1' : ''); paintStage(); } }), 'See what the party sees'),
+        v.walls.length || v.lights.length ? el('button', { type: 'button', class: 'mini', onclick: e => { if (e.currentTarget.dataset.sure) saveVision({ walls: [], lights: [] }); else { e.currentTarget.dataset.sure = '1'; e.currentTarget.textContent = `Remove ${v.walls.length} walls and ${v.lights.length} lights?`; } } }, 'Clear all') : null,
+        el('span', { class: 'bm-tip' }, v.on ? `${v.walls.length} wall${v.walls.length === 1 ? '' : 's'}, ${v.lights.length} light${v.lights.length === 1 ? '' : 's'}. Squares the party has seen stay revealed.` : 'Turn on party sight to hide what the party can’t see.'));
     }
     keep(bar, [row1, row2], true);
   }
@@ -603,7 +783,18 @@ window.HandbookBattle = function (H) {
         el('label', { class: 'bm-lab col' }, 'Reaches', el('select', { class: 'select', onchange: e => { const ft = Number(e.target.value); setAura(t, ft ? { ft, name: (A && A.name) || '' } : null); } },
           el('option', { value: '0', selected: !A }, 'No aura'), ...[5, 10, 15, 20, 25, 30, 40, 60].map(f => el('option', { value: String(f), selected: !!A && A.ft === f }, `${f} ft`)))),
         A ? el('label', { class: 'bm-lab col' }, 'Name', el('input', { type: 'text', maxlength: 40, value: A.name || '', placeholder: 'e.g. Aura of Peace', onchange: e => setAura(t, { ft: A.ft, name: e.target.value.trim() }) })) : null)) : null;
-    return [head, fight, ctl, auraBox, body];
+    const vOn = curMap() && visOf(curMap()).on && !VIS.missing;
+    const L = t.light || null, rs = t.kind === 'pc' ? raceSight(((charOf(t) || {}).card || {}).race) : 0;
+    const lightBox = vOn && canAura ? el('section', { class: 'bm-sec' }, el('h3', { class: 'pl-h' }, 'Light and sight'),
+      el('div', { class: 'bm-ctlrow' },
+        el('label', { class: 'bm-lab col' }, 'Carrying', el('select', { class: 'select', onchange: e => { const k = e.target.value; const P = LIGHTS.find(x => x[0] === k); setLight(t, P ? { b: P[2], d: P[3], name: P[1] } : k === 'none' ? { b: 0, d: 0, name: '' } : null); } },
+          t.kind === 'pc' && raceLight(((charOf(t) || {}).card || {}).race) ? el('option', { value: '', selected: !L }, 'Their own glow (race)') : null,
+          el('option', { value: 'none', selected: (!!L && !L.b && !L.d) || (!L && !(t.kind === 'pc' && raceLight(((charOf(t) || {}).card || {}).race))) }, 'No light'),
+          ...LIGHTS.map(([k, nm, b2, d2]) => el('option', { value: k, selected: !!L && L.name === nm }, `${nm} (${b2} ft + ${d2} ft dim)`)))),
+        dm ? el('label', { class: 'bm-lab col' }, 'Sees in the dark', el('select', { class: 'select', onchange: e => changeTok(t, { sight: e.target.value === '' ? null : Number(e.target.value) }).then(() => { VIS.cache = null; paintStage(); }) },
+          el('option', { value: '', selected: t.sight == null }, t.kind === 'pc' ? `As their race (${rs ? rs + ' ft' : 'no'})` : 'No'),
+          ...[0, 30, 60, 90, 120].map(f => el('option', { value: String(f), selected: t.sight != null && Number(t.sight) === f }, f ? `${f} ft` : 'Not at all')))) : el('p', { class: 'bs-fine' }, `Sees in the dark: ${sightOf(t) ? sightOf(t) + ' ft' : 'no'}.`))) : null;
+    return [head, fight, ctl, auraBox, lightBox, body];
   }
   function hintPaint() {
     if (!hint) return;
@@ -698,17 +889,44 @@ window.HandbookBattle = function (H) {
       const tt = sv('title'); tt.textContent = `${t.label}: ${t.aura.name ? t.aura.name + ', ' : ''}${ft} ft`; ring.append(tt);
       kids.push(ring);
     }
+    // walls, doors and lights: the DM sees them all; players see the doors they've found
+    const VZ = visOf(m), b = bounds(m);
+    const vz = VZ.on && b ? vision(m, b) : null;
+    if (vz) explore(m, b, vz);
+    for (const w of VZ.walls) {
+      if (!admin()) {   // a door shows once the party has seen a square on either side of it
+        if (!w[4] || !vz) continue;
+        const mx = (w[0] + w[2]) / 2, my = (w[1] + w[3]) / 2;
+        const sides = w[1] === w[3] ? [[Math.floor(mx), my - 1], [Math.floor(mx), my]] : w[0] === w[2] ? [[mx - 1, Math.floor(my)], [mx, Math.floor(my)]] : [[Math.floor(mx), Math.floor(my)]];
+        if (sides.every(([x, y]) => fogged(x, y))) continue;
+      }
+      kids.push(sv('line', { x1: g.ox + w[0] * g.size, y1: g.oy + w[1] * g.size, x2: g.ox + w[2] * g.size, y2: g.oy + w[3] * g.size, class: 'bm-wall' + (w[4] === 1 ? ' door' : w[4] === 2 ? ' door open' : '') + (admin() ? '' : ' pl') }));
+    }
+    if (admin()) for (const l of VZ.lights) {
+      const cx = g.ox + (l.x + .5) * g.size, cy = g.oy + (l.y + .5) * g.size;
+      if (tool === 'vis') kids.push(sv('circle', { cx, cy, r: (l.b + l.d) / g.feet * g.size, class: 'bm-lightr' }));
+      const c = sv('circle', { cx, cy, r: g.size * .18, class: 'bm-light' }); const tt = sv('title'); tt.textContent = `${l.name || 'Light'}: ${l.b} ft bright, ${l.d} ft dim`; c.append(tt); kids.push(c);
+    }
     svgBase.replaceChildren(...kids);
     // the fog: one pixel a square, stretched over the map
-    const b = bounds(m);
     if (b && fog && fog.map === m.id) {
       const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
-      fogCv.width = w; fogCv.height = h;
-      const ctx = fogCv.getContext('2d'), im = ctx.createImageData(w, h);
-      const dm = admin(), a = dm ? 120 : 255;
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (fogged(x + b.x0, y + b.y0)) { const i = (y * w + x) * 4; im.data[i] = 30; im.data[i + 1] = 21; im.data[i + 2] = 14; im.data[i + 3] = a; }
+      // with party sight, 4 pixels a square, smoothed, so light fades at its edge without bleeding through walls
+      const q = vz ? 4 : 1;
+      fogCv.width = w * q; fogCv.height = h * q;
+      const ctx = fogCv.getContext('2d'), im = ctx.createImageData(w * q, h * q);
+      const dm = admin(), a = dm ? 120 : 255, party = asParty();
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let al = 0;
+        if (vz) {
+          const sn = vz.seen[y * w + x], gone = fogged(x + b.x0, y + b.y0);
+          al = party ? (sn === 2 ? 0 : sn === 1 ? 80 : gone ? 255 : 175) : (sn ? 0 : gone ? 130 : 70);
+        } else if (fogged(x + b.x0, y + b.y0)) al = a;
+        if (al) for (let yy = 0; yy < q; yy++) for (let xx = 0; xx < q; xx++) { const i = ((y * q + yy) * w * q + x * q + xx) * 4; im.data[i] = 30; im.data[i + 1] = 21; im.data[i + 2] = 14; im.data[i + 3] = al; }
+      }
       ctx.putImageData(im, 0, 0);
       Object.assign(fogCv.style, { left: g.ox + b.x0 * g.size + 'px', top: g.oy + b.y0 * g.size + 'px', width: w * g.size + 'px', height: h * g.size + 'px' });
+      fogCv.classList.toggle('soft', !!vz);
       fogCv.hidden = false;
     } else fogCv.hidden = true;
     // the tokens: kept between paints so they glide rather than blink
@@ -722,7 +940,8 @@ window.HandbookBattle = function (H) {
       if (n.parentNode !== layer) layer.append(n);
       if (act && act.kind === 'tok' && act.t.id === t.id && act.moved) continue;   // being dragged: leave it under the pointer
       const s = t.size || 1, x = fightOf(t);
-      n.className = `bm-tok k-${t.kind} ${healthClass(t)}` + (t.hidden ? ' hid' : '') + (x && x.now ? ' now' : '') + (sel === t.id ? ' sel' : '') + (me.has(t.character_id) ? ' me' : '') + (canMove(t) ? ' can' : '');
+      const out = vz && !vz.inSight.has(t.id) ? (asParty() ? ' vis-out' : ' vis-dim') : '';
+      n.className = `bm-tok k-${t.kind} ${healthClass(t)}` + (t.hidden ? ' hid' : '') + (x && x.now ? ' now' : '') + (sel === t.id ? ' sel' : '') + (me.has(t.character_id) ? ' me' : '') + (canMove(t) ? ' can' : '') + out;
       Object.assign(n.style, { left: g.ox + t.x * g.size + 'px', top: g.oy + t.y * g.size + 'px', width: s * g.size + 'px', height: s * g.size + 'px' });
       n.style.setProperty('--c', t.colour || KIND_COLOUR[t.kind]);
       n.style.setProperty('--s', String(g.size * s));
@@ -781,6 +1000,8 @@ window.HandbookBattle = function (H) {
       line({ x: act.from.x + (s - 1) / 2, y: act.from.y + (s - 1) / 2 }, { x: act.to.x + (s - 1) / 2, y: act.to.y + (s - 1) / 2 }, act.label);
     }
     if (act && act.kind === 'tpl' && act.draft) kids.push(tplShapeEl(act.draft, g, false));
+    if (act && act.kind === 'vis' && act.moved && (VIS.mode === 'wall' || VIS.mode === 'door'))
+      kids.push(sv('line', { x1: g.ox + act.a.x * g.size, y1: g.oy + act.a.y * g.size, x2: g.ox + act.b.x * g.size, y2: g.oy + act.b.y * g.size, class: 'bm-wall draft' + (VIS.mode === 'door' ? ' door' : '') }));
     svgTop.replaceChildren(...kids);
     hintPaint();
   }
@@ -822,6 +1043,8 @@ window.HandbookBattle = function (H) {
       act = { ...base, kind: 'fog' }; paintFog(p);
     } else if (tool === 'grid' && admin()) {
       const g = gridOf(curMap()); act = { ...base, kind: 'grid', ox0: g.ox, oy0: g.oy };
+    } else if (tool === 'vis' && admin()) {
+      act = { ...base, kind: 'vis', a: corner(p), b: corner(p), p };
     } else act = { ...base, kind: 'pan', tx0: V.tx, ty0: V.ty, tpl: tplEl ? tplEl.dataset.tpl : '', tok: t };
     if (act.kind === 'pan' && !act.tok) {   // press and hold on the map (without moving) pings that square
       const a = act;
@@ -864,6 +1087,7 @@ window.HandbookBattle = function (H) {
       else { const c = corner(p); act.draft.x = c.x; act.draft.y = c.y; }
       paintTop();
     } else if (act.kind === 'fog') paintFog(p);
+    else if (act.kind === 'vis') { act.b = corner(p); act.p = p; paintTop(); }
     else if (act.kind === 'grid') {
       const m = curMap(); const g = gridOf(m);
       m.grid = { ...g, ox: act.ox0 + dx / V.k, oy: act.oy0 + dy / V.k }; gridDirty = true;
@@ -885,6 +1109,8 @@ window.HandbookBattle = function (H) {
       if (a.to) moveTok(a.t, a.to.x, a.to.y); else paintStage();
     } else if (a.kind === 'pan') {
       if (!a.moved) {
+        const dw = !a.tok && !a.tpl && admin() && curMap() ? (() => { const v = visOf(curMap()); const i = wallNear(inSquares(toImg(e)), v.walls); return i >= 0 && v.walls[i][4] ? i : -1; })() : -1;
+        if (dw >= 0) { toggleDoor(dw); return; }
         if (a.tok) { sel = a.tok.id; selTpl = ''; }
         else if (a.tpl) selTpl = a.tpl;
         else { selTpl = ''; sel = ''; }
@@ -900,7 +1126,39 @@ window.HandbookBattle = function (H) {
       paintStage();
       addTemplate(t);
     } else if (a.kind === 'fog') { fogDirty = true; saveFog(); }
+    else if (a.kind === 'vis') visClick(a);
     else if (a.kind === 'grid') { saveGrid(); chrome(); }
+  }
+  function toggleDoor(i) {
+    const v = visOf(curMap()); const w = v.walls[i]; if (!w || !w[4]) return;
+    const walls = v.walls.slice(); walls[i] = [w[0], w[1], w[2], w[3], w[4] === 1 ? 2 : 1];
+    saveVision({ walls });
+    say(walls[i][4] === 2 ? 'Opened the door.' : 'Closed the door.');
+  }
+  // the Walls & light tool: drag to draw, click to place a light, open a door or remove something
+  function visClick(a) {
+    const m = curMap(); if (!m) return;
+    const v = visOf(m), sq = inSquares(a.p);
+    if ((VIS.mode === 'wall' || VIS.mode === 'door') && a.moved && (a.a.x !== a.b.x || a.a.y !== a.b.y)) {
+      saveVision({ walls: [...v.walls, [a.a.x, a.a.y, a.b.x, a.b.y, VIS.mode === 'door' ? 1 : 0]] });
+      return;
+    }
+    if (a.moved) { paintTop(); return; }
+    const c = cellAt(a.p);
+    const li = v.lights.findIndex(l => l.x === c.x && l.y === c.y);
+    if (VIS.mode === 'light') {
+      if (li >= 0) { saveVision({ lights: v.lights.filter((_, i) => i !== li) }); return; }
+      const L = LIGHTS.find(x => x[0] === VIS.lightPick) || LIGHTS[2];
+      saveVision({ lights: [...v.lights, { id: uuid(), x: c.x, y: c.y, b: L[2], d: L[3], name: L[1] }] });
+      return;
+    }
+    const wi = wallNear(sq, v.walls);
+    if (VIS.mode === 'erase') {
+      if (wi >= 0) saveVision({ walls: v.walls.filter((_, i) => i !== wi) });
+      else if (li >= 0) saveVision({ lights: v.lights.filter((_, i) => i !== li) });
+      return;
+    }
+    if (wi >= 0 && v.walls[wi][4]) toggleDoor(wi);
   }
   function paintFog(p) {
     const m = curMap(); if (!m) return;
@@ -939,8 +1197,8 @@ window.HandbookBattle = function (H) {
       return;
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = { m: 'move', r: 'ruler', t: 'tpl', f: 'fog', g: 'grid' }[e.key.toLowerCase()];
-    if (k && (admin() || !['fog', 'grid'].includes(k))) { setTool(k); e.preventDefault(); }
+    const k = { m: 'move', r: 'ruler', t: 'tpl', f: 'fog', g: 'grid', w: 'vis' }[e.key.toLowerCase()];
+    if (k && (admin() || !['fog', 'grid', 'vis'].includes(k)) && !(k === 'vis' && VIS.missing)) { setTool(k); e.preventDefault(); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && selTpl) { const t = templatesHere().find(x => x.id === selTpl); if (t && canDropTpl(t)) removeTemplates([t.id]); }
     else if (e.key === '+' || e.key === '=') zoomBy(1.25);
     else if (e.key === '-') zoomBy(1 / 1.25);

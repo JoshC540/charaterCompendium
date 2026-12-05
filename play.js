@@ -132,8 +132,9 @@ window.HandbookPlay = function (H) {
     const row = cache.get(id) || { data: {} };
     const p = row.data || {};
     const edit = !!opts.canEdit;
-    // the sheet's max HP follows the character; set it (and full HP) the first time
-    if (edit && opts.maxHp && row.data && cache.has(id) && p.max !== opts.maxHp && !pending.get(id) && !syncing.has(id)) {
+    // the sheet's max HP follows the character; set it (and full HP) the first time. Only the character's own page
+    // writes it (opts.syncMax): it is the one that counts the DM's grants, so two screens can't fight over max HP.
+    if (edit && opts.syncMax && opts.maxHp && row.data && cache.has(id) && p.max !== opts.maxHp && !pending.get(id) && !syncing.has(id)) {
       const hp = p.hp == null ? opts.maxHp : Math.min(p.hp, opts.maxHp);
       syncing.add(id);
       setTimeout(() => change(id, 0, { max: opts.maxHp, hp }).finally(() => syncing.delete(id)), 0);

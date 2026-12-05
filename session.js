@@ -173,6 +173,38 @@ window.HandbookSession = function (H) {
       el('span', { class: 'bs-fine' }, 'For new characters in this campaign. Each sheet keeps a record of its rolls.')));
   }
 
+  /* ---------- Discord: the campaign's rolls posted to a channel (campaign_discord; the database posts them) ---------- */
+  const DC = { for: '', row: null, busy: false, draft: '', msg: '' };
+  async function loadDiscord() {
+    if (DC.busy || !campId) return;
+    DC.busy = true; const c = campId;
+    const r = await sb().from('campaign_discord').select('webhook, rolls').eq('campaign_id', c).maybeSingle();
+    DC.busy = false; if (c !== campId) return;
+    DC.for = c; DC.row = r.error ? { err: /campaign_discord|does not exist|schema cache/i.test(String(r.error.message)) ? 'Run the latest supabase/setup.sql to link Discord.' : friendly(r.error) } : r.data || {};
+    render();
+  }
+  function discordCard() {
+    if (DC.for !== campId) { DC.row = null; DC.msg = ''; loadDiscord(); return card('Discord', el('p', { class: 'bs-fine' }, 'Opening…')); }
+    const R = DC.row || {};
+    if (R.err) return card('Discord', el('p', { class: 'bs-fine' }, R.err));
+    const save = async patch => {
+      const r = await sb().from('campaign_discord').upsert({ campaign_id: campId, webhook: R.webhook || null, rolls: R.rolls !== false, ...patch, updated_at: new Date().toISOString() });
+      if (r.error) { DC.msg = /check constraint|violates/i.test(String(r.error.message)) ? 'That doesn’t look like a Discord webhook link. In Discord: channel settings → Integrations → Webhooks → Copy Webhook URL.' : friendly(r.error); render(); return false; }
+      Object.assign(R, patch); DC.msg = 'Saved.'; render(); return true;
+    };
+    const hook = R.webhook || '';
+    return card('Discord',
+      hook ? el('p', {}, 'Linked to a channel ', el('span', { class: 'bs-fine' }, `(…${hook.slice(-6)})`), '.') : el('p', { class: 'bs-fine' }, 'Post this campaign’s rolls to a Discord channel. In Discord: channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL, then paste it here.'),
+      el('div', { class: 'ss-rules' },
+        el('input', { type: 'url', class: 'ss-hook', placeholder: hook ? 'Paste a new link to change it' : 'https://discord.com/api/webhooks/…', value: DC.draft, 'aria-label': 'Discord webhook link', oninput: e => { DC.draft = e.target.value.trim(); } }),
+        el('button', { type: 'button', class: 'btn small', onclick: async () => { if (!DC.draft) { DC.msg = 'Paste the webhook link first.'; render(); return; } if (await save({ webhook: DC.draft })) DC.draft = ''; } }, hook ? 'Change' : 'Link')),
+      hook ? el('div', { class: 'ss-rules' },
+        el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: R.rolls !== false, onchange: e => save({ rolls: e.target.checked }) }), 'Post rolls (not secret ones)'),
+        el('button', { type: 'button', class: 'mini', onclick: async () => { const r = await sb().rpc('discord_test', { c: campId }); DC.msg = r.error ? friendly(r.error) : r.data ? 'Sent a test message. Check the channel.' : 'Couldn’t send: the database can’t reach the internet (turn on the pg_net extension in Supabase).'; render(); } }, 'Send a test'),
+        el('button', { type: 'button', class: 'mini danger', onclick: () => save({ webhook: null }) }, 'Unlink')) : null,
+      DC.msg ? el('p', { class: 'bs-fine', role: 'status' }, DC.msg) : null);
+  }
+
   /* ---------- encounters ---------- */
   const describe = enc => enc.rows.map(r => { const v = B.rowView(r); return v ? `${r.n > 1 ? r.n + ' × ' : ''}${v.name}` : null; }).filter(Boolean).join(', ');
   function encountersCard() {
@@ -473,7 +505,7 @@ window.HandbookSession = function (H) {
       backupNudge(),
       msg ? el('p', { class: 'notes-msg' + (/^(Done|Revealed|Hidden|Saved|Posted|\d|.*paid into|.*in the party stash)/.test(msg) ? ' ok' : ''), role: 'status' }, msg) : null,
       el('div', { class: 'lab-cols' },
-        el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard()),
+        el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard(), discordCard()),
         el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, revealCard(), lootCard(), rollsCard(), diceCard(), notesCard(), backupCard()))));
   }
 

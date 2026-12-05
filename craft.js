@@ -7,14 +7,14 @@ window.HandbookCraft = function (H) {
   const { el, state, render } = H;
 
   let data = null, loading = false, failed = false;
-  const S = { item: 'longsword', q: 2, mats: {}, artisan: '', qty: 1, rent: true, tools: {} };
+  const S = { item: 'longsword', q: 2, mats: {}, artisan: '', qty: 1, rent: true, tools: {}, rank: 1 };
   try { Object.assign(S, JSON.parse(localStorage.getItem('hb-craft') || '{}')); } catch (e) { /* defaults */ }
   // a shared estimate: #tab=craft&cf=... sets the choices (and is then kept like your own)
   try {
     const cf = new URLSearchParams(location.hash.slice(1)).get('cf');
     if (cf) {
       const j = JSON.parse(cf);
-      Object.assign(S, { item: String(j.i || S.item), q: +j.q || S.q, qty: +j.n || 1, mats: j.m || {}, rent: !!j.r, tools: j.t || {}, artisan: j.a || '' });
+      Object.assign(S, { item: String(j.i || S.item), q: +j.q || S.q, qty: +j.n || 1, mats: j.m || {}, rent: !!j.r, tools: j.t || {}, artisan: j.a || '', rank: +j.k || 1 });
       try { localStorage.setItem('hb-craft', JSON.stringify(S)); } catch (e) { /* this visit only */ }
       const h = new URLSearchParams(location.hash.slice(1)); h.delete('cf');   // so a reload keeps your own changes
       history.replaceState(null, '', `${location.pathname}${location.search}#${h.toString()}`);
@@ -22,13 +22,33 @@ window.HandbookCraft = function (H) {
   } catch (e) { /* a broken link: keep the saved choices */ }
   if (typeof S.artisan !== 'string') S.artisan = '';          // older saves kept a yes/no here
   if (!S.tools || typeof S.tools !== 'object') S.tools = {};
+  S.rank = Math.max(1, Math.min(5, +S.rank || 1));
   const save = () => { try { localStorage.setItem('hb-craft', JSON.stringify(S)); } catch (e) { /* this visit only */ } };
 
   // the ledger's constants (Market Price Ledger, crafting tab)
   const RARITY = ['Staple', 'Common', 'Uncommon', 'Rare', 'Very rare', 'Legendary'];
   const QUALITY_TIME = [0.3, 0.5, 1, 1.5, 2, 4, 8, 16];
   const EXOTIC_METAL = 'Exotic metal smithing (per item)', EXOTIC_WOOD = 'Rare-wood carving (per item)';
-  const SELL_SHARE = 0.5;   // the ledger's default: a merchant pays half the price
+  /* What a merchant pays for something you made: most of what its materials (and any forge or service fees) are worth,
+     and a share of the workmanship that grows with your rank, since a known hand's work sells closer to its worth. */
+  const RANKS = ['', 'Trained', 'Expert', 'Master', 'Grandmaster', 'Legendary'];
+  const MAT_SHARE = 0.8, WORK_SHARE = [0, 0.5, 0.6, 0.7, 0.8, 0.9];
+  // the smith's own expert work on exotic metal or rare wood: part of a commission's price, but yours to do if you make it
+  const SKILLED = new Set([EXOTIC_METAL, EXOTIC_WOOD]);
+  // anything paid by the day can be paid daily, or in passes: a week for 5 days' price, 30 days for 18 days' price
+  const PASSES = [{ days: 30, price: 18, name: 'month pass' }, { days: 7, price: 5, name: 'week pass' }];
+  function stay(days, daily) {
+    let best = null;
+    for (let m = 0; m <= Math.ceil(days / 30); m++) {
+      const r1 = Math.max(0, days - 30 * m);
+      for (let w = 0; w <= Math.ceil(r1 / 7); w++) {
+        const r = Math.max(0, r1 - 7 * w), cost = (m * PASSES[0].price + w * PASSES[1].price + r) * daily;
+        if (!best || cost < best.cost - 0.5) best = { cost, m, w, r };
+      }
+    }
+    const bits = [best.m && plural(best.m, 'month pass'), best.w && plural(best.w, 'week pass'), best.r > 0 && (best.m || best.w ? `and ${when(best.r)}` : when(best.r))].filter(Boolean);
+    return { cost: best.cost, label: bits.join(', ').replace(', and', ' and'), passes: !!(best.m || best.w) };
+  }
   const GROUP_NAME = { weapons: 'Weapons', armour: 'Armour', clothing: 'Clothing', _vessel: 'Spell vessels' };
   // which Crafting skill (Advancement) works each material, and the tools it needs from the item list
   const BOWYER = /bow|arrows|bolts/;
@@ -40,10 +60,12 @@ window.HandbookCraft = function (H) {
   function load() {
     if (loading || data) return;
     loading = true;
-    fetch('content/items.json').then(r => r.json()).then(j => {
+    (window.hbItems ? window.hbItems() : fetch('content/items.json').then(r => r.json())).then(j => {
       const byId = new Map(j.items.map(i => [i.id, i]));
       const byName = new Map(j.items.map(i => [i.name, i]));
       data = { ...j, byId, byName };
+      // an item taken out of the list (Edit content): start on one that's still there
+      if (!byId.get(S.item) || !(j.recipes || {})[S.item]) S.item = Object.keys(j.recipes || {}).find(k => byId.get(k)) || S.item;
       loading = false;
       if (state.tab === 'craft') render();
     }).catch(() => { loading = false; failed = true; if (state.tab === 'craft') render(); });
@@ -59,8 +81,8 @@ window.HandbookCraft = function (H) {
   }
   const perKg = i => i.cp / (i.kg || 1);
   const matName = m => m.name.replace(/\s*\((1 kg|1 lb|1 sq yd|1 yd)\)$/, '').replace(/ (ingot|plank|stave)$/, '');
-  const when = d => d < 14 ? `${d} day${d === 1 ? '' : 's'}` : d < 60 ? `${Math.round(d / 7)} weeks` : `${Math.round(d / 30)} months`;
-  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const when = d => d <= 0.5 ? 'half a day' : d < 1.5 ? '1 day' : d < 14 ? `${Math.round(d)} days` : d < 60 ? `${Math.round(d / 7)} weeks` : d < 540 ? `${Math.round(d / 30)} months` : `${Math.round(d / 365 * 2) / 2} years`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : w.endsWith('s') ? 'es' : 's'}`;
 
   // the skills this item needs, each with its tools, in recipe order
   function skillsOf(rec) {
@@ -106,18 +128,29 @@ window.HandbookCraft = function (H) {
     }
     const labour = Math.max(base.cp * 0.3, base.cp - std);
     const work = labour * q.mult * diff;
-    const fees = needs.map(n => { const sv = D.byName.get(n); return { name: n, cost: sv ? sv.cp : 0 }; }).filter(f => f.cost);
-    const feeTotal = fees.reduce((a, f) => a + f.cost, 0);
-    const baseDays = Math.max(1, Math.ceil(0.6 * Math.sqrt(labour / 100)));
-    const days = Math.max(1, Math.ceil(baseDays * QUALITY_TIME[S.q] * diff));
+    /* Time is kept in part days, not rounded up per item: rounding a one-day dagger up to two days at Good quality
+       cost more forge rent than the better work earned, so better quality could make less profit. */
+    const baseDays = Math.max(0.25, 0.6 * Math.sqrt(labour / 100));
+    const days = baseDays * QUALITY_TIME[S.q] * diff;
     const n = Math.max(1, Math.min(100, S.qty | 0 || 1));
+    // making it yourself: an Expert or better works in half the time (Soft skills: Expert)
+    const rank = S.rank, myDays = days * (rank >= 2 ? 0.5 : 1), allDays = myDays * n;
+    /* Special work: a smith's exotic-metal or rare-wood work (skilled: you do it yourself if you make it),
+       a service per item (dragonfire forging), or a place paid by the day (divine forge access). */
+    const fees = needs.map(nm => { const sv = D.byName.get(nm); if (!sv || !sv.cp) return null;
+      const daily = /\(day\)/i.test(nm), skilled = SKILLED.has(nm);
+      const own = skilled ? null : daily ? stay(allDays, sv.cp) : { cost: sv.cp * n };
+      return { name: nm, daily, skilled, cost: daily ? sv.cp * days : sv.cp, own }; }).filter(Boolean);
+    const feeTotal = fees.reduce((a, f) => a + f.cost, 0);
+    const skilledFees = fees.filter(f => f.skilled).reduce((a, f) => a + f.cost, 0);
+    const ownFees = fees.reduce((a, f) => a + (f.own ? f.own.cost : 0), 0);
     const commission = matTotal + work + feeTotal;
-    // making it yourself: no wages, but you pay for the workplace and any tools you don't have
-    const allDays = days * n;
+    // the workplace: a forge by the day (or passes), a workshop by the week
     const place = rec.metal ? { what: 'forge', item: D.byName.get('Forge rental (day)'), per: 1 }
       : { what: 'workshop', item: D.byName.get('Workshop rental (week)'), per: 7 };
     place.day = place.item ? place.item.cp / place.per : 0;
-    const rent = S.rent ? place.day * allDays : 0;
+    const placeStay = place.per === 1 ? stay(allDays, place.day) : { cost: place.day * allDays, label: when(allDays) };
+    const rent = S.rent ? placeStay.cost : 0;
     const weeks = Math.max(1, Math.ceil(allDays / 7));
     const tools = skills.filter(s => s.tool).map(s => {
       const how = S.tools[s.skill] || 'have';
@@ -125,16 +158,23 @@ window.HandbookCraft = function (H) {
       return { ...s, how, hireWeek, cost: how === 'buy' ? s.tool.cp : how === 'hire' ? hireWeek * weeks : 0 };
     });
     const toolTotal = tools.reduce((a, t) => a + t.cost, 0);
-    const ownEach = ownMats + feeTotal;
-    const own = ownEach * n + rent + toolTotal;
+    const own = ownMats * n + ownFees + rent + toolTotal;
     const kept = tools.reduce((a, t) => a + (t.how === 'buy' ? t.cost : 0), 0);   // bought tools are yours to keep
-    return { base, q, mats, work, diff, fees, feeTotal, matTotal, ownMats, commission, own, days, allDays, weeks, n, place, rent,
-      tools, toolTotal, kept, skills, art, value: commission, sells: commission * SELL_SHARE,
+    const sells = MAT_SHARE * (matTotal + feeTotal - skilledFees) + WORK_SHARE[rank] * (work + skilledFees);
+    // the rules: exotic metals are Grandmaster Smithing, ironwood and living wood Grandmaster Woodworking
+    const warn = [];
+    for (const x of mats) if (x.m.tier >= 3 && rank < 4) {
+      const sk = skillFor(x.c, S.item)[0];
+      if (sk === 'Smithing') warn.push(`Working ${matName(x.m)} needs Grandmaster Smithing.`);
+      else if (sk === 'Woodworking') warn.push(`Working ${matName(x.m)} needs Grandmaster Woodworking.`);
+    }
+    return { base, q, mats, work, diff, fees, feeTotal, ownFees, matTotal, ownMats, commission, own, days, myDays, allDays, weeks, n, place, placeStay, rent,
+      tools, toolTotal, kept, skills, art, rank, warn, value: commission, sells,
       kg: Math.max(kgTot, base.wt || 0), shelf: base.cp, notes };
   }
 
   function shareLink(btn) {
-    const cf = JSON.stringify({ i: S.item, q: S.q, n: S.qty || 1, m: S.mats, r: S.rent ? 1 : 0, t: S.tools, a: S.artisan || '' });
+    const cf = JSON.stringify({ i: S.item, q: S.q, n: S.qty || 1, m: S.mats, r: S.rent ? 1 : 0, t: S.tools, a: S.artisan || '', k: S.rank });
     const url = `${location.origin}${location.pathname}#tab=craft&cf=${encodeURIComponent(cf)}`;
     const ok = () => { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Copy a link to this estimate'; }, 1500); };
     try { navigator.clipboard.writeText(url).then(ok, () => window.prompt('Copy this link', url)); } catch (e) { window.prompt('Copy this link', url); }
@@ -199,7 +239,11 @@ window.HandbookCraft = function (H) {
           ...r.skills.map(s => el('option', { value: s.skill, selected: r.art === s.skill }, `I have it for ${s.skill}`))));
     const own = el('fieldset', { class: 'cf-own' },
       el('legend', {}, 'If you make it yourself'),
-      el('p', { class: 'cf-hint cf-skills' }, `Skills: ${r.skills.map(s => s.skill).join(' and ')}.`),
+      el('div', { class: 'cf-field' }, el('label', { for: 'cf-rank' }, `Your rank in ${r.skills.map(s => s.skill).join(' and ')}`),
+        el('select', { class: 'select', id: 'cf-rank', onchange: e => set({ rank: +e.target.value }) },
+          ...RANKS.slice(1).map((nm, i) => el('option', { value: String(i + 1), selected: r.rank === i + 1 }, nm))),
+        el('p', { class: 'cf-hint' }, r.rank >= 2 ? 'Expert and up: the work takes half the time. ' : '', 'The higher your rank, the closer to its worth a merchant pays for your work.')),
+      r.warn.length ? el('p', { class: 'notice cf-warn' }, r.warn.join(' ')) : null,
       el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: S.rent, onchange: e => set({ rent: e.target.checked }) }),
         `Rent a ${r.place.what}`, r.place.item ? el('span', { class: 'cf-kg' }, ` · ${coins(r.place.item.cp)} a ${r.place.per === 1 ? 'day' : 'week'}`) : null),
       ...r.tools.map(toolRow),
@@ -231,29 +275,30 @@ window.HandbookCraft = function (H) {
         stat('Commission (est.)', `≈ ${coins(r.commission * n)}`, n > 1 ? `${coins(r.commission)} each` : null),
         stat('Make it (est.)', `≈ ${coins(r.own)}`, n > 1 ? 'for all of them' : null),
         stat('Value (est.)', `≈ ${coins(r.value * n)}`, 'what it’s worth'),
-        stat('Merchant pays (est.)', `≈ ${coins(r.sells * n)}`, 'if you sell it'),
-        stat('Time', `about ${when(r.allDays)}`, n > 1 ? `${when(r.days)} each` : null),
+        stat('Merchant pays (est.)', `≈ ${coins(r.sells * n)}`, `if you make and sell it, as ${/^[AEIOU]/.test(RANKS[r.rank]) ? 'an' : 'a'} ${RANKS[r.rank]}`),
+        stat('Time', `about ${when(r.days * n)}`, r.myDays !== r.days ? `${when(r.allDays)} if you make it` : n > 1 ? `${when(r.days)} each` : null),
         stat('Weight', `${(r.kg * n < 10 ? (r.kg * n).toFixed(1) : Math.round(r.kg * n).toLocaleString('en-GB'))} kg`)),
       el('h3', { class: 'cf-h' }, 'Commissioning it'),
       el('div', { class: 'prose' }, el('div', { class: 'table-wrap' }, el('table', { class: 'cf-table' },
         el('tbody', {},
           ...r.mats.map(x => row(D.materialLabels[x.c], `${matName(x.m)}, ${x.kg} kg`, x.cost * n)),
           row('Workmanship', `${r.q.name} ×${r.q.mult.toLocaleString('en-GB')}${r.diff > 1 ? `, difficult material ×${r.diff}` : ''}`, r.work * n),
-          ...r.fees.map(f => row('Special work', f.name, f.cost * n)),
+          ...r.fees.map(f => row('Special work', f.daily ? `${f.name}, ${when(r.days)}` : f.name, f.cost * n)),
           el('tr', { class: 'tot' }, el('td', {}, 'Estimated total'), el('td', { class: 'num' }, coins(r.commission * n))))))),
       el('h3', { class: 'cf-h' }, 'Making it yourself'),
       el('div', { class: 'prose' }, el('div', { class: 'table-wrap' }, el('table', { class: 'cf-table cf-own-t' },
         el('tbody', {},
           ...r.mats.map(x => row(D.materialLabels[x.c], `${matName(x.m)}${x.artisan ? ', half for Artisan' : ''}`, (x.artisan ? x.cost / 2 : x.cost) * n)),
-          ...r.fees.map(f => row('Special work', f.name, f.cost * n)),
-          r.rent ? row(`${r.place.what} rent`, plural(r.allDays, 'day'), r.rent) : null,
+          ...r.fees.map(f => f.skilled ? row('Special work', `${f.name.replace(/ \(per item\)$/, '')}: you do it yourself`, 0)
+            : row('Special work', f.daily ? `${f.name.replace(/ \(day\)$/, '')}, ${f.own.label}` : f.name, f.own.cost)),
+          r.rent ? row(`${r.place.what} rent`, r.placeStay.label, r.rent) : null,
           ...r.tools.filter(t => t.cost).map(t => row(t.tool.name, t.how === 'buy' ? 'bought, yours to keep' : `hired, ${plural(r.weeks, 'week')}`, t.cost)),
           el('tr', { class: 'tot' }, el('td', {}, 'Estimated total'), el('td', { class: 'num' }, coins(r.own))))))),
       el('p', { class: 'cf-note' }, `There are no wages, since you do the work, but you need the skill${S.rent ? '' : ` and your own ${r.place.what}`}. `, profit >= 0
           ? `Made and sold to a merchant, ${n > 1 ? 'they’d' : 'it’d'} make about ${coins(profit)}${r.kept ? ', not counting the tools you keep' : ''}.`
           : `Made and sold to a merchant, ${n > 1 ? 'they’d' : 'it’d'} lose about ${coins(-profit)}${r.kept ? ', not counting the tools you keep' : ''}.`),
       r.notes.length ? el('div', { class: 'cf-notes' }, el('h3', {}, 'About the materials'), ...r.notes.map(([nm, t]) => el('p', {}, el('strong', {}, nm + '. '), t))) : null,
-      el('p', { class: 'cf-fine' }, `An ordinary ${r.base.name.toLowerCase()} off the shelf: about ${coins(r.shelf)}. Prices are for an ordinary market; your DM may adjust them for the town. Hired tools are about a tenth of their price a week. Enchantments aren’t included: ask your DM.`));
+      el('p', { class: 'cf-fine' }, `An ordinary ${r.base.name.toLowerCase()} off the shelf: about ${coins(r.shelf)}. Prices are for an ordinary market; your DM may adjust them for the town. Hired tools are about a tenth of their price a week. Anything paid by the day can be paid with a week pass (5 days’ price) or a 30-day pass (18 days’ price), whichever is cheaper. A merchant pays about ${Math.round(MAT_SHARE * 100)}% of what the materials are worth, and ${WORK_SHARE.slice(1).map((x, i) => `${Math.round(x * 100)}%`).join(', ').replace(/, ([^,]*)$/, ' or $1')} of the workmanship from a Trained to a Legendary maker. Enchantments aren’t included: ask your DM.`));
     box.replaceChildren(el('div', { class: 'cf' },
       el('p', { class: 'd-note cf-intro' }, 'Pick an item, its materials and the quality you want, for an estimate of what it costs to have it made or to make it yourself, and what it’s worth.'),
       el('div', { class: 'cf-grid' }, form, res)));

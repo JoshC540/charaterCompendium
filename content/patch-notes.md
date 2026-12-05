@@ -7,8 +7,25 @@
 
 # 2026
 
+<!-- HIDDEN: the 4 and 5 Dec 2026 notes. Delete this line and the "ends here" line below to show them again.
+
+## 5 Dec 2026
+
+- **HP:** a character with a feat the DM gave (like Iron Skinned) had their max HP flicker by 5 while the session page, fight tracker or battle map was open, and the page kept redrawing → only the character's own page sets max HP
+- **Battle map:** switching to it ignored the map on the table screen → it puts that map up (made into a battle map the first time, with the grid tool open)
+- **Battle map:** no walls or light → draw walls and doors, place lights, set the map's light, and turn on party sight: the fog clears as the party moves, using light and dark sight
+- **Races:** dark sight on races that live in the dark (Dwarf, Dweller, Demonborn, Half Blood, Dark Gnome, Cat-folk, Ratmen, Duskpaws, Hollow Veil, Tideborn, Deepmaw, Hibernal, Lost), shown on their pages
+- **Table screen:** a soundboard: music, ambience and effects the DM plays on every screen
+- **Discord:** rolls posted to your campaign's channel
+- **Notifications:** handouts, session dates, money requests and your turn, on your phone
+- **Edit content:** the DM can change races, classes, subclasses, spells, rules, gods and items on the site
+- **Print the handbook:** the handbook as a book, with contents, page numbers and an index, to print or save as a PDF
+- **Race lore:** draft lore for the Rookborn, Chrysalids, Bayborn, Hibernals and Deepmaw
+- **Map maker:** maps saved to the battle map bring their walls with them
+
 ## 4 Dec 2026
 
+- **Crafting estimates:** a better quality could make less profit, and rare materials lost money below Masterwork → time in part days, your rank as a field (Expert and up work twice as fast, and merchants pay more for a higher rank's work), materials resell at 80%, week and 30-day passes for anything paid by the day, divine forge access charged per day, and no smith's fee when you're the smith
 - **Soft skills from the DM:** shown apart and couldn't be raised → one row per skill; spend your own ranks on top of the DM's (Trained from the DM + 1 of yours = Expert), with the rank rules checked on the total
 - **Levelling up:** a plan could only be applied all at once → Follow your plan fills in each level's stat, boon, feat, skill ranks and SP from a plan as you go (hit dice are still yours to roll)
 - **Half variants:** feats 1 and 3 from one parent, 2 and 4 from the other → pick the parent each of feats 1 to 4 comes from
@@ -25,6 +42,8 @@
 - **Keyboard and screen readers:** a skip link, a heading on every page, focus kept in place, and stronger colours in a few spots
 - **Quick build:** — → pick a race, a class and a level on the Characters tab and get a finished character, stats rolled and choices made, ready to tweak and save
 - **Ready-made characters:** — → the DM can build a character and hand it to you for a one-shot, or as an ally or a stand-in
+
+HIDDEN 4–5 Dec 2026 ends here -->
 
 ## 3 Dec 2026
 

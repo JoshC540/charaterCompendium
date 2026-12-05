@@ -1604,7 +1604,7 @@
       return el('div', { class: 'cc-play' },
         el('p', { class: 'd-note' }, canEdit ? 'Your character at the table. Changes save at once, and the DM sees them in the combat tracker (and can change them too).' : 'This character’s live sheet. Only its player and the DM can change it.'),
         H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id, canEdit ? initOf(c, d) : null) : null,
-        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
+        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, syncMax: true, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
         H.Comp ? H.Comp.section({ charId: cur.id, canEdit, isDM: admin(), campaign: cur.campaign_id || null, spells: canEdit ? summonSpellsOf(c, d) : [], isConc: isConcSpell, wis: wisOf(d),
           cap: summonCap(c, d), battle: !!cur.campaign_id,
           onConc: name => H.Play.change(cur.id, 0, { conc: { name }, concCheck: null }) }) : null,
@@ -2414,7 +2414,7 @@
     function catalogueItems() {
       if (!catalogue && !catLoading) {
         catLoading = true;
-        fetch('content/items.json').then(r => r.json()).then(j => { catalogue = j; if (state.tab === 'chars') render(); }).catch(() => {});
+        (window.hbItems ? window.hbItems() : fetch('content/items.json').then(r => r.json())).then(j => { catalogue = j; if (state.tab === 'chars') render(); }).catch(() => {});
       }
       return catalogue ? catalogue.items.filter(i => !NOT_CARRIED.has(i.cat)) : [];
     }
@@ -3360,7 +3360,7 @@
         if (!row || !H.Play) return null;
         let m = cardMemo.get(id);
         if (!m || m.at !== row.updated_at) {
-          try { const c = normalize(JSON.parse(JSON.stringify(row.data || {}))); m = { at: row.updated_at, c, d: derived(c) }; cardMemo.set(id, m); } catch (e) { return null; }
+          try { const c = normalize(JSON.parse(JSON.stringify(row.data || {}))); if (!GRANTS.has(id)) loadGrants(id); const G0 = GRANTS.get(id); if (G0) grantOf.set(c, G0); m = { at: row.updated_at, c, d: derived(c), g: G0 }; if (G0) cardMemo.set(id, m); else cardMemo.delete(id); } catch (e) { return null; }
         }
         const { c, d } = m;
         const canEdit = !!(user() && (row.owner_id === user().id || admin()));
