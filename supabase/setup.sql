@@ -961,7 +961,7 @@ end $$;
 --  accepts (the coin goes into the purse) or turns down (the item goes back to the sheet).
 -- =====================================================================
 alter table public.money_tx drop constraint if exists money_tx_kind_check;
-alter table public.money_tx add constraint money_tx_kind_check check (kind in ('deposit', 'withdrawal', 'gift', 'spend', 'adjust', 'sale', 'reward'));
+alter table public.money_tx add constraint money_tx_kind_check check (kind in ('deposit', 'withdrawal', 'gift', 'spend', 'adjust', 'sale', 'reward', 'downtime'));
 
 create table if not exists public.shops (
   id          uuid primary key default gen_random_uuid(),
@@ -988,6 +988,8 @@ create table if not exists public.shop_stock (
   created_at timestamptz not null default now()
 );
 create index if not exists shop_stock_shop_idx on public.shop_stock(shop_id);
+-- a shop can belong to an Atlas faction: the party's standing with it sets its prices (shop_buy, shop_terms)
+alter table public.shops add column if not exists faction_id uuid references public.atlas(id) on delete set null;
 create table if not exists public.shop_log (
   id           bigserial primary key,
   shop_id      uuid references public.shops(id) on delete set null,
@@ -1048,9 +1050,11 @@ begin
 end $$;
 revoke all on function public._sheet_inbox(uuid, jsonb) from public, anon, authenticated;
 
+-- a shop that belongs to a faction (shops.faction_id, see "Between sessions" below) charges 5% less for each step of the
+-- buyer's standing with it above 0 and 5% more for each step below, and won't trade at all at −4 or below
 create or replace function public.shop_buy(st uuid, ch uuid, n int default 1) returns text
 language plpgsql security definer set search_path = public as $$
-declare k public.shop_stock; s public.shops; total bigint;
+declare k public.shop_stock; s public.shops; total bigint; sd int := 0;
 begin
   select * into k from shop_stock where id = st for update;
   if not found then raise exception 'That isn''t for sale any more'; end if;
@@ -1059,7 +1063,9 @@ begin
   if not s.open and not public.is_admin() then raise exception 'This shop is closed'; end if;
   if coalesce(n, 0) < 1 or n > 999 then raise exception 'Choose how many'; end if;
   if k.qty is not null and k.qty < n then raise exception 'They only have % left', k.qty; end if;
-  total := k.price_cp * n;
+  if s.faction_id is not null then sd := public._standing(s.campaign_id, s.faction_id, ch); end if;
+  if sd <= -4 and not public.is_admin() then raise exception 'They won''t trade with you'; end if;
+  total := round(k.price_cp * n * (100 - 5 * sd) / 100.0)::bigint;
   perform public._money_lock(s.campaign_id);
   if total > 0 then
     if public._money_balance(s.campaign_id, ch) < total then raise exception 'Not enough in this purse (it has %)', public._money_fmt(public._money_balance(s.campaign_id, ch)); end if;
@@ -1149,8 +1155,27 @@ alter table public.contracts enable row level security;
 revoke all on public.contracts from anon;
 drop policy if exists "the party reads the board" on public.contracts;
 drop policy if exists "DM posts contracts" on public.contracts;
-create policy "the party reads the board" on public.contracts for select to authenticated using (
-  public.is_admin() or (status not in ('draft', 'withdrawn') and public.is_member(campaign_id)));
+-- a contract can belong to an Atlas faction and need a minimum standing with it (−5 to +5, see "Between sessions"
+-- below) before players see it on the board. Closing one as done records the characters credited with it and who
+-- led it (the Adventurers' Guild's promotion counts).
+alter table public.contracts add column if not exists faction_id uuid references public.atlas(id) on delete set null;
+alter table public.contracts add column if not exists min_standing int check (min_standing is null or min_standing between -5 and 5);
+alter table public.contracts add column if not exists credited uuid[];
+alter table public.contracts add column if not exists led_by uuid references public.characters(id) on delete set null;
+-- whether the signed-in person may see a contract: the DM always; a player when it's posted in their campaign and the
+-- party's standing with its faction (if any) is high enough. (A function, so the standing itself stays unread.)
+create or replace function public.contract_shown(k uuid) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare x public.contracts;
+begin
+  if public.is_admin() then return true; end if;
+  select * into x from contracts where id = k;
+  if not found or x.status in ('draft', 'withdrawn') or not public.is_member(x.campaign_id) then return false; end if;
+  return x.faction_id is null or x.min_standing is null or public._standing(x.campaign_id, x.faction_id, null) >= x.min_standing;
+end $$;
+revoke all on function public.contract_shown(uuid) from public, anon;
+grant execute on function public.contract_shown(uuid) to authenticated;
+create policy "the party reads the board" on public.contracts for select to authenticated using (public.contract_shown(id));
 create policy "DM posts contracts" on public.contracts for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create or replace function public.contract_take(k uuid, take boolean default true) returns void
@@ -1158,7 +1183,7 @@ language plpgsql security definer set search_path = public as $$
 declare x public.contracts;
 begin
   select * into x from contracts where id = k for update;
-  if not found or x.status in ('draft', 'withdrawn') then raise exception 'That contract isn''t on the board'; end if;
+  if not found or x.status in ('draft', 'withdrawn') or not public.contract_shown(k) then raise exception 'That contract isn''t on the board'; end if;
   perform public._money_member(x.campaign_id);
   if take then
     if x.status <> 'open' then raise exception 'That contract has already been taken'; end if;
@@ -1169,15 +1194,27 @@ begin
   end if;
 end $$;
 
-create or replace function public.contract_close(k uuid, done boolean, pay boolean default true) returns text
+-- closing a contract as done also records who's credited with it (chars: the characters who went; everyone in the
+-- campaign when not given) and who led it (leader; the guild's party leader when not given), for the guild's counts
+drop function if exists public.contract_close(uuid, boolean, boolean);
+create or replace function public.contract_close(k uuid, done boolean, pay boolean default true, chars uuid[] default null, leader uuid default null) returns text
 language plpgsql security definer set search_path = public as $$
-declare x public.contracts;
+declare x public.contracts; who uuid[]; lead uuid;
 begin
   if not public.is_admin() then raise exception 'Only the DM can close a contract'; end if;
   select * into x from contracts where id = k for update;
   if not found then raise exception 'That contract isn''t there any more'; end if;
   if x.status in ('done', 'failed') then raise exception 'That contract is already closed'; end if;
-  update contracts set status = case when done then 'done' else 'failed' end, closed_at = now() where id = k;
+  if done then
+    select coalesce(array_agg(c.id), '{}') into who from characters c where c.campaign_id = x.campaign_id and (chars is null or c.id = any(chars));
+    select c.id into lead from characters c where c.campaign_id = x.campaign_id and c.id = leader;
+    if lead is null and to_regclass('public.guild_members') is not null then
+      select g.character_id into lead from guild_members g join characters c on c.id = g.character_id
+       where c.campaign_id = x.campaign_id and g.leader limit 1;
+    end if;
+  end if;
+  update contracts set status = case when done then 'done' else 'failed' end, closed_at = now(),
+    credited = case when done then who else credited end, led_by = case when done then lead else led_by end where id = k;
   if done and pay and x.reward_cp > 0 then
     perform public._money_lock(x.campaign_id);
     insert into money_tx (campaign_id, character_id, amount_cp, kind, reason) values (x.campaign_id, null, x.reward_cp, 'reward', left('Contract: ' || x.title, 200));
@@ -1185,8 +1222,8 @@ begin
   end if;
   return '';
 end $$;
-revoke all on function public.contract_take(uuid, boolean), public.contract_close(uuid, boolean, boolean) from public, anon;
-grant execute on function public.contract_take(uuid, boolean), public.contract_close(uuid, boolean, boolean) to authenticated;
+revoke all on function public.contract_take(uuid, boolean), public.contract_close(uuid, boolean, boolean, uuid[], uuid) from public, anon;
+grant execute on function public.contract_take(uuid, boolean), public.contract_close(uuid, boolean, boolean, uuid[], uuid) to authenticated;
 
 -- =====================================================================
 --  Handouts: a letter, a note or a picture the DM shows the campaign's players during a session.
@@ -2345,3 +2382,479 @@ create policy "everyone reads the edits" on public.content_edits for select to a
 create policy "DM edits" on public.content_edits for all to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select on public.content_edits to anon;
 grant select, insert, update, delete on public.content_edits to authenticated;
+
+-- =====================================================================
+--  Between sessions (Dec 2026)
+--  Standing (standing.js): the party's standing with each Atlas faction, from −5 to +5, plus a nudge up or down for one
+--    character; every change is logged with its reason and in-world day. Players see standing only with factions
+--    revealed in the Atlas that the DM hasn't hidden. A faction's shops charge 5% less a step above 0 and 5% more a
+--    step below, and won't trade at −4 or below (shop_buy, shop_terms); a faction's contract can need a minimum
+--    standing (contract_shown). Only the DM changes standing (standing_set), or a downtime result does.
+--  The Adventurers' Guild (guild_members): each character's tier, 5 (Novice) to 1 (Legend), and the party leader.
+--  Downtime (downtime.js): the DM opens a break of so many days; each character plans what they do with them (craft,
+--    train a soft skill, work for coin, research, work for a faction, carouse, recover). A plan holds the player's
+--    choices and the result the rules suggest; the DM approves it as it is or changes the result, sends it back with a
+--    note, or turns it down. Closing the break applies every approved result at once and moves the calendar on.
+--    Crafting or training too long for one break carries on in the next (the same project).
+--    A result (downtime_plans.result) can hold:
+--      label     what the purse line says          coin   copper in (pay) or out (a cost, negative)
+--      need      the days the whole job takes (long jobs: items and skill only land once it's done)
+--      items     [{name, qty, notes, ref, q, m, to: 'sheet' | 'stash'}]     skill  {name, ranks}: DM-given ranks
+--      standing  [{faction, delta, who: 'party' | 'char'}]                    handout {title, body}: to the player only
+--      reveal    [Atlas entry ids]                                             recover {hp, statuses}
+-- =====================================================================
+-- (money_tx kind 'downtime', for coin a downtime result pays or costs, is in the shops section's list above)
+
+-- ---------- standing ----------
+create table if not exists public.faction_standing (
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  faction_id  uuid not null references public.atlas(id) on delete cascade,
+  standing    int not null default 0 check (standing between -5 and 5),
+  tweaks      jsonb not null default '{}'::jsonb check (jsonb_typeof(tweaks) = 'object' and length(tweaks::text) <= 4000),
+  hidden      boolean not null default false,
+  updated_at  timestamptz not null default now(),
+  primary key (campaign_id, faction_id)
+);
+create table if not exists public.standing_log (
+  id           bigint generated always as identity primary key,
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  faction_id   uuid not null references public.atlas(id) on delete cascade,
+  character_id uuid references public.characters(id) on delete set null,
+  delta        int not null,
+  after        int not null,
+  reason       text check (reason is null or length(reason) <= 200),
+  game_day     int,
+  by_user      uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at   timestamptz not null default now()
+);
+create index if not exists standing_log_campaign_idx on public.standing_log(campaign_id, id desc);
+
+-- a character's standing with a faction (the party's plus their nudge; ch null: the party's), −5 to +5. Internal:
+-- players read only the standing rows they may see.
+create or replace function public._standing(c uuid, f uuid, ch uuid default null) returns int
+language sql stable security definer set search_path = public as $$
+  select greatest(-5, least(5, coalesce((select s.standing + case when ch is null then 0 else coalesce((s.tweaks->>(ch::text))::int, 0) end
+    from public.faction_standing s where s.campaign_id = c and s.faction_id = f), 0)))
+$$;
+revoke all on function public._standing(uuid, uuid, uuid) from public, anon, authenticated;
+create or replace function public.standing_visible(c uuid, f uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or (public.is_member(c)
+    and exists (select 1 from public.atlas a where a.id = f and a.revealed)
+    and not exists (select 1 from public.faction_standing s where s.campaign_id = c and s.faction_id = f and s.hidden))
+$$;
+revoke all on function public.standing_visible(uuid, uuid) from public, anon;
+grant execute on function public.standing_visible(uuid, uuid) to authenticated;
+
+alter table public.faction_standing enable row level security;
+alter table public.standing_log enable row level security;
+revoke all on public.faction_standing, public.standing_log from anon, authenticated;
+grant select on public.faction_standing, public.standing_log to authenticated;
+grant insert, update, delete on public.faction_standing to authenticated;
+drop policy if exists "standing: the party sees what's shown" on public.faction_standing;
+drop policy if exists "standing: DM keeps it" on public.faction_standing;
+drop policy if exists "standing log: the party sees what's shown" on public.standing_log;
+create policy "standing: the party sees what's shown" on public.faction_standing for select to authenticated using (public.standing_visible(campaign_id, faction_id));
+create policy "standing: DM keeps it" on public.faction_standing for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "standing log: the party sees what's shown" on public.standing_log for select to authenticated using (public.standing_visible(campaign_id, faction_id));
+
+-- move a standing to a new value and log it (ch null: the party's standing; otherwise that character's nudge)
+create or replace function public._standing_move(c uuid, f uuid, ch uuid, val int, why text, gday int) returns int
+language plpgsql security definer set search_path = public as $$
+declare s public.faction_standing; was int; now_ int;
+begin
+  if not exists (select 1 from public.atlas where id = f and kind = 'faction') then raise exception 'That isn''t a faction in the Atlas'; end if;
+  if ch is not null and not exists (select 1 from public.characters where id = ch and campaign_id = c) then raise exception 'That character isn''t in this campaign'; end if;
+  insert into public.faction_standing (campaign_id, faction_id) values (c, f) on conflict do nothing;
+  select * into s from public.faction_standing where campaign_id = c and faction_id = f for update;
+  if ch is null then
+    was := s.standing; now_ := greatest(-5, least(5, coalesce(val, 0)));
+    update public.faction_standing set standing = now_, updated_at = now() where campaign_id = c and faction_id = f;
+  else
+    was := coalesce((s.tweaks->>(ch::text))::int, 0); now_ := greatest(-10, least(10, coalesce(val, 0)));
+    update public.faction_standing set tweaks = case when now_ = 0 then tweaks - ch::text else tweaks || jsonb_build_object(ch::text, now_) end,
+      updated_at = now() where campaign_id = c and faction_id = f;
+  end if;
+  if now_ <> was then
+    insert into public.standing_log (campaign_id, faction_id, character_id, delta, after, reason, game_day)
+    values (c, f, ch, now_ - was, public._standing(c, f, ch), nullif(left(trim(coalesce(why, '')), 200), ''),
+      coalesce(gday, (select day from public.campaign_calendar where campaign_id = c)));
+  end if;
+  return public._standing(c, f, ch);
+end $$;
+revoke all on function public._standing_move(uuid, uuid, uuid, int, text, int) from public, anon, authenticated;
+create or replace function public.standing_set(c uuid, f uuid, val int, ch uuid default null, why text default null, gday int default null) returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM can change standing'; end if;
+  return public._standing_move(c, f, ch, val, why, gday);
+end $$;
+revoke all on function public.standing_set(uuid, uuid, int, uuid, text, int) from public, anon;
+grant execute on function public.standing_set(uuid, uuid, int, uuid, text, int) to authenticated;
+
+-- what a shop charges this character: the % of the shelf price, and whether it trades with them at all
+create or replace function public.shop_terms(sh uuid, ch uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s public.shops; sd int := 0;
+begin
+  select * into s from public.shops where id = sh;
+  if not found then raise exception 'That shop isn''t there any more'; end if;
+  if not (public.is_admin() or (s.open and public.is_member(s.campaign_id) and exists (select 1 from public.characters where id = ch and owner_id = auth.uid()))) then
+    raise exception 'That shop isn''t open to you';
+  end if;
+  if s.faction_id is not null then sd := public._standing(s.campaign_id, s.faction_id, ch); end if;
+  return jsonb_build_object('pct', 100 - 5 * sd, 'refuse', sd <= -4);
+end $$;
+revoke all on function public.shop_terms(uuid, uuid) from public, anon;
+grant execute on function public.shop_terms(uuid, uuid) to authenticated;
+
+-- ---------- the Adventurers' Guild ----------
+create table if not exists public.guild_members (
+  character_id uuid primary key references public.characters(id) on delete cascade,
+  tier         int not null default 5 check (tier between 1 and 5),
+  leader       boolean not null default false,
+  extra        jsonb not null default '{}'::jsonb check (jsonb_typeof(extra) = 'object' and length(extra::text) <= 2000),
+  note         text check (note is null or length(note) <= 300),
+  updated_at   timestamptz not null default now()
+);
+alter table public.guild_members enable row level security;
+revoke all on public.guild_members from anon, authenticated;
+grant select on public.guild_members to authenticated;
+drop policy if exists "guild: the party sees it" on public.guild_members;
+create policy "guild: the party sees it" on public.guild_members for select to authenticated using (public.play_visible(character_id));
+-- the DM sets a character's tier, contracts done before the site counted them (extra: {"5": 3, "4": 12, "led4": 2}),
+-- and whether they're the party's leader (one per campaign)
+create or replace function public.guild_set(ch uuid, t int, lead boolean default false, ext jsonb default '{}'::jsonb, nt text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare camp uuid;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can set guild tiers'; end if;
+  select campaign_id into camp from public.characters where id = ch;
+  if not found then raise exception 'That character has gone'; end if;
+  if ext is null or jsonb_typeof(ext) <> 'object' then ext := '{}'::jsonb; end if;
+  if coalesce(lead, false) and camp is not null then
+    update public.guild_members g set leader = false from public.characters c where c.id = g.character_id and c.campaign_id = camp and g.character_id <> ch;
+  end if;
+  insert into public.guild_members (character_id, tier, leader, extra, note, updated_at)
+  values (ch, greatest(1, least(5, coalesce(t, 5))), coalesce(lead, false), ext, nullif(left(trim(coalesce(nt, '')), 300), ''), now())
+  on conflict (character_id) do update set tier = excluded.tier, leader = excluded.leader, extra = excluded.extra, note = excluded.note, updated_at = now();
+end $$;
+revoke all on function public.guild_set(uuid, int, boolean, jsonb, text) from public, anon;
+grant execute on function public.guild_set(uuid, int, boolean, jsonb, text) to authenticated;
+-- leaving the guild (the DM)
+create or replace function public.guild_remove(ch uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM can do that'; end if;
+  delete from public.guild_members where character_id = ch;
+end $$;
+revoke all on function public.guild_remove(uuid) from public, anon;
+grant execute on function public.guild_remove(uuid) to authenticated;
+
+-- ---------- downtime ----------
+create table if not exists public.downtime_breaks (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  days        int not null check (days between 1 and 365),
+  start_day   int check (start_day is null or start_day between 0 and 100000000),
+  title       text check (title is null or length(title) <= 120),
+  note        text check (note is null or length(note) <= 2000),
+  status      text not null default 'open' check (status in ('open', 'closed')),
+  summary     jsonb check (summary is null or (jsonb_typeof(summary) = 'object' and length(summary::text) <= 20000)),
+  created_at  timestamptz not null default now(),
+  closed_at   timestamptz
+);
+create unique index if not exists downtime_breaks_one_open on public.downtime_breaks(campaign_id) where status = 'open';
+create table if not exists public.downtime_plans (
+  id           uuid primary key default gen_random_uuid(),
+  break_id     uuid not null references public.downtime_breaks(id) on delete cascade,
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  character_id uuid not null references public.characters(id) on delete cascade,
+  kind         text not null check (kind in ('craft', 'train', 'work', 'research', 'faction', 'carouse', 'recover')),
+  days         numeric(6,2) not null check (days > 0 and days <= 365),
+  plan         jsonb not null default '{}'::jsonb check (jsonb_typeof(plan) = 'object' and length(plan::text) <= 6000),
+  result       jsonb not null default '{}'::jsonb check (jsonb_typeof(result) = 'object' and length(result::text) <= 20000),
+  project      uuid not null default gen_random_uuid(),
+  before_days  numeric(7,2) not null default 0 check (before_days >= 0),
+  status       text not null default 'pending' check (status in ('pending', 'returned', 'declined', 'approved', 'done', 'carried', 'short', 'dropped')),
+  dm_note      text check (dm_note is null or length(dm_note) <= 600),
+  outcome      text check (outcome is null or length(outcome) <= 600),
+  created_by   uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists downtime_plans_break_idx on public.downtime_plans(break_id);
+create index if not exists downtime_plans_char_idx on public.downtime_plans(character_id, created_at desc);
+alter table public.downtime_breaks enable row level security;
+alter table public.downtime_plans enable row level security;
+revoke all on public.downtime_breaks, public.downtime_plans from anon, authenticated;
+grant select, update, delete on public.downtime_breaks to authenticated;
+grant select, delete on public.downtime_plans to authenticated;
+drop policy if exists "breaks: the party sees them" on public.downtime_breaks;
+drop policy if exists "breaks: DM changes them" on public.downtime_breaks;
+drop policy if exists "breaks: DM cancels them" on public.downtime_breaks;
+drop policy if exists "plans: the player and the DM" on public.downtime_plans;
+drop policy if exists "plans: the player takes back an open one" on public.downtime_plans;
+create policy "breaks: the party sees them" on public.downtime_breaks for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "breaks: DM changes them" on public.downtime_breaks for update to authenticated using (public.is_admin() and status = 'open') with check (public.is_admin() and status = 'open');
+create policy "breaks: DM cancels them" on public.downtime_breaks for delete to authenticated using (public.is_admin() and status = 'open');
+create policy "plans: the player and the DM" on public.downtime_plans for select to authenticated using (public.is_admin() or public.owns_character(character_id));
+create policy "plans: the player takes back an open one" on public.downtime_plans for delete to authenticated
+  using (public.is_admin() or (public.owns_character(character_id) and status in ('pending', 'returned', 'declined')));
+
+-- the DM opens a break: so many days from today's in-world date. The players hear about it.
+create or replace function public.downtime_open(c uuid, d int, t text default null, n text default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare bid uuid;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can open a break'; end if;
+  if coalesce(d, 0) < 1 or d > 365 then raise exception 'A break is 1 to 365 days'; end if;
+  if exists (select 1 from public.downtime_breaks where campaign_id = c and status = 'open') then raise exception 'A break is already open: close it first'; end if;
+  insert into public.downtime_breaks (campaign_id, days, start_day, title, note)
+  values (c, d, (select day from public.campaign_calendar where campaign_id = c), nullif(left(trim(coalesce(t, '')), 120), ''), nullif(left(trim(coalesce(n, '')), 2000), ''))
+  returning id into bid;
+  perform public.notify((select array_agg(user_id) from public.campaign_members where campaign_id = c), 'downtime',
+    'Downtime', format('%s day%s to plan before the next session', d, case when d = 1 then '' else 's' end), '#tab=down');
+  return bid;
+exception when unique_violation then raise exception 'A break is already open: close it first';
+end $$;
+revoke all on function public.downtime_open(uuid, int, text, text) from public, anon;
+grant execute on function public.downtime_open(uuid, int, text, text) to authenticated;
+
+-- write or rewrite a plan. A player's goes to the DM (and can't carry standing, handouts or Atlas reveals: the DM adds
+-- those); the DM's are approved as they're written. proj: carry on with a long job from an earlier break.
+create or replace function public.downtime_plan_save(pid uuid, brk uuid, ch uuid, k text, d numeric, p jsonb, r jsonb, proj uuid default null) returns public.downtime_plans
+language plpgsql security definer set search_path = public as $$
+declare b public.downtime_breaks; x public.downtime_plans; adm boolean := public.is_admin(); used numeric; done_before numeric := 0;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into b from public.downtime_breaks where id = brk;
+  if not found or b.status <> 'open' then raise exception 'That break has closed'; end if;
+  if not exists (select 1 from public.characters where id = ch and campaign_id = b.campaign_id and (owner_id = auth.uid() or adm)) then
+    raise exception 'That character isn''t yours, or isn''t in this campaign';
+  end if;
+  if k not in ('craft', 'train', 'work', 'research', 'faction', 'carouse', 'recover') then raise exception 'Pick what they''ll do'; end if;
+  d := round(coalesce(d, 0), 2);
+  if d <= 0 then raise exception 'Say how many days'; end if;
+  if p is null or jsonb_typeof(p) <> 'object' then p := '{}'::jsonb; end if;
+  if r is null or jsonb_typeof(r) <> 'object' then r := '{}'::jsonb; end if;
+  if not adm then r := r - 'standing' - 'reveal' - 'handout'; end if;
+  if length(p::text) > 6000 or length(r::text) > 20000 then raise exception 'That plan is too long'; end if;
+  select coalesce(sum(days), 0) into used from public.downtime_plans
+   where break_id = brk and character_id = ch and id is distinct from pid and status not in ('declined', 'dropped');
+  if used + d > b.days then raise exception 'That''s more than the break''s % days (% already planned)', b.days, trim(trailing '.' from trim(trailing '0' from used::text)); end if;
+  if pid is null then
+    if proj is not null then
+      -- a long job waits to be carried on while it has an unfinished part and nothing newer is planned or done
+      if not exists (select 1 from public.downtime_plans where project = proj and character_id = ch and status = 'carried')
+         or exists (select 1 from public.downtime_plans where project = proj and status in ('pending', 'returned', 'approved', 'short', 'done')) then
+        raise exception 'That job isn''t waiting to be carried on';
+      end if;
+      select coalesce(sum(days), 0) into done_before from public.downtime_plans where project = proj and status = 'carried';
+    end if;
+    insert into public.downtime_plans (break_id, campaign_id, character_id, kind, days, plan, result, project, before_days, status)
+    values (brk, b.campaign_id, ch, k, d, p, r, coalesce(proj, gen_random_uuid()), done_before, case when adm then 'approved' else 'pending' end)
+    returning * into x;
+    return x;
+  end if;
+  select * into x from public.downtime_plans where id = pid for update;
+  if not found then raise exception 'That plan has gone'; end if;
+  if x.break_id <> brk or x.character_id <> ch then raise exception 'That plan belongs to another break or character'; end if;
+  if not adm and x.status not in ('pending', 'returned') then raise exception 'Your DM has answered this one; ask them to change it'; end if;
+  update public.downtime_plans set kind = k, days = d, plan = p, result = case when adm then r else r || coalesce((select jsonb_object_agg(key, value) from jsonb_each(x.result) where key in ('standing', 'reveal', 'handout')), '{}'::jsonb) end,
+    status = case when adm then x.status else 'pending' end, updated_at = now()
+   where id = pid returning * into x;
+  return x;
+end $$;
+revoke all on function public.downtime_plan_save(uuid, uuid, uuid, text, numeric, jsonb, jsonb, uuid) from public, anon;
+grant execute on function public.downtime_plan_save(uuid, uuid, uuid, text, numeric, jsonb, jsonb, uuid) to authenticated;
+
+-- the DM answers a plan: approve (with the result changed, if r is given), send back with a note, turn down, or undo
+create or replace function public.downtime_review(pid uuid, verdict text, r jsonb default null, note text default null) returns public.downtime_plans
+language plpgsql security definer set search_path = public as $$
+declare x public.downtime_plans; who uuid;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can do that'; end if;
+  if verdict not in ('approve', 'return', 'decline', 'pending') then raise exception 'Approve, send back or turn down'; end if;
+  select * into x from public.downtime_plans where id = pid for update;
+  if not found then raise exception 'That plan has gone'; end if;
+  if not exists (select 1 from public.downtime_breaks where id = x.break_id and status = 'open') then raise exception 'That break has closed'; end if;
+  if x.status not in ('pending', 'returned', 'approved', 'declined') then raise exception 'That plan is already %', x.status; end if;
+  if r is not null and (jsonb_typeof(r) <> 'object' or length(r::text) > 20000) then raise exception 'That result is too long'; end if;
+  update public.downtime_plans set result = coalesce(r, result),
+    status = case verdict when 'approve' then 'approved' when 'return' then 'returned' when 'decline' then 'declined' else 'pending' end,
+    dm_note = case when verdict in ('return', 'decline') then nullif(left(trim(coalesce(note, '')), 600), '') else null end, updated_at = now()
+   where id = pid returning * into x;
+  if verdict in ('return', 'decline') then
+    select owner_id into who from public.characters where id = x.character_id;
+    perform public.notify(array[who], 'downtime', 'Downtime', case when verdict = 'return' then 'Your DM sent a plan back with a note' else 'Your DM turned a plan down' end, '#tab=down');
+  end if;
+  return x;
+end $$;
+revoke all on function public.downtime_review(uuid, text, jsonb, text) from public, anon;
+grant execute on function public.downtime_review(uuid, text, jsonb, text) to authenticated;
+
+-- a player gives up a long job that was waiting to be carried on (or the DM does)
+create or replace function public.downtime_drop(proj uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare x public.downtime_plans;
+begin
+  select * into x from public.downtime_plans where project = proj and status = 'carried' limit 1;
+  if not found or exists (select 1 from public.downtime_plans where project = proj and status in ('pending', 'returned', 'approved', 'short', 'done')) then
+    raise exception 'That job isn''t waiting any more';
+  end if;
+  if not (public.is_admin() or public.owns_character(x.character_id)) then raise exception 'That isn''t your character''s'; end if;
+  update public.downtime_plans set status = 'dropped', updated_at = now() where project = proj and status = 'carried';
+end $$;
+revoke all on function public.downtime_drop(uuid) from public, anon;
+grant execute on function public.downtime_drop(uuid) to authenticated;
+
+-- a soft skill rank from the DM (character_grants.data.skills), as the character sheet keeps them
+create or replace function public._grant_rank(ch uuid, sk text, n int) returns void
+language plpgsql security definer set search_path = public as $$
+declare g jsonb; arr jsonb; i int;
+begin
+  sk := left(trim(coalesce(sk, '')), 80);
+  if sk = '' or coalesce(n, 0) = 0 then return; end if;
+  insert into public.character_grants (character_id, data, updated_by) values (ch, '{}'::jsonb, auth.uid()) on conflict do nothing;
+  select data into g from public.character_grants where character_id = ch for update;
+  arr := case when jsonb_typeof(g->'skills') = 'array' then g->'skills' else '[]'::jsonb end;
+  select e.i - 1 into i from jsonb_array_elements(arr) with ordinality as e(v, i) where lower(e.v->>'name') = lower(sk) limit 1;
+  if i is null then
+    arr := arr || jsonb_build_array(jsonb_build_object('id', substr(md5(random()::text), 1, 7), 'name', sk, 'ranks', greatest(1, least(5, n))));
+  else
+    arr := jsonb_set(arr, array[i::text, 'ranks'], to_jsonb(greatest(1, least(5, coalesce((arr->i->>'ranks')::int, 0) + n))));
+  end if;
+  update public.character_grants set data = jsonb_set(data, '{skills}', arr), updated_at = now(), updated_by = auth.uid() where character_id = ch;
+end $$;
+revoke all on function public._grant_rank(uuid, text, int) from public, anon, authenticated;
+
+-- apply one approved plan's result. Returns 'done', 'carried' (a long job, not finished yet), 'short' (the purse can't
+-- pay its cost: nothing happens) or 'gone' (the character has left the campaign).
+create or replace function public._downtime_apply(x public.downtime_plans, gday int) returns text
+language plpgsql security definer set search_path = public as $$
+declare r jsonb := x.result; coin bigint; bal bigint; who uuid; fin boolean; it jsonb; st jsonb; nm text; nt text; sid uuid; q int;
+  bits text[] := '{}'; d jsonb; f uuid;
+begin
+  select owner_id into who from public.characters where id = x.character_id and campaign_id = x.campaign_id;
+  if not found then
+    update public.downtime_plans set status = 'declined', outcome = 'The character had left the campaign', updated_at = now() where id = x.id;
+    return 'gone';
+  end if;
+  coin := coalesce(case when jsonb_typeof(r->'coin') = 'number' then round((r->>'coin')::numeric)::bigint end, 0);
+  perform public._money_lock(x.campaign_id);
+  bal := public._money_balance(x.campaign_id, x.character_id);
+  if coin < 0 and bal + coin < 0 then
+    update public.downtime_plans set status = 'short', outcome = format('Not enough coin: it costs %s and the purse has %s', public._money_fmt(-coin), public._money_fmt(bal)), updated_at = now() where id = x.id;
+    return 'short';
+  end if;
+  if coin <> 0 then
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason)
+    values (x.campaign_id, x.character_id, coin, 'downtime', left(coalesce(nullif(r->>'label', ''), 'Downtime'), 200));
+    bits := array_append(bits, (case when coin > 0 then '+' else '−' end || public._money_fmt(abs(coin))));
+  end if;
+  fin := r->>'need' is null or x.before_days + x.days >= coalesce((r->>'need')::numeric, 0);
+  if fin then
+    for it in select v from jsonb_array_elements(case when jsonb_typeof(r->'items') = 'array' then r->'items' else '[]'::jsonb end) as e(v) loop
+      nm := left(trim(coalesce(it->>'name', '')), 120);
+      continue when nm = '';
+      q := greatest(1, least(100000, coalesce((it->>'qty')::int, 1)));
+      if it->>'to' = 'stash' then
+        nt := nullif(left(trim(coalesce(it->>'notes', '')), 200), '');
+        select s.id into sid from public.stash s where s.campaign_id = x.campaign_id and lower(s.name) = lower(nm) and coalesce(s.notes, '') = coalesce(nt, '') limit 1;
+        if sid is null then insert into public.stash (campaign_id, name, qty, notes) values (x.campaign_id, nm, q, nt);
+        else update public.stash s set qty = s.qty + q, updated_at = now() where s.id = sid; end if;
+        insert into public.stash_log (campaign_id, item, qty, character_id, reason) values (x.campaign_id, nm, q, x.character_id, 'Made in downtime');
+        bits := array_append(bits, format('%s%s to the stash', case when q > 1 then q || ' × ' else '' end, nm));
+      else
+        perform public._sheet_inbox(x.character_id, jsonb_strip_nulls((it - 'to') || jsonb_build_object('name', nm, 'qty', q, 'from', coalesce(nullif(it->>'from', ''), 'downtime'))));
+        bits := array_append(bits, format('%s%s on the sheet', case when q > 1 then q || ' × ' else '' end, nm));
+      end if;
+    end loop;
+    if jsonb_typeof(r->'skill') = 'object' and coalesce(r->'skill'->>'name', '') <> '' then
+      perform public._grant_rank(x.character_id, r->'skill'->>'name', coalesce((r->'skill'->>'ranks')::int, 1));
+      bits := array_append(bits, format('+%s rank in %s', coalesce((r->'skill'->>'ranks')::int, 1), r->'skill'->>'name'));
+    end if;
+  end if;
+  for st in select v from jsonb_array_elements(case when jsonb_typeof(r->'standing') = 'array' then r->'standing' else '[]'::jsonb end) as e(v) loop
+    begin f := (st->>'faction')::uuid; exception when others then f := null; end;
+    continue when f is null or coalesce((st->>'delta')::int, 0) = 0;
+    if st->>'who' = 'char' then
+      perform public._standing_move(x.campaign_id, f, x.character_id,
+        coalesce((select (s.tweaks->>(x.character_id::text))::int from public.faction_standing s where s.campaign_id = x.campaign_id and s.faction_id = f), 0) + (st->>'delta')::int,
+        left('Downtime: ' || coalesce(nullif(r->>'label', ''), x.kind), 200), gday);
+    else
+      perform public._standing_move(x.campaign_id, f, null,
+        coalesce((select s.standing from public.faction_standing s where s.campaign_id = x.campaign_id and s.faction_id = f), 0) + (st->>'delta')::int,
+        left('Downtime: ' || coalesce(nullif(r->>'label', ''), x.kind), 200), gday);
+    end if;
+    bits := array_append(bits, 'standing');
+  end loop;
+  if jsonb_typeof(r->'handout') = 'object' and coalesce(trim(r->'handout'->>'title'), '') <> '' then
+    insert into public.handouts (campaign_id, title, body, shown, shown_at, to_users)
+    values (x.campaign_id, left(trim(r->'handout'->>'title'), 120), nullif(left(coalesce(r->'handout'->>'body', ''), 5000), ''), true, now(), array[who]);
+    bits := array_append(bits, 'a handout');
+  end if;
+  if jsonb_typeof(r->'reveal') = 'array' then
+    update public.atlas a set revealed = true where not a.revealed and a.id::text in (select jsonb_array_elements_text(r->'reveal'));
+    if found then bits := array_append(bits, 'Atlas entries revealed'); end if;
+  end if;
+  if jsonb_typeof(r->'recover') = 'object' and (coalesce((r->'recover'->>'hp')::boolean, false) or coalesce((r->'recover'->>'statuses')::boolean, false)) then
+    insert into public.character_play (character_id) values (x.character_id) on conflict do nothing;
+    select data into d from public.character_play where character_id = x.character_id for update;
+    if coalesce((r->'recover'->>'statuses')::boolean, false) then d := d || jsonb_build_object('statuses', '{}'::jsonb); end if;
+    if coalesce((r->'recover'->>'hp')::boolean, false) and (d->>'max') is not null then d := d || jsonb_build_object('hp', (d->>'max')::int); end if;
+    update public.character_play set data = d, updated_by = auth.uid(), updated_at = now() where character_id = x.character_id;
+    bits := array_append(bits, 'rested');
+  end if;
+  update public.downtime_plans set status = case when fin then 'done' else 'carried' end,
+    outcome = left(case when fin then '' else format('%s of %s days done. ', x.before_days + x.days, r->>'need') end || coalesce(array_to_string(bits, ', '), ''), 600),
+    updated_at = now() where id = x.id;
+  return case when fin then 'done' else 'carried' end;
+end $$;
+revoke all on function public._downtime_apply(public.downtime_plans, int) from public, anon, authenticated;
+
+-- the DM closes a break: every approved plan lands, plans still waiting are left out, and the calendar moves on
+create or replace function public.downtime_close(brk uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare b public.downtime_breaks; x public.downtime_plans; res text; cal public.campaign_calendar; lg jsonb;
+  n_done int := 0; n_carried int := 0; n_short int := 0; n_left int := 0; gday int; sm jsonb;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can close a break'; end if;
+  select * into b from public.downtime_breaks where id = brk for update;
+  if not found or b.status <> 'open' then raise exception 'That break has already closed'; end if;
+  gday := case when b.start_day is null then null else b.start_day + b.days end;
+  for x in select * from public.downtime_plans where break_id = brk and status = 'approved' order by created_at loop
+    res := public._downtime_apply(x, gday);
+    if res = 'done' then n_done := n_done + 1; elsif res = 'carried' then n_carried := n_carried + 1; elsif res = 'short' then n_short := n_short + 1; end if;
+  end loop;
+  update public.downtime_plans set status = 'declined', outcome = 'Left out: not answered before the break closed', updated_at = now()
+   where break_id = brk and status in ('pending', 'returned');
+  get diagnostics n_left = row_count;
+  select * into cal from public.campaign_calendar where campaign_id = b.campaign_id for update;
+  if found then
+    lg := cal.log || jsonb_build_array(jsonb_build_object('day', cal.day + b.days, 'text', left(format('%s day%s of downtime%s', b.days, case when b.days = 1 then '' else 's' end,
+      coalesce(': ' || b.title, '')), 200)));
+    while jsonb_array_length(lg) > 200 loop lg := lg - 0; end loop;
+    update public.campaign_calendar set day = day + b.days, log = lg, updated_at = now() where campaign_id = b.campaign_id;
+  end if;
+  sm := jsonb_build_object('done', n_done, 'carried', n_carried, 'short', n_short, 'left', n_left, 'days', b.days,
+    'from', b.start_day, 'to', case when cal.campaign_id is null then null else cal.day + b.days end);
+  update public.downtime_breaks set status = 'closed', closed_at = now(), summary = sm where id = brk;
+  return sm;
+end $$;
+revoke all on function public.downtime_close(uuid) from public, anon;
+grant execute on function public.downtime_close(uuid) to authenticated;
+-- a plan that was short of coin can be tried again once the purse has enough (the DM, after the break)
+create or replace function public.downtime_retry(pid uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare x public.downtime_plans; b public.downtime_breaks;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can do that'; end if;
+  select * into x from public.downtime_plans where id = pid for update;
+  if not found or x.status <> 'short' then raise exception 'That plan isn''t waiting on coin'; end if;
+  select * into b from public.downtime_breaks where id = x.break_id;
+  return public._downtime_apply(x, case when b.start_day is null then null else b.start_day + b.days end);
+end $$;
+revoke all on function public.downtime_retry(uuid) from public, anon;
+grant execute on function public.downtime_retry(uuid) to authenticated;

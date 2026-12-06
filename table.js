@@ -171,6 +171,7 @@ window.HandbookTable = function (H) {
   async function loadShops() {
     if (shopsBusy) return;
     shopsBusy = true;
+    terms.clear();
     const id = campId;
     const s = await sb().from('shops').select('*').eq('campaign_id', id).order('name', { ascending: true });
     if (s.error) { shopsBusy = false; shopsErr = missing(s.error) ? 'missing' : friendly(s.error); shops = []; shopsFor = id; render(); return; }
@@ -186,6 +187,16 @@ window.HandbookTable = function (H) {
     render();
   }
   const shopOf = id => (shops || []).find(s => s.id === id) || null;
+  const SD = () => H.Standing || null;
+  // what a faction's shop charges a character (shop_terms), kept for a minute
+  const terms = new Map();
+  function termsFor(s, ch) {
+    const key = `${s.id}|${ch}|${s.faction_id}`, t = terms.get(key);
+    if (t && (t.busy || Date.now() - t.at < 60000)) return t.busy ? null : t;
+    terms.set(key, { busy: true });
+    sb().rpc('shop_terms', { sh: s.id, ch }).then(r => { terms.set(key, r.error ? { pct: 100, refuse: false, at: Date.now() } : { ...(r.data || {}), at: Date.now() }); render(); });
+    return null;
+  }
 
   function shopsList(box, meta) {
     meta.textContent = '';
@@ -217,6 +228,10 @@ window.HandbookTable = function (H) {
     if (asChar && purseFor !== asChar) loadPurse(asChar);
     const me = chars.find(c => c.id === asChar) || null;
     const rows = stock.filter(k => k.shop_id === s.id);
+    // a faction's shop: what it charges this character, from the party's standing (shop_terms; shop_buy charges the same)
+    const T = s.faction_id && me ? termsFor(s, me.id) : null;
+    const pct = T && T.pct != null ? T.pct : 100, refuse = !!(T && T.refuse);
+    const at = cp => Math.round(cp * pct / 100);
     const buy = async (k, n) => {
       if (!me) { say('Choose who’s buying first.'); render(); return; }
       busy = true; render();
@@ -237,15 +252,15 @@ window.HandbookTable = function (H) {
         el('span', { class: 'nm' }, k.name, (k.quality && k.quality !== 'Normal') || (f && (f.step || f.fx)) ? el('span', { class: 'q' }, ` (${[f && (f.step || f.fx) ? f.matName : '', k.quality !== 'Normal' ? k.quality : ''].filter(Boolean).join(', ')})`) : null,
           stats || k.notes ? el('span', { class: 'sub' }, [stats, k.notes].filter(Boolean).join(' · ')) : null,
           f && f.fx ? el('span', { class: 'sub fx' }, f.fx) : null),
-        el('span', { class: 'pr' }, fmt(k.price_cp)),
+        el('span', { class: 'pr' }, pct !== 100 ? [el('s', { class: 'was', 'aria-label': `usually ${fmt(k.price_cp)}` }, fmt(k.price_cp)), ' ', fmt(at(k.price_cp))] : fmt(k.price_cp)),
         el('span', { class: 'left' }, k.qty == null ? '' : k.qty === 0 ? 'Sold out' : `${k.qty} left`),
-        k.qty === 0 ? el('span') : el('span', { class: 'buy' }, nIn, el('button', { class: 'btn small primary', disabled: busy || !me, onclick: () => buy(k, Math.max(1, parseInt(nIn.value, 10) || 1)) }, 'Buy')));
+        k.qty === 0 ? el('span') : el('span', { class: 'buy' }, nIn, el('button', { class: 'btn small primary', disabled: busy || !me || (refuse && !admin()), onclick: () => buy(k, Math.max(1, parseInt(nIn.value, 10) || 1)) }, 'Buy')));
     });
     // selling: something from the character's inventory, at the shop's share of its price
     const inv = me && me.data && Array.isArray(me.data.items) ? me.data.items.filter(x => x.name && x.qty > 0) : [];
     const pick = inv.find(x => x.id === sellPick) || null;
     const L = pick ? ledgerItem(pick.ref) : null;
-    const worth = pick && L ? Math.floor(priceIn(L, pick.m || (L.fight && L.fight.material)) * qMult(pick.q || 'Normal') * (s.sell_pct / 100)) : null;
+    const worth = pick && L ? Math.floor(priceIn(L, pick.m || (L.fight && L.fight.material)) * qMult(pick.q || 'Normal') * (s.sell_pct / 100) * (200 - pct) / 100) : null;
     const myOffers = offers.filter(o => o.shop_id === s.id && o.status === 'pending' && (admin() || chars.some(c => c.id === o.character_id)));
     const sell = async () => {
       if (!me || !pick) return;
@@ -275,6 +290,10 @@ window.HandbookTable = function (H) {
         admin() ? el('span', { class: 'bs-fine' }, `Prices ${s.price_pct}% of the item list · buys at ${s.sell_pct}%`) : null),
       el('h1', { class: 'd-title' }, s.name),
       s.blurb ? el('p', { class: 'tb-blurb' }, s.blurb) : null,
+      s.faction_id ? el('p', { class: 'tb-faction' + (refuse ? ' refuse' : '') }, `Run by ${SD() ? SD().factionName(s.faction_id).replace(/^A faction$/, 'a faction') : 'a faction'}. `,
+        !me ? (admin() ? 'Choose who’s buying to see their prices.' : '') : !T ? 'Working out your prices…'
+          : refuse ? `They won’t trade with ${me.name}${admin() ? ' (you can still buy for them as the DM)' : ''}.`
+          : pct === 100 ? 'The usual prices for your standing.' : `${me.name} pays ${pct}% for your standing with them.`) : null,
       msgBox(),
       chars.length ? el('div', { class: 'tb-as' },
         el('label', {}, el('span', { class: 'k' }, admin() ? 'For' : 'Buying as'),
@@ -292,7 +311,7 @@ window.HandbookTable = function (H) {
           pick ? el('label', {}, el('span', { class: 'k' }, 'Asking'), el('input', { type: 'text', value: sellAsk, placeholder: worth != null ? fmt(worth * Math.max(1, sellQty)) : 'e.g. 5 gp', 'aria-label': 'Asking price', oninput: e => { sellAsk = e.target.value; } })) : null,
           pick ? el('button', { class: 'btn small', disabled: busy, onclick: sell }, 'Offer it') : null)
           : el('p', { class: 'd-note' }, `${me.name} has nothing in their inventory to sell.`),
-        pick ? el('p', { class: 'hint' }, worth != null ? `The shop pays ${s.sell_pct}% of the item list’s price: ${fmt(worth)} each. You can ask for more or less; the DM decides.` : 'This isn’t on the item list, so write what you’re asking for it; the DM decides.') : null) : null,
+        pick ? el('p', { class: 'hint' }, worth != null ? `The shop pays ${s.sell_pct}% of the item list’s price${pct !== 100 ? `, ${pct < 100 ? 'more' : 'less'} for your standing` : ''}: ${fmt(worth)} each. You can ask for more or less; the DM decides.` : 'This isn’t on the item list, so write what you’re asking for it; the DM decides.') : null) : null,
       myOffers.length ? el('h2', { class: 'section-head' }, admin() ? 'Offers to answer' : 'Your offers') : null,
       myOffers.length ? el('div', { class: 'tb-offers' }, ...myOffers.map(o => el('div', { class: 'tb-offer' },
         el('span', { class: 'nm' }, `${charName(o.character_id)}: ${o.qty > 1 ? o.qty + ' × ' : ''}${o.item.name}${o.item.q ? ` (${o.item.q})` : ''}`),
@@ -358,7 +377,8 @@ window.HandbookTable = function (H) {
       if (!E.name.trim()) { say('Give the shop a name.'); render(); return; }
       busy = true; render();
       const row = { campaign_id: campId, name: E.name.trim().slice(0, 80), place: (E.place || '').trim() || null, blurb: (E.blurb || '').trim() || null,
-        price_pct: Math.max(1, Math.min(1000, parseInt(E.price_pct, 10) || 100)), sell_pct: Math.max(0, Math.min(100, parseInt(E.sell_pct, 10) || 0)), open: !!E.open };
+        price_pct: Math.max(1, Math.min(1000, parseInt(E.price_pct, 10) || 100)), sell_pct: Math.max(0, Math.min(100, parseInt(E.sell_pct, 10) || 0)), open: !!E.open,
+        ...(SD() ? { faction_id: E.faction_id || null } : {}) };
       const r = E.id ? await sb().from('shops').update(row).eq('id', E.id).select().single() : await sb().from('shops').insert(row).select().single();
       busy = false;
       if (r.error) { say(missing(r.error) ? SETUP : friendly(r.error)); render(); return; }
@@ -383,6 +403,9 @@ window.HandbookTable = function (H) {
         f('Prices (% of the item list)', el('input', { type: 'number', class: 'num', min: '1', max: '1000', value: String(E.price_pct), oninput: e => { E.price_pct = e.target.value; } }),
           'Set this for the town, supply and the party’s standing: 100 is the item list’s price. It sets the suggested price as you stock the shelves.'),
         f('Buys from players at (% of the item list)', el('input', { type: 'number', class: 'num', min: '0', max: '100', value: String(E.sell_pct), oninput: e => { E.sell_pct = e.target.value; } }), 'The item list’s usual is 50.'),
+        SD() ? f('Belongs to a faction', el('select', { class: 'select', onchange: e => { E.faction_id = e.target.value || null; } }, el('option', { value: '' }, 'No faction'),
+          ...SD().factions().map(x => el('option', { value: x.id, selected: E.faction_id === x.id }, x.name + (x.revealed ? '' : ' (hidden in the Atlas)')))),
+          'Its prices then move 5% for each step of the buyer’s standing with the faction, and it won’t trade at −4 or below.') : null,
         el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!E.open, onchange: e => { E.open = e.target.checked; } }), ' Open to players')),
       el('div', { class: 'tb-actions' },
         el('button', { class: 'btn primary', disabled: busy, onclick: save }, E.id ? 'Save' : 'Make the shop'),
@@ -405,6 +428,13 @@ window.HandbookTable = function (H) {
     render();
   }
   const STATUS = { draft: 'Draft (only you see it)', open: 'Open', taken: 'Taken', done: 'Done', failed: 'Failed', withdrawn: 'Withdrawn' };
+  // whether the party's leader's guild tier lets the party take a contract (the Charter: their colour and below, one
+  // colour higher with a sponsor)
+  function reachBadge(k) {
+    if (!SD() || k.tier == null) return null;
+    const L = SD().leaderTier(campId), can = L ? SD().canTake(L, k.tier) : 'yes';
+    return can === 'yes' ? null : el('span', { class: 'tb-badge warn' }, can === 'sponsor' ? 'Needs a sponsor' : 'Above your tier');
+  }
   function jobsList(box, meta) {
     meta.textContent = '';
     if (!gate(box, 'Contracts', 'The guild’s contract board for your campaign. Sign in to read it.')) return;
@@ -413,7 +443,9 @@ window.HandbookTable = function (H) {
     if (jobsErr) { box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, jobsErr === 'missing' ? 'The contract board isn’t set up yet' : 'Couldn’t open the board'), jobsErr === 'missing' ? (admin() ? SETUP : 'The DM hasn’t switched it on yet.') : jobsErr)); return; }
     const row = k => el('button', { type: 'button', class: 'tb-row job ' + k.status + (state.pick === k.id ? ' on' : ''), 'aria-current': state.pick === k.id ? 'true' : null, onclick: () => { jobEdit = null; say(''); go({ pick: k.id }, true); } },
       el('span', { class: 'nm' }, k.title),
-      el('span', { class: 'sub' }, [k.tier != null ? `Tier ${k.tier}` : '', k.reward_cp ? fmt(k.reward_cp) : '', k.client || '', k.due_day != null && CAL() && ['open', 'taken'].includes(k.status) ? CAL().dueText(campId, k.due_day) : ''].filter(Boolean).join(' · ')),
+      el('span', { class: 'sub' }, k.tier != null ? el('span', { class: 'gt-chip ' + (SD() ? SD().tierClass(k.tier) : '') }, SD() ? SD().tierText(k.tier) : `Tier ${k.tier}`) : null,
+        [k.reward_cp ? fmt(k.reward_cp) : '', k.client || '', k.faction_id && SD() && !k.client ? SD().factionName(k.faction_id) : '', k.due_day != null && CAL() && ['open', 'taken'].includes(k.status) ? CAL().dueText(campId, k.due_day) : ''].filter(x => x !== '' && x != null).join(' · ')),
+      ['open', 'taken'].includes(k.status) ? reachBadge(k) : null,
       k.status !== 'open' ? el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' ? `Taken by ${nameOf(k.taken_by)}` : STATUS[k.status]) : null);
     const grp = (title, list) => list.length ? el('section', { class: 'tb-grp' }, el('h2', { class: 'section-head' }, title), el('div', { class: 'tb-rows' }, ...list.map(row))) : null;
     box.replaceChildren(el('div', { class: 'tb-list' },
@@ -426,9 +458,23 @@ window.HandbookTable = function (H) {
       grp('Finished', jobs.filter(k => k.status === 'done' || k.status === 'failed').slice(0, 20)),
       !jobs.some(k => admin() || k.status !== 'withdrawn') ? el('div', { class: 'empty' }, admin() ? 'No contracts yet.' : 'Nothing on the board right now.') : null));
   }
-  async function closeJob(k, done, logFn) {
+  // who's credited with a contract marked done (the guild's counts), and who led it
+  let doneAsk = '', doneWho = null, doneLead = '';
+  function creditBox(k) {
+    const ps = SD().chars(campId);
+    if (!ps.length) { SD().load(campId); return el('p', { class: 'bs-fine' }, 'Gathering the party…'); }
+    if (!doneWho) { doneWho = new Set(ps.map(x => x.id)); const l = ps.find(x => (SD().guildOf(campId, x.id) || {}).leader); doneLead = l ? l.id : ''; }
+    return el('div', { class: 'tb-credit' },
+      el('p', { class: 'bs-fine' }, 'Who went? They’re credited with it for their Adventurers’ Guild tier.'),
+      el('div', { class: 'tb-credit-who' }, ...ps.map(x => el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: doneWho.has(x.id), onchange: e => { if (e.target.checked) doneWho.add(x.id); else doneWho.delete(x.id); } }), x.name))),
+      el('label', { class: 'tb-f' }, el('span', { class: 'k' }, 'Led by'), el('select', { class: 'select', onchange: e => { doneLead = e.target.value; } }, el('option', { value: '' }, 'No one in particular'), ...ps.map(x => el('option', { value: x.id, selected: doneLead === x.id }, x.name)))),
+      el('div', { class: 'tb-actions' },
+        el('button', { class: 'btn small primary', disabled: busy, onclick: async () => { const ok = await closeJob(k, true, null, [...doneWho], doneLead || null); if (ok) { doneAsk = ''; doneWho = null; SD().load(campId, true); } } }, k.reward_cp ? `Mark it done and pay ${fmt(k.reward_cp)}` : 'Mark it done'),
+        el('button', { class: 'mini', onclick: () => { doneAsk = ''; doneWho = null; render(); } }, 'Not yet')));
+  }
+  async function closeJob(k, done, logFn, chars, leader) {
     busy = true; render();
-    const r = await sb().rpc('contract_close', { k: k.id, done, pay: true });
+    const r = await sb().rpc('contract_close', { k: k.id, done, pay: true, ...(chars ? { chars, leader: leader || null } : {}) });
     busy = false;
     if (r.error) { say(friendly(r.error)); render(); return false; }
     say(done ? `Done.${r.data ? ` ${r.data} paid into the party account.` : ''}` : 'Marked as failed.', true);
@@ -446,23 +492,28 @@ window.HandbookTable = function (H) {
     const setStatus = async st => { busy = true; render(); const r = await sb().from('contracts').update({ status: st }).eq('id', k.id); busy = false; say(r.error ? friendly(r.error) : st === 'open' ? 'Posted: players can see it.' : 'Withdrawn.', !r.error); await loadJobs(); };
     pane.replaceChildren(...[
       el('button', { class: 'back', onclick: () => go({ pick: '' }, true) }, '← Contracts'),
-      el('div', { class: 'd-kicker' }, k.tier != null ? el('span', { class: 'badge' }, `Tier ${k.tier}`) : null, k.client ? el('span', {}, k.client) : null, el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' ? `Taken by ${nameOf(k.taken_by)}` : STATUS[k.status])),
+      el('div', { class: 'd-kicker' }, k.tier != null ? el('span', { class: 'badge gt-chip ' + (SD() ? SD().tierClass(k.tier) : '') }, SD() ? SD().tierText(k.tier) : `Tier ${k.tier}`) : null, k.client ? el('span', {}, k.client) : null,
+        k.faction_id && SD() ? el('span', {}, SD().factionName(k.faction_id)) : null,
+        el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' ? `Taken by ${nameOf(k.taken_by)}` : STATUS[k.status]), ['open', 'taken'].includes(k.status) ? reachBadge(k) : null),
       el('h1', { class: 'd-title' }, k.title),
       msgBox(),
       el('dl', { class: 'tb-facts' },
         el('dt', {}, 'Reward'), el('dd', {}, k.reward_cp ? fmt(k.reward_cp) : 'None named'),
         k.due_day != null && CAL() ? el('dt', {}, 'Due') : null, k.due_day != null && CAL() ? el('dd', {}, `${CAL().dateText(k.due_day)}${['open', 'taken'].includes(k.status) ? ` (${CAL().dueText(campId, k.due_day).split(' · ')[1] || ''})` : ''}`) : null,
         k.deadline ? el('dt', {}, 'By') : null, k.deadline ? el('dd', {}, k.deadline) : null,
+        admin() && k.faction_id && k.min_standing != null && SD() ? el('dt', {}, 'Shown at') : null, admin() && k.faction_id && k.min_standing != null && SD() ? el('dd', {}, `${SD().label(k.min_standing)} or better with ${SD().factionName(k.faction_id)}`) : null,
+        k.status === 'done' && (k.credited || []).length && SD() ? el('dt', {}, 'Credited') : null, k.status === 'done' && (k.credited || []).length && SD() ? el('dd', {}, (SD().chars(campId).filter(x => (k.credited || []).includes(x.id)).map(x => x.name + (x.id === k.led_by ? ' (led)' : '')).join(', ')) || `${k.credited.length} character${k.credited.length === 1 ? '' : 's'}`) : null,
         el('dt', {}, 'Posted'), el('dd', {}, day(k.created_at))),
       k.details ? el('div', { class: 'tb-details' }, ...String(k.details).split(/\n{2,}/).map(p => el('p', {}, p))) : null,
+      admin() && doneAsk === k.id && SD() ? creditBox(k) : null,
       el('div', { class: 'tb-actions' },
         k.status === 'open' ? el('button', { class: 'btn primary', disabled: busy, onclick: () => take(true) }, 'We’ll take it') : null,
         k.status === 'taken' && (k.taken_by === (user() || {}).id || admin()) ? el('button', { class: 'btn small', disabled: busy, onclick: () => take(false) }, 'Give it up') : null,
-        admin() && (k.status === 'open' || k.status === 'taken') ? el('button', { class: 'btn small primary', disabled: busy, onclick: () => closeJob(k, true) }, k.reward_cp ? `Done: pay ${fmt(k.reward_cp)} to the party` : 'Done') : null,
+        admin() && (k.status === 'open' || k.status === 'taken') ? el('button', { class: 'btn small primary', disabled: busy, onclick: () => { if (SD()) { doneAsk = doneAsk === k.id ? '' : k.id; doneWho = null; render(); } else closeJob(k, true); } }, k.reward_cp ? `Done: pay ${fmt(k.reward_cp)} to the party` : 'Done') : null,
         admin() && (k.status === 'open' || k.status === 'taken') ? el('button', { class: 'btn small', disabled: busy, onclick: () => closeJob(k, false) }, 'Failed') : null,
         admin() && k.status === 'draft' ? el('button', { class: 'btn small primary', disabled: busy, onclick: () => setStatus('open') }, 'Post it on the board') : null,
         admin() && k.status === 'open' ? el('button', { class: 'mini', disabled: busy, onclick: () => setStatus('withdrawn') }, 'Withdraw it') : null,
-        admin() ? el('button', { class: 'mini', onclick: () => { jobEdit = { id: k.id, title: k.title, client: k.client || '', tier: k.tier == null ? '' : String(k.tier), reward: k.reward_cp ? fmt(k.reward_cp) : '', deadline: k.deadline || '', due: k.due_day == null ? null : k.due_day, details: k.details || '', status: k.status }; render(); } }, 'Edit') : null),
+        admin() ? el('button', { class: 'mini', onclick: () => { jobEdit = { id: k.id, title: k.title, client: k.client || '', tier: k.tier == null ? '' : String(k.tier), reward: k.reward_cp ? fmt(k.reward_cp) : '', deadline: k.deadline || '', due: k.due_day == null ? null : k.due_day, details: k.details || '', status: k.status, faction_id: k.faction_id || null, min_standing: k.min_standing == null ? null : k.min_standing }; render(); } }, 'Edit') : null),
     ].filter(Boolean));
     document.title = `${k.title} · Contracts · Player’s Handbook`;
     return true;
@@ -477,7 +528,8 @@ window.HandbookTable = function (H) {
       const tier = E.tier === '' ? null : Math.max(0, Math.min(20, parseInt(E.tier, 10) || 0));
       busy = true; render();
       const row = { campaign_id: campId, title: E.title.trim().slice(0, 120), client: E.client.trim() || null, tier, reward_cp: reward, deadline: E.deadline.trim() || null, due_day: E.due == null ? null : E.due, details: E.details.trim() || null,
-        status: post && E.status === 'draft' ? 'open' : E.status };
+        status: post && E.status === 'draft' ? 'open' : E.status,
+        ...(SD() ? { faction_id: E.faction_id || null, min_standing: E.faction_id && E.min_standing != null ? E.min_standing : null } : {}) };
       const r = E.id ? await sb().from('contracts').update(row).eq('id', E.id).select().single() : await sb().from('contracts').insert(row).select().single();
       busy = false;
       if (r.error) { say(missing(r.error) ? SETUP : friendly(r.error)); render(); return; }
@@ -499,8 +551,16 @@ window.HandbookTable = function (H) {
         f('Title', el('input', { type: 'text', value: E.title, maxlength: '120', placeholder: 'Clear the drowned mill', oninput: e => { E.title = e.target.value; } })),
         f('Client', el('input', { type: 'text', value: E.client, maxlength: '80', placeholder: 'Saltmere council', oninput: e => { E.client = e.target.value; } })),
         el('div', { class: 'tb-two' },
-          f('Guild tier', el('input', { type: 'number', class: 'num', min: '0', max: '20', value: E.tier, oninput: e => { E.tier = e.target.value; } })),
+          SD() ? f('Guild colour', el('select', { class: 'select', onchange: e => { E.tier = e.target.value; } }, el('option', { value: '', selected: E.tier === '' }, 'None'),
+            ...[5, 4, 3, 2, 1].map(t => el('option', { value: String(t), selected: E.tier === String(t) }, SD().tierText(t))),
+            E.tier !== '' && !SD().COLOUR[E.tier] ? el('option', { value: E.tier, selected: true }, `Tier ${E.tier}`) : null), 'From the Guild’s Charter: Green jobs for Tier 5 and up, Blue for Tier 4, Red for 3, Black for 2, Gold for 1.')
+            : f('Guild tier', el('input', { type: 'number', class: 'num', min: '0', max: '20', value: E.tier, oninput: e => { E.tier = e.target.value; } })),
           f('Reward', el('input', { type: 'text', value: E.reward, placeholder: '250 gp', oninput: e => { E.reward = e.target.value; } }), 'Paid into the party account when you mark it done.')),
+        SD() ? el('div', { class: 'tb-two' },
+          f('For a faction', el('select', { class: 'select', onchange: e => { E.faction_id = e.target.value || null; render(); } }, el('option', { value: '' }, 'No faction'),
+            ...SD().factions().map(x => el('option', { value: x.id, selected: E.faction_id === x.id }, x.name + (x.revealed ? '' : ' (hidden in the Atlas)'))))),
+          E.faction_id ? f('Players see it at', el('select', { class: 'select', onchange: e => { E.min_standing = e.target.value === '' ? null : Number(e.target.value); } }, el('option', { value: '', selected: E.min_standing == null }, 'Any standing'),
+            ...[-3, -2, -1, 0, 1, 2, 3, 4, 5].map(n => el('option', { value: String(n), selected: E.min_standing === n }, `${SD().label(n)} or better`))), 'Below it, the contract isn’t on their board.') : null) : null,
         f('Deadline', el('input', { type: 'text', value: E.deadline, maxlength: '60', placeholder: 'Before the spring tide', oninput: e => { E.deadline = e.target.value; } })),
         CAL() ? el('div', { class: 'tb-f' }, el('span', { class: 'k' }, 'Due on the calendar'),
           E.due == null ? el('button', { type: 'button', class: 'mini', onclick: () => { const t = CAL().today(campId); E.due = (t == null ? CAL().toDay(1375, 1, 1) : t) + 7; render(); } }, 'Pick a day')
@@ -871,7 +931,12 @@ window.HandbookTable = function (H) {
     if (jobsFor !== c && !jobsBusy) loadJobs();
     const live = (jobs || []).filter(k => k.status === 'open' || k.status === 'taken');
     const card = (title, ...kids) => el('section', { class: 'lab-card ss-card' }, el('h2', { class: 'section-head' }, title), ...kids);
+    const dt = H.Downtime ? H.Downtime.waitingCount(c) : null;
     return {
+      downtime: dt ? card('Downtime', dt.days
+        ? el('p', {}, `A ${dt.days}-day break is open: ${dt.pending} plan${dt.pending === 1 ? '' : 's'} waiting for you, ${dt.approved} approved.`)
+        : el('p', { class: 'd-note' }, 'No break open. Between sessions, open one so players can plan crafting, training, work and research.'),
+        el('button', { class: 'btn small', onclick: () => go({ tab: 'down' }, true) }, dt.days ? 'Answer the plans' : 'Open a break')) : null,
       handouts: card('Handouts', dmHandoutsCard(c, logFn)),
       next: card('Next session', dmNextCard(c)),
       contracts: card('Contracts', jobsErr === 'missing' ? el('p', { class: 'd-note' }, SETUP)
@@ -998,6 +1063,8 @@ window.HandbookTable = function (H) {
     else if (state.tab === 'cal') { if (CAL()) CAL().page(box, meta, { gate, campSel, campId: () => campId }); else box.replaceChildren(el('div', { class: 'empty' }, 'calendar.js didn’t load.')); }
     else if (state.tab === 'story') { if (H.Story) H.Story.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'story.js didn’t load.')); }
     else if (state.tab === 'screen') screenView(box, meta);
+    else if (state.tab === 'down') { if (H.Downtime) H.Downtime.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'downtime.js didn’t load.')); }
+    else if (state.tab === 'stand') { if (H.Standing) H.Standing.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'standing.js didn’t load.')); }
   }
   function renderDetail(pane) {
     if (state.tab === 'party') return false;

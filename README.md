@@ -146,6 +146,9 @@ where email = 'YOUR-EMAIL-HERE';
 | Move battle map tokens | their own character's | any |
 | Add maps, tokens and fog; hide enemies | – | ✓ |
 | Place and remove spell templates | their own | any |
+| Plan downtime | their own characters' (until answered) | any; approves, changes, closes the break |
+| See faction standing | revealed factions the DM hasn't hidden | all |
+| Change standing and guild tiers | – | ✓ |
 
 These rules are enforced by the database (row-level security in `setup.sql`), not just hidden in the page.
 
@@ -301,11 +304,12 @@ This is enforced by the database (row-level security on `atlas`, `atlas_dm` and 
 - **Table dice:** roll for the table or in secret; the campaign's dice log is underneath.
 - **End of the session:** fights started, entries revealed, coin paid out, items handed out and levels given are noted as you go. **Write the recap** turns them into a draft you can edit, then **Post to Notes** adds it to a new session (or an existing one) for the players.
 - **Character rules:** how players in this campaign roll stats, and how many rerolls they get.
-- **Contracts:** what's on the board or taken, with **Done** (pays the reward into the party account) and **Failed**. Both go into the recap.
+- **Contracts:** what's on the board or taken, with **Done** (pays the reward into the party account and credits everyone in the campaign for their guild tier) and **Failed**. Both go into the recap.
+- **Downtime:** whether a break is open, how many plans wait for you and how many are approved, with a button to the Downtime page.
 - **Next session:** offer dates (and where), see who said yes, maybe or no, and **Pick this one**. Players answer on their home page and in Notes, and see the picked date there.
 - **Handouts:** write a letter or note, add a picture (shrunk before it's sent) or a link, then **Show it now** or **Save for later** and **Show** it when the moment comes. Shown handouts go into the recap.
 - Starting a fight from here also lets the campaign's players follow it on their phones; in the combat tracker, **Players follow it in** picks the campaign (or nobody).
-- **Backup:** **Download everything** saves the whole database as one JSON file (campaigns, sessions, notes, characters, live sheets, party money, the atlas with your notes and pins, and these plans). The bestiary isn't in it; that's in `bestiary-data`.
+- **Backup:** **Download everything** saves the whole database as one JSON file: campaigns, sessions, notes, characters, live sheets, party money and the stash, shops and contracts, the atlas with your notes and pins, companions, the calendar, quests, the hall of heroes, sounds, downtime, standing, guild tiers, your monsters and these plans. The bestiary and final classes aren't in it (they're in `bestiary-data` and `finals-data`), nor the push notification secret.
 
 The plan saves as you go, in a `dm_store` table only the admin account can read. Files: `session.js`. **Setting it up (once):** run the latest `supabase/setup.sql`.
 
@@ -344,12 +348,17 @@ The **Shops** tab (under Party) lists the shops open in the campaign. The DM mak
 - **Buying:** choose the character, how many and **Buy**. The coin comes out of that character's purse at once (it has to be there), stock goes down, and the item waits on the sheet to add to the inventory.
 - **Selling:** pick something from the character's inventory and an asking price (the shop's share of the item list's price is suggested). It leaves the sheet while the offer stands. The DM **Pays it** (the coin goes into the purse) or **Turns it down** (it goes back on the sheet); the player can **Take it back** before then.
 - Everything is in the shop's **Recent sales** and in Party money.
+- **A faction's shop:** a shop can **belong to a faction** (an Atlas entry of kind Faction). Its prices then move with the buyer's standing (see Standing): 5% less for each step above Neutral, 5% more for each step below, and at −4 or below it won't trade at all (the DM can still buy for a character). The database charges this when someone buys (`shop_buy`), and the page shows each price for the chosen character, crossed out from the shelf price, with what the shop pays for things moving the same way. `shop_terms` tells the page what a character pays.
 
 Files: `table.js`. Buying, offers and answers go through `shop_buy`, `shop_offer`, `shop_offer_answer` and `shop_offer_cancel` in `setup.sql`.
 
 ## Contracts
 
-The **Contracts** tab is the guild's board for the campaign. The DM writes a contract (title, client, guild tier, reward, deadline, an optional due day on the calendar, details), saves it as a draft or **posts** it. Players see posted contracts and **take** one (or give it up). When the DM marks it **done**, the reward goes into the party account; **failed** pays nothing. Drafts and withdrawn contracts are only seen by the DM.
+The **Contracts** tab is the guild's board for the campaign. The DM writes a contract (title, client, guild colour, reward, deadline, an optional due day on the calendar, details), saves it as a draft or **posts** it. Players see posted contracts and **take** one (or give it up). When the DM marks it **done**, the reward goes into the party account; **failed** pays nothing. Drafts and withdrawn contracts are only seen by the DM.
+
+- **Guild colour:** from the Adventurers' Guild Charter: Green (Tier 5), Blue (4), Red (3), Black (2), Gold (1). A contract saved with another number before keeps it and shows as "Tier N". The board marks a job above what the party leader's tier allows: **Needs a sponsor** one colour up, **Above your tier** beyond that.
+- **For a faction:** a contract can belong to a faction and be shown only at a standing (for example Friendly (+1) or better). Below it, players don't see it at all and can't take it (`contract_shown` in `setup.sql`); the DM always sees it.
+- **Done:** the DM ticks who went and who led before it's marked done. They're credited with it for their guild tier (`contracts.credited`, `contracts.led_by`). The session screen's **Done** credits everyone in the campaign, led by the party leader.
 
 ## Calendar
 
@@ -363,6 +372,37 @@ The **Contracts** tab is the guild's board for the campaign. The DM writes a con
 - The date is also on the home page (**Today**) and the table screen. A contract with a due day shows "Due 22 Aurennis · 12 days left" on the board.
 
 It needs the `campaign_calendar`, `calendar_events` and `atlas_scale` tables and the contracts' `due_day` column from the latest `supabase/setup.sql`.
+
+## Downtime (Party → Downtime)
+
+What each character does between sessions (`downtime.js`).
+
+- **A break (DM):** **Open a break** of so many days (1 to 365), with an optional name and a note to the players (where they are, who can teach what). It starts on the campaign's in-world date. Players get a notification. **Change it** edits the days, name or note; **Cancel it** throws it away with its plans. One break per campaign at a time.
+- **Planning (players, or the DM for them):** each character plans their days, up to the break's length, in one or more activities. The page works out the numbers:
+  - **Craft:** any item with a recipe, its materials, quality, how many, tools (have, hire, buy), a rented forge or workshop and the Artisan feat, as on the Crafting page, at the character's own rank in the item's skills (from their sheet). The time is rounded up to quarter days. The whole cost is paid when the work starts. Bought tools come too. The item lands on the character's sheet (to add to the inventory, like a shop purchase) or in the party stash.
+  - **Train:** one more rank in a soft skill: 20 days × the new rank, and a teacher at 5 sp a week × the new rank, paid for the days spent. The player names the teacher (a rank above the rank trained to). Renown limits are checked and shown as warnings. The rank arrives as a rank from the DM (the sheet's DM-given ranks), so the sheet's rank rules still judge it.
+  - **Work:** a day's pay by the rank of the skill used: 20 cp untrained, 2 sp Trained, 5 sp Expert, 20 sp Master, 1 gp Grandmaster, 5 gp Legendary.
+  - **Research:** a question, where and how, and any coin spent. The DM writes what they find.
+  - **Faction work:** errands for a faction the party knows. The DM decides what it does for standing.
+  - **Carouse:** where, and the coin spent. The DM writes what they hear.
+  - **Recover:** rest; full HP and statuses cleared.
+- **Answering (DM):** each plan shows what it will do if approved. **Approve** it as it is, or **Open it** to change the result: coin in or out, items (to the sheet or the stash), a soft skill rank, standing changes (the party's, or one character's), a private handout to that player, Atlas entries to reveal (the Atlas is shared by every campaign), and rest. **Send it back** (with a note) or **Turn it down**. **Approve all as they are** approves every waiting plan. A player can change or take back a plan until it's answered; their plans can't carry standing, handouts or reveals, which only the DM adds.
+- **Closing (DM):** **Close the break** applies every approved plan at once in the database, moves the calendar on by the break's days (with a line in its log) and leaves out plans nobody answered. A plan whose purse can't pay its cost waits as **Short of coin**; **Try again** under Earlier breaks once there's coin. Coin goes through the purse's history as **Downtime**.
+- **Long jobs:** crafting or training that needs more days than the break has carries on: in the next break the player presses **Carry on** (it starts with the days already done) or **Give it up**. What's made or learned lands when the last day is done.
+- **Earlier breaks** keep every plan and what came of it. The home page has a Downtime line while a break is open; the session screen a Downtime card.
+
+It needs the `downtime_breaks` and `downtime_plans` tables and the `downtime_*` functions from the latest `supabase/setup.sql`. The rules (rates and days) are at the top of `downtime.js`.
+
+## Standing (Party → Standing)
+
+Where the party stands with the world (`standing.js`), in three parts.
+
+- **Factions:** the party's standing with each Atlas faction, from −5 to +5: Nemesis, Hostile, Unfriendly, Distrusted, Wary, Neutral, Friendly, Trusted, Honoured, Revered, Exalted (the DM can rename them under **Names of the steps**, kept in `site_settings`, key `standing`). The DM adds a faction from the Atlas, moves the party's standing with **−1** and **+1**, and can nudge one character up or down on top of the party's (shown as "+1 → Trusted (+2)"), with an optional reason. Every change is logged with the in-world day under **What changed**. Players see factions that are revealed in the Atlas and that the DM has added and not hidden (**Hide from players**). A faction's Atlas entry shows the party's standing too.
+  - What it does: a faction's shops charge 5% less a step above Neutral and 5% more a step below, and won't trade at −4 or below (Shops); a faction's contracts can need a standing (Contracts); downtime results can change it.
+- **Adventurers' Guild:** each character's tier from the Charter: 5 Basic Member (Novice), 4 Junior Member (Apprentice), 3 Full Member (Journeyman), 2 Senior Member (Veteran), 1 Elite Member (Legend), with their colour and token, and the party leader. The party can take jobs up to the leader's colour, and one colour higher with a sponsor. Each card counts the finished contracts the character is credited with by colour (and how many they led) against what the next tier asks: 10 Green for Tier 4; 20 Blue with 5 led for Tier 3; 15 Red with 8 led and 1 sponsored Black for Tier 2; Tier 1 can't be counted towards. The DM sets the tier (**Add to the Guild**, **Change**), the leader, a note, and contracts done before the site counted them. Promotion stays with the DM.
+- **Renown:** each character's Renown (1 + level ÷ 10) and its title, from the Core rules. Renown itself doesn't change here.
+
+Only the DM changes standing (`standing_set`) and guild tiers (`guild_set`, `guild_remove`). It needs the `faction_standing`, `standing_log` and `guild_members` tables and the new columns on `shops` and `contracts` from the latest `supabase/setup.sql`.
 
 ## Handouts and the next session
 
@@ -418,7 +458,7 @@ On the **Session** screen, the **Discord** card links a campaign to a Discord ch
 
 ## Phone notifications
 
-Players can get notifications on their phone or computer for handouts the DM shows them, dates offered or picked for the next session, money requests (and answers to their own), and their turn in a fight. Each device turns them on in **Settings → Notifications** and picks which. On an iPhone or iPad the site has to be added to the Home Screen first.
+Players can get notifications on their phone or computer for handouts the DM shows them, dates offered or picked for the next session, money requests (and answers to their own), their turn in a fight, and downtime (a break opening, or a plan sent back or turned down). Each device turns them on in **Settings → Notifications** and picks which. On an iPhone or iPad the site has to be added to the Home Screen first.
 
 **Setting it up (DM, once):**
 
@@ -428,7 +468,7 @@ Players can get notifications on their phone or computer for handouts the DM sho
 4. Deploy the function in `supabase/functions/notify`: `supabase functions deploy notify --no-verify-jwt` (or make a function called `notify` in the dashboard, paste in `index.ts`, and turn Verify JWT off).
 5. On the site, **Settings → Notifications → Set up notifications**: paste the public key and the secret and save. The function's address fills itself in.
 
-How it works: each device's subscription is saved in `push_subs` (only its owner can see it). Triggers on `handouts`, `next_session`, `money_requests` and `fight_view` call `notify()`, which posts to the function with the secret; the function sends the pushes and forgets devices that have gone. The public key is in `app_config`; the function's address and secret in `push_config`, which nobody can read.
+How it works: each device's subscription is saved in `push_subs` (only its owner can see it). Triggers on `handouts`, `next_session`, `money_requests` and `fight_view`, and the downtime functions, call `notify()`, which posts to the function with the secret; the function sends the pushes and forgets devices that have gone. The public key is in `app_config`; the function's address and secret in `push_config`, which nobody can read.
 
 ## Edit content (DM only)
 
@@ -442,7 +482,7 @@ Edits are kept in Supabase (`content_edits`, which everyone can read and only th
 
 ## Crafting
 
-The **Crafting** tab (under Handbook) is for players: pick an item, its materials and a quality for an estimate of what it costs to commission, what it costs to make yourself, what it's worth and what a merchant pays if you make and sell it, how long it takes and how much it weighs. **Your rank** in the item's Crafting skills is a field: Expert and up work in half the time (Soft skills: Expert), and a merchant pays 80% of the materials and forge or service fees plus a share of the workmanship that grows with rank (Trained 50%, Expert 60%, Master 70%, Grandmaster 80%, Legendary 90%). Exotic metal smithing and rare-wood carving are part of a commission's price but free if you make it yourself (you're the smith); a warning shows when the rules need Grandmaster for the material (Smithing, Woodworking). Time is kept in part days. Making it yourself costs the materials and any special work, plus a rented forge (metal items, by the day) or workshop (by the week) if you tick it; anything paid by the day (the forge, divine forge access) uses the cheapest mix of days, week passes (5 days' price) and 30-day passes (18 days' price), and the tools for each Crafting skill the item needs: already yours, hired (about a tenth of their price a week) or bought. The Artisan feat halves the materials for the skill you pick. **Copy a link to this estimate** gives a link that opens the same choices for someone else. It uses the item list, recipes and maths from the Market Price Ledger, priced for an ordinary market, without the ledger's town settings or enchantments. Choices are remembered in the browser.
+The **Crafting** tab (under Handbook) is for players: pick an item, its materials and a quality for an estimate of what it costs to commission, what it costs to make yourself, what it's worth and what a merchant pays if you make and sell it, how long it takes and how much it weighs. **Your rank** in the item's Crafting skills is a field: Expert and up work in half the time (Soft skills: Expert), and a merchant pays 80% of the materials and forge or service fees plus a share of the workmanship that grows with rank (Trained 50%, Expert 60%, Master 70%, Grandmaster 80%, Legendary 90%). The same estimate prices crafting in Downtime, at the character's own rank. Exotic metal smithing and rare-wood carving are part of a commission's price but free if you make it yourself (you're the smith); a warning shows when the rules need Grandmaster for the material (Smithing, Woodworking). Time is kept in part days. Making it yourself costs the materials and any special work, plus a rented forge (metal items, by the day) or workshop (by the week) if you tick it; anything paid by the day (the forge, divine forge access) uses the cheapest mix of days, week passes (5 days' price) and 30-day passes (18 days' price), and the tools for each Crafting skill the item needs: already yours, hired (about a tenth of their price a week) or bought. The Artisan feat halves the materials for the skill you pick. **Copy a link to this estimate** gives a link that opens the same choices for someone else. It uses the item list, recipes and maths from the Market Price Ledger, priced for an ordinary market, without the ledger's town settings or enchantments. Choices are remembered in the browser.
 
 ## Item list
 

@@ -11,7 +11,7 @@ window.HandbookNotify = function (H) {
   const friendly = e => (Notes && Notes.friendly ? Notes.friendly(e) : String((e && e.message) || e));
   const missing = e => /does not exist|schema cache|relation .* not|could not find the function/i.test(String((e && e.message) || e || ''));
   const SETUP = 'Run the latest supabase/setup.sql in the Supabase SQL editor, then reload.';
-  const KINDS = [['handout', 'Handouts the DM shows you'], ['session', 'Dates for the next session'], ['money', 'Money requests and answers'], ['turn', 'Your turn in a fight']];
+  const KINDS = [['handout', 'Handouts the DM shows you'], ['session', 'Dates for the next session'], ['money', 'Money requests and answers'], ['turn', 'Your turn in a fight'], ['downtime', 'Downtime: a break opens, or a plan comes back']];
   const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const iosNotInstalled = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) && !navigator.standalone;
 

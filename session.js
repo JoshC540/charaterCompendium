@@ -420,7 +420,9 @@ window.HandbookSession = function (H) {
   /* ---------- backup ---------- */
   const TABLES = ['profiles', 'campaigns', 'campaign_members', 'sessions', 'notes', 'characters', 'character_play', 'money_tx', 'money_requests', 'money_votes', 'atlas', 'atlas_dm', 'atlas_pins', 'dm_store',
     'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
-    'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access'];
+    'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access',
+    'fight_view', 'companions', 'campaign_calendar', 'calendar_events', 'atlas_scale', 'made_monsters', 'quests', 'quest_secrets', 'heroes', 'sounds', 'campaign_discord', 'push_subs', 'app_config', 'content_edits',
+    'faction_standing', 'standing_log', 'guild_members', 'downtime_breaks', 'downtime_plans'];
   // when the last backup was made (dm_store "backup"): the free Supabase plan keeps no backups, so the page nudges
   // when it's been more than two weeks
   let lastBackup, lastBackupAuto = false, lastBackupBusy = false;
@@ -505,7 +507,7 @@ window.HandbookSession = function (H) {
       backupNudge(),
       msg ? el('p', { class: 'notes-msg' + (/^(Done|Revealed|Hidden|Saved|Posted|\d|.*paid into|.*in the party stash)/.test(msg) ? ' ok' : ''), role: 'status' }, msg) : null,
       el('div', { class: 'lab-cols' },
-        el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard(), discordCard()),
+        el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, T ? T.downtime : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard(), discordCard()),
         el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, revealCard(), lootCard(), rollsCard(), diceCard(), notesCard(), backupCard()))));
   }
 

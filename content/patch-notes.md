@@ -7,7 +7,19 @@
 
 # 2026
 
-<!-- HIDDEN: the 4 and 5 Dec 2026 notes. Delete this line and the "ends here" line below to show them again.
+## 6 Dec 2026
+
+- **Downtime:** — → a Downtime page under Party: when your DM opens a break between sessions, plan your character's days (craft, train a soft skill, work for coin, research, work for a faction, carouse or recover); your DM answers each plan, and when the break closes what you made, learned and earned lands on your sheet and in your purse, and the calendar moves on
+- **Soft skills:** ranks only from levels and milestone boons → also from training in downtime with a teacher a rank above: 20 days × the new rank, 5 sp a week × the new rank
+- **Working for coin:** — → a day's pay by your rank in the skill: 20 cp untrained, 2 sp Trained, 5 sp Expert, 20 sp Master, 1 gp Grandmaster, 5 gp Legendary
+- **Long jobs:** — → crafting or training that needs more days than a break carries on in the next one
+- **Standing:** — → a Standing page under Party: your party's standing with the factions you know, from Nemesis (−5) to Exalted (+5), with what changed and when
+- **Shops:** the same prices whatever your standing → a faction's shops charge 5% less for each step above Neutral and 5% more for each step below, and won't trade with you once you're Hostile
+- **Contracts:** a guild tier number → the Guild's colours, Green to Gold, with jobs above your leader's tier marked; some contracts only reach the board once your standing with their faction is high enough
+- **Adventurers' Guild:** — → each character's guild tier, the party leader, and the contracts that count towards the next tier, on the Standing page
+- **Renown:** — → each character's Renown and title on the Standing page
+- **Notifications:** — → downtime: when a break opens, or a plan comes back from your DM
+- **Colours:** the green for open, approved and done was faint in the dark themes → it follows the theme
 
 ## 5 Dec 2026
 
@@ -43,7 +55,6 @@
 - **Quick build:** — → pick a race, a class and a level on the Characters tab and get a finished character, stats rolled and choices made, ready to tweak and save
 - **Ready-made characters:** — → the DM can build a character and hand it to you for a one-shot, or as an ally or a stand-in
 
-HIDDEN 4–5 Dec 2026 ends here -->
 
 ## 3 Dec 2026
 

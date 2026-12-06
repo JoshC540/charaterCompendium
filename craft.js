@@ -85,11 +85,11 @@ window.HandbookCraft = function (H) {
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : w.endsWith('s') ? 'es' : 's'}`;
 
   // the skills this item needs, each with its tools, in recipe order
-  function skillsOf(rec) {
+  function skillsOf(rec, o = S) {
     const out = [];
     for (const c of data.materialOrder) {
       if (!rec[c]) continue;
-      const [skill, toolName] = skillFor(c, S.item);
+      const [skill, toolName] = skillFor(c, o.item);
       const tool = data.byName.get(toolName);
       const have = out.find(s => s.skill === skill);
       if (have) have.mats.push(c); else out.push({ skill, tool, mats: [c] });
@@ -97,25 +97,26 @@ window.HandbookCraft = function (H) {
     return out;
   }
 
-  function calc() {
-    const D = data, base = D.byId.get(S.item), rec = D.recipes[S.item];
+  // the estimate for a set of choices (o: the page's own, or Downtime's for a character's crafting)
+  function calc(o = S) {
+    const D = data, base = D.byId.get(o.item), rec = D.recipes[o.item];
     if (!base || !rec) return null;
-    const q = D.qualities[S.q] || D.qualities[2];
-    const skills = skillsOf(rec);
-    const art = skills.some(s => s.skill === S.artisan) ? S.artisan : '';   // remembered per skill, used only if this item needs it
+    const q = D.qualities[o.q] || D.qualities[2];
+    const skills = skillsOf(rec, o);
+    const art = skills.some(s => s.skill === o.artisan) ? o.artisan : '';   // remembered per skill, used only if this item needs it
     let std = 0, kgTot = 0, matTotal = 0, ownMats = 0, diff = 1;
     const mats = [], needs = [], notes = [];
     for (const c of D.materialOrder) {
       if (!rec[c]) continue;
       const sd = D.byId.get(D.standardMaterials[c]);
-      let m = D.byId.get(S.mats[c]);
+      let m = D.byId.get((o.mats || {})[c]);
       if (!m || m.mat !== c) m = sd;
       const kg = rec[c];
       kgTot += kg; std += kg * perKg(sd);
       const cost = kg * perKg(m);
       matTotal += cost;
       // Artisan: work in your chosen Crafting skill costs half the materials
-      const artisan = art && skillFor(c, S.item)[0] === art;
+      const artisan = art && skillFor(c, o.item)[0] === art;
       ownMats += artisan ? cost / 2 : cost;
       mats.push({ c, kg, m, cost, artisan });
       diff = Math.max(diff, D.workmanship[m.tier] || 1);
@@ -131,10 +132,10 @@ window.HandbookCraft = function (H) {
     /* Time is kept in part days, not rounded up per item: rounding a one-day dagger up to two days at Good quality
        cost more forge rent than the better work earned, so better quality could make less profit. */
     const baseDays = Math.max(0.25, 0.6 * Math.sqrt(labour / 100));
-    const days = baseDays * QUALITY_TIME[S.q] * diff;
-    const n = Math.max(1, Math.min(100, S.qty | 0 || 1));
+    const days = baseDays * QUALITY_TIME[o.q] * diff;
+    const n = Math.max(1, Math.min(100, o.qty | 0 || 1));
     // making it yourself: an Expert or better works in half the time (Soft skills: Expert)
-    const rank = S.rank, myDays = days * (rank >= 2 ? 0.5 : 1), allDays = myDays * n;
+    const rank = Math.max(1, Math.min(5, +o.rank || 1)), myDays = days * (rank >= 2 ? 0.5 : 1), allDays = myDays * n;
     /* Special work: a smith's exotic-metal or rare-wood work (skilled: you do it yourself if you make it),
        a service per item (dragonfire forging), or a place paid by the day (divine forge access). */
     const fees = needs.map(nm => { const sv = D.byName.get(nm); if (!sv || !sv.cp) return null;
@@ -150,10 +151,10 @@ window.HandbookCraft = function (H) {
       : { what: 'workshop', item: D.byName.get('Workshop rental (week)'), per: 7 };
     place.day = place.item ? place.item.cp / place.per : 0;
     const placeStay = place.per === 1 ? stay(allDays, place.day) : { cost: place.day * allDays, label: when(allDays) };
-    const rent = S.rent ? placeStay.cost : 0;
+    const rent = o.rent ? placeStay.cost : 0;
     const weeks = Math.max(1, Math.ceil(allDays / 7));
     const tools = skills.filter(s => s.tool).map(s => {
-      const how = S.tools[s.skill] || 'have';
+      const how = (o.tools || {})[s.skill] || 'have';
       const hireWeek = Math.max(1, Math.round(s.tool.cp * HIRE_SHARE));
       return { ...s, how, hireWeek, cost: how === 'buy' ? s.tool.cp : how === 'hire' ? hireWeek * weeks : 0 };
     });
@@ -164,7 +165,7 @@ window.HandbookCraft = function (H) {
     // the rules: exotic metals are Grandmaster Smithing, ironwood and living wood Grandmaster Woodworking
     const warn = [];
     for (const x of mats) if (x.m.tier >= 3 && rank < 4) {
-      const sk = skillFor(x.c, S.item)[0];
+      const sk = skillFor(x.c, o.item)[0];
       if (sk === 'Smithing') warn.push(`Working ${matName(x.m)} needs Grandmaster Smithing.`);
       else if (sk === 'Woodworking') warn.push(`Working ${matName(x.m)} needs Grandmaster Woodworking.`);
     }
@@ -305,5 +306,17 @@ window.HandbookCraft = function (H) {
     document.title = 'Crafting · Player’s Handbook';
   }
 
-  return { renderList, init: () => {} };
+  /* For Downtime: the item list and the same estimate for a character's own choices. opts: { item, q (quality index),
+     mats: { metal: id, … }, qty, rank (1–5), rent, tools: { skill: 'have' | 'hire' | 'buy' }, artisan: skill }.
+     Returns the estimate (own: what making it costs in copper, allDays: how long, items it needs…), or null until the
+     item list has loaded. */
+  const api = {
+    ready: () => { if (!data) load(); return !!data; },
+    data: () => data,
+    estimate: opts => { if (!data) { load(); return null; } try { return calc({ item: 'longsword', q: 2, mats: {}, qty: 1, rank: 1, rent: true, tools: {}, artisan: '', ...opts }); } catch (e) { return null; } },
+    skillsOf: item => data && data.recipes[item] ? skillsOf(data.recipes[item], { item }) : [],
+    RANKS, when, coins, matName,
+  };
+
+  return { renderList, init: () => {}, ...api };
 };

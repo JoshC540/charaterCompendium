@@ -394,6 +394,7 @@ window.HandbookAtlas = function (H) {
       el('h1', { class: 'd-title' }, r.name),
       hasPicture(r) ? mapFigure(r) : null,
       r.summary ? el('div', { class: 'prose at-prose', html: linked(md(r.summary)) }) : el('p', { class: 'd-note' }, admin() ? 'Nothing written yet.' : 'Nothing more is known yet.'),
+      r.kind === 'faction' && H.standing && H.standing() && H.campaign && H.campaign() ? H.standing().atlasBlock(r, H.campaign().id) : null,
       onMaps(r),
       back.length ? el('section', { class: 'd-section' }, el('h2', {}, 'Mentioned in'),
         el('div', { class: 'at-back' }, ...back.map(x => el('a', { class: 'at-link', href: `#tab=atlas&ent=${encodeURIComponent(x.id)}` }, x.name)))) : null,

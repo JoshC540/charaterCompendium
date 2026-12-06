@@ -13,7 +13,7 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
   const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
 
@@ -337,7 +337,7 @@
     state.camp = state.tab === 'bank' ? (p.get('camp') || '') : '';
     state.acct = state.tab === 'bank' ? (p.get('acct') || '') : '';
     state.ent = state.tab === 'atlas' ? (p.get('ent') || '') : '';
-    state.pick = ['shops', 'jobs', 'finals', 'story'].includes(state.tab) ? (p.get('pick') || '') : '';
+    state.pick = ['shops', 'jobs', 'finals', 'story', 'stand'].includes(state.tab) ? (p.get('pick') || '') : '';
     state.ed = state.tab === 'edit' ? (p.get('ed') || '') : '';
     if (Beast) Beast.readHash(p);
   }
@@ -361,7 +361,7 @@
     if (s.tab === 'bank' && s.camp) p.set('camp', s.camp);
     if (s.tab === 'bank' && s.acct) p.set('acct', s.acct);
     if (s.tab === 'atlas' && s.ent) p.set('ent', s.ent);
-    if (['shops', 'jobs', 'finals', 'story'].includes(s.tab) && s.pick) p.set('pick', s.pick);
+    if (['shops', 'jobs', 'finals', 'story', 'stand'].includes(s.tab) && s.pick) p.set('pick', s.pick);
     if (s.tab === 'edit' && s.ed) p.set('ed', s.ed);
     if (Beast) Beast.writeHash(p);
     const h = p.toString();
@@ -526,7 +526,7 @@
     { key: 'home', label: 'Home', tabs: ['all'] },
     { key: 'character', label: 'Character', tabs: ['chars'] },
     { key: 'handbook', label: 'Handbook', tabs: ['race', 'class', 'subclass', 'spell', 'finals', 'adv', 'god', 'craft'] },
-    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'story', 'cal', 'notes', 'atlas', 'screen'] },
+    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'story', 'cal', 'notes', 'atlas', 'screen'] },
     { key: 'dm', label: 'DM', tabs: [...DM_TABS, 'edit'], dm: true },
   ];
   const lastInGroup = {};
@@ -619,7 +619,7 @@
     const kids = [];
     if (state.tab === 'fx' || state.tab === 'mapmaker' || state.tab === 'edit') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
-    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party'].includes(state.tab)) { f.replaceChildren(); return; }
+    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party', 'down', 'stand'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
       for (const cat of ['', 'Melee', 'Ranged', 'Magic', 'Other']) {
         kids.push(el('button', { class: 'chip' + (state.classCat === cat ? ' on' : ''), onclick: () => go({ classCat: cat }, false) }, cat || 'All'));
@@ -898,6 +898,7 @@
     const news = [
       ...(Table ? Table.homeLines().filter(x => !x.classList.contains('ns')) : []),
       Story && Table && Table.campaign && Table.campaign() ? Story.homeLine(Table.campaign().id) : null,
+      Downtime && Table && Table.campaign && Table.campaign() ? Downtime.homeLine(Table.campaign().id) : null,
       homeNote ? el('button', { class: 'yt-line', onclick: () => go({ tab: 'notes', ses: homeNote.session_id }, true) },
         el('span', { class: 'k' }, 'Latest note' + (homeNote.ses ? ` · Session ${homeNote.ses.number}${homeNote.ses.title ? ': ' + homeNote.ses.title : ''}` : '')),
         el('span', { class: 'v' }, plain(homeNote.body).slice(0, 140) + (homeNote.body.length > 140 ? '…' : ''))) : null,
@@ -1031,7 +1032,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Final classes are unavailable'), 'finals.js didn’t load.')); }
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand'].includes(state.tab)) {
       if (Table) Table.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'This page is unavailable'), 'table.js didn’t load.')); }
       return;
@@ -1409,7 +1410,7 @@
       if (!shown) document.title = 'Final classes · Player’s Handbook';
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand'].includes(state.tab)) {
       const shown = Table ? Table.renderDetail(pane) : false;
       if (!shown) { pane.replaceChildren(); document.body.classList.remove('has-detail'); }
       else document.body.classList.add('has-detail');
@@ -1714,7 +1715,10 @@
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
   const Calendar = window.HandbookCalendar ? window.HandbookCalendar({ el, render: () => render(), Notes, go }) : null;
-  const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes, Calendar }) : null;
+  const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes, Calendar, standing: () => Standing, campaign: () => (Table && Table.campaign ? Table.campaign() : null) }) : null;
+  // between sessions: standing with factions, guild tiers and Renown (standing.js), and downtime (downtime.js)
+  const Standing = window.HandbookStanding ? window.HandbookStanding({ el, state, go, render: () => render(), Notes, Calendar, Atlas, DB }) : null;
+  const Downtime = window.HandbookDowntime ? window.HandbookDowntime({ el, state, go, render: () => render(), Notes, Calendar, Craft, Creator, Atlas }) : null;
   const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, DB, Atlas, Play, Dice, Comp, Creator, classPin, Portraits }) : null;
   // the story so far (story.js): quests, the timeline, dice luck, the hall of heroes and the Obsidian export
   const Story = window.HandbookStory ? window.HandbookStory({ el, md, state, go, render: () => render(), Notes, Atlas, Calendar, Creator }) : null;
@@ -1734,7 +1738,7 @@
   }
   const Notify = window.HandbookNotify ? window.HandbookNotify({ el, Notes }) : null;
   const Book = window.HandbookBook ? window.HandbookBook({ el, md, DB, render: () => render() }) : null;
-  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator, Story, Sound }) : null;
+  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator, Story, Sound, Standing, Downtime }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;

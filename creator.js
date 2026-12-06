@@ -3350,6 +3350,9 @@
       // the Hall of heroes: a character's last sheet, read-only
       sheetOf: data => { try { const c = normalize(JSON.parse(JSON.stringify(data || {}))); return sheet(c, derived(c)); } catch (e) { return el('p', { class: 'd-note' }, 'This sheet couldn’t be shown.'); } },
       skillFamilies: () => { try { return skillList().map(x => ({ name: x.name, family: x.family })); } catch (e) { return []; } },
+      // the soft skill rules, for Downtime's training: each skill's family and Renown, the rank names, the Renown each
+      // rank needs, and Renown from level
+      skillRules: () => { try { return { skills: skillList().map(x => ({ ...x })), ranks: RANKS.slice(), rankRenown: RULES.rankRenown.slice(), renownAt: RULES.renownAt }; } catch (e) { return null; } },
       // the home page's "Play mode" button
       openPlay: id => { wantPlay = id; if (cur && cur.id === id) { mode = 'play'; wantPlay = ''; } go({ tab: 'chars', char: id }, true); },
       maxHp: data => { try { return derived(normalize(JSON.parse(JSON.stringify(data || {})))).hp; } catch (e) { return 0; } },
