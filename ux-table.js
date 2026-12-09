@@ -111,7 +111,8 @@
     const tableCamp = () => !H.Table ? null : state.tab === 'all' && !state.q && H.Table.campaign ? H.Table.campaign() : H.Table.campaignNow ? H.Table.campaignNow() : null;
     const campOf = r => (r && r.campaign_id) || ((tableCamp() || {}).id) || null;
     // the DM runs the table's chosen campaign; a player plays their character's
-    const dmSide = () => isDM() && !(mine() || []).length;
+    // the DM always gets the DM's side (the session switch, Running the session, the fight in the bar), even with characters of their own
+    const dmSide = () => isDM();
     function liveCamp() {
       if (!user() || !isNew()) return null;
       if (dmSide()) { const c = tableCamp(); return c && running(c.id) ? c.id : null; }
