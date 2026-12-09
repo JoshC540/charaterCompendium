@@ -12,6 +12,7 @@ window.HandbookPlay = function (H) {
   const cache = new Map();          // character id -> { data, updated_at, updated_by }
   const watched = new Set();
   const pending = new Map();        // character id -> number of writes in flight (a poll mustn't undo them)
+  const NEWUX = () => document.documentElement.dataset.layout === 'new';   // the new layout (ux.js, ux-table.js)
   const syncing = new Set();        // characters whose max HP is being set from their sheet
   let channel = null, live = false, pollT = null, lastErr = '';
   const PERS = [['combat', 'Per combat'], ['rest', 'Per rest'], ['long', 'Per long rest'], ['day', 'Per day'], ['session', 'Per session'], ['arc', 'Per arc'], ['none', 'Doesn’t reset']];
@@ -121,6 +122,54 @@ window.HandbookPlay = function (H) {
 
   const get = id => (cache.get(id) || { data: null }).data;
 
+  /* ---------- rests ---------- */
+  // a short or long rest, exactly as the Play sheet's rest buttons take it. at: the sheet as it was drawn
+  // ({ id, opts, p, hp, max, trk }, opts being the sheet's own). Gives back what the rest did, as the sheet says it.
+  const restSheets = new Map();   // character id → { opts, at }: the character's own Play sheet that its player or the DM can change, last drawn at
+  async function takeRest(kind, at) {
+    const { id, opts, p, hp, max, trk } = at;
+    const resetList = pers => trk.map(t => pers.includes(t.per) ? { ...t, used: 0 } : t);
+    const Leg = H.legend && H.legend();
+    const legRest = pers => (Leg && opts.legendItems ? Leg.restPatch(p, pers, opts.legendItems) : {});
+    const armourThp = Math.max(0, opts.armourThp | 0);
+    if (kind === 'long') {
+      restNote.set(id, `Long rest: full HP${armourThp ? `, ${armourThp} temp HP from your armour` : ''}, and your uses are back.`);
+      change(id, 0, { hp: max, temp: armourThp, saves: { pass: 0, fail: 0 }, trackers: resetList(['combat', 'rest', 'long']), ...legRest(['combat', 'rest', 'long', 'turn']) });
+      return restNote.get(id);
+    }
+    if (resting.has(id)) return null;
+    const die = String(opts.hitDie || '').match(/(\d*)d(\d+)/i);
+    let gain = 0, how = '';
+    if (die && hp < max) {
+      resting.add(id); render();
+      const dice = `${die[1] || 1}d${die[2]}`;
+      let r = null;
+      if (opts.campaign) { try { r = await sb().rpc('roll_dice', { c: opts.campaign, ch: id, what: 'Short rest: hit die', dice, need: null, mode: 'normal', bonus: 0, exh: 0, halve: false, secret: false }); } catch (e) { r = null; } }
+      if (r && !r.error && r.data) { gain = r.data.total | 0; how = ' (in the dice log)'; }
+      else { const n = Math.max(1, parseInt(die[1] || '1', 10)), f = parseInt(die[2], 10); for (let k = 0; k < n; k++) gain += 1 + Math.floor(Math.random() * f); }
+      resting.delete(id);
+      restNote.set(id, `Short rest: rolled ${dice} for ${gain} HP${how}.`);
+    } else restNote.set(id, hp >= max ? 'Short rest: already at full HP.' : 'Short rest: no hit die on the sheet to roll.');
+    // the roll took a moment: rest from the sheet as it is now, not as it was when the button was drawn
+    const now = get(id) || p, nowTrk = Array.isArray(now.trackers) ? now.trackers : trk;
+    change(id, gain, { trackers: nowTrk.map(t => ['combat', 'rest', 'turn'].includes(t.per) ? { ...t, used: 0 } : t),
+      ...(Leg && opts.legendItems ? Leg.restPatch(now, ['combat', 'rest', 'turn'], opts.legendItems) : {}) });
+    return restNote.get(id);
+  }
+  // Play.rest(id, 'short' | 'long'): the same rest as the buttons on that character's Play sheet, for other parts of the
+  // site (the new layout's search box). It needs that sheet to have been drawn on this device by someone who can change
+  // it (see restReady), and reads the character's live numbers as they are now. Resolves to what the rest did, or null
+  // when it couldn't rest (no sheet yet, signed out, or a short rest already rolling).
+  function rest(id, kind) {
+    const r = restSheets.get(id);
+    if (!r || !sb() || !user() || !cache.has(id) || (kind !== 'short' && kind !== 'long')) return Promise.resolve(null);
+    const p = (cache.get(id) || { data: {} }).data || {};
+    const max = p.max || r.opts.maxHp || 0;
+    return takeRest(kind, { id, opts: r.opts, p, hp: p.hp == null ? max : p.hp, max, trk: p.trackers || [] });
+  }
+  // when that character's own Play sheet was last drawn with rest buttons (0: not yet), so a caller can open Play and wait for it
+  const restReady = id => (restSheets.get(id) || { at: 0 }).at;
+
   /* ---------- the sheet ---------- */
   const ago = t => { if (!t) return ''; const s = Math.max(0, (Date.now() - Date.parse(t)) / 1000); return s < 50 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };
 
@@ -207,29 +256,17 @@ window.HandbookPlay = function (H) {
       el('span', { class: 'left' }, `${Math.max(0, t.max - (t.used | 0))} left`),
       edit ? el('button', { class: 'mini', 'aria-label': `Remove ${t.name}`, onclick: () => setTrk(trk.filter((_, k) => k !== i)) }, 'Remove') : null));
     const resetList = pers => trk.map(t => pers.includes(t.per) ? { ...t, used: 0 } : t);
-    const reset = pers => setTrk(resetList(pers));
+    // legendary items' uses, charges and pools come back (or drain) with the same rests (legend.js)
+    const Leg = H.legend && H.legend();
+    const legRest = pers => (Leg && opts.legendItems ? Leg.restPatch(p, pers, opts.legendItems) : {});
+    const legPers = Leg && opts.legendItems ? Leg.pers(opts.legendItems) : new Set();
+    const reset = pers => change(id, 0, { trackers: resetList(pers), ...legRest(pers) });
     const armourThp = Math.max(0, opts.armourThp | 0);
     const restMsg = restNote.get(id) || '';
-    const shortRest = async () => {
-      if (resting.has(id)) return;
-      const die = String(opts.hitDie || '').match(/(\d*)d(\d+)/i);
-      let gain = 0, how = '';
-      if (die && hp < max) {
-        resting.add(id); render();
-        const dice = `${die[1] || 1}d${die[2]}`;
-        let r = null;
-        if (opts.campaign) { try { r = await sb().rpc('roll_dice', { c: opts.campaign, ch: id, what: 'Short rest: hit die', dice, need: null, mode: 'normal', bonus: 0, exh: 0, halve: false, secret: false }); } catch (e) { r = null; } }
-        if (r && !r.error && r.data) { gain = r.data.total | 0; how = ' (in the dice log)'; }
-        else { const n = Math.max(1, parseInt(die[1] || '1', 10)), f = parseInt(die[2], 10); for (let k = 0; k < n; k++) gain += 1 + Math.floor(Math.random() * f); }
-        resting.delete(id);
-        restNote.set(id, `Short rest: rolled ${dice} for ${gain} HP${how}.`);
-      } else restNote.set(id, hp >= max ? 'Short rest: already at full HP.' : 'Short rest: no hit die on the sheet to roll.');
-      change(id, gain, { trackers: resetList(['combat', 'rest']) });
-    };
-    const longRest = () => {
-      restNote.set(id, `Long rest: full HP${armourThp ? `, ${armourThp} temp HP from your armour` : ''}, and your uses are back.`);
-      change(id, 0, { hp: max, temp: armourThp, saves: { pass: 0, fail: 0 }, trackers: resetList(['combat', 'rest', 'long']) });
-    };
+    // the rest buttons below and Play.rest() take a rest the same way (takeRest), from the sheet as drawn here
+    if (edit && opts.syncMax) restSheets.set(id, { opts, at: Date.now() });
+    const shortRest = () => takeRest('short', { id, opts, p, hp, max, trk });
+    const longRest = () => takeRest('long', { id, opts, p, hp, max, trk });
     let addRow = null;
     if (edit) {
       const nm = el('input', { type: 'text', placeholder: 'e.g. Second Wind, tier 1 spells', maxlength: '60', 'aria-label': 'What it counts' });
@@ -247,9 +284,10 @@ window.HandbookPlay = function (H) {
       edit ? el('div', { class: 'pl-rests' }, el('span', { class: 'k' }, 'Rest'),
         el('button', { class: 'btn small', disabled: resting.has(id), onclick: shortRest, title: 'Roll your hit die for HP; per combat and per rest uses come back' }, resting.has(id) ? 'Rolling…' : 'Short rest'),
         el('button', { class: 'btn small', onclick: longRest, title: `Full HP${armourThp ? ' and your armour’s temp HP' : ''}; per combat, per rest and per long rest uses come back` }, 'Long rest'),
-        trk.some(t => t.per === 'combat') ? el('button', { class: 'mini', onclick: () => reset(['combat']) }, 'End of combat') : null,
-        trk.some(t => t.per === 'day') ? el('button', { class: 'mini', onclick: () => reset(['day']) }, 'New day') : null,
-        trk.some(t => t.per === 'session') ? el('button', { class: 'mini', onclick: () => reset(['session']) }, 'New session') : null,
+        legPers.has('turn') ? el('button', { class: 'mini', onclick: () => reset(['turn']) }, 'Next turn') : null,
+        trk.some(t => t.per === 'combat') || legPers.has('combat') ? el('button', { class: 'mini', onclick: () => reset(['combat', 'turn']) }, 'End of combat') : null,
+        trk.some(t => t.per === 'day') || legPers.has('day') ? el('button', { class: 'mini', onclick: () => reset(['day']) }, 'New day') : null,
+        trk.some(t => t.per === 'session') || legPers.has('session') ? el('button', { class: 'mini', onclick: () => reset(['session']) }, 'New session') : null,
         trk.some(t => t.per === 'arc') ? el('button', { class: 'mini', onclick: () => reset(['arc']) }, 'New arc') : null) : null,
       edit && restMsg ? el('p', { class: 'pl-restmsg', role: 'status' }, restMsg) : null,
       addRow);
@@ -309,12 +347,37 @@ window.HandbookPlay = function (H) {
       edit && !conc && concList.length ? el('p', { class: 'bs-fine' }, `Your concentration spells: ${concList.join(', ')}.`) : null) : null;
 
     const who = row.updated_by && user() && row.updated_by !== user().id ? ' by the DM or another player' : '';
+    if (opts.deck && NEWUX()) {
+      // the new layout's Play sheet (ux-table.js) lays these same boxes out around a turn: uses without the rest
+      // buttons, the rests on their own, and the end-of-turn resets by themselves
+      const rests = edit ? el('div', { class: 'pl-rests' }, el('span', { class: 'k' }, 'Rest'),
+        el('button', { class: 'btn small', disabled: resting.has(id), onclick: shortRest, title: 'Roll your hit die for HP; per combat and per rest uses come back' }, resting.has(id) ? 'Rolling…' : 'Short rest'),
+        el('button', { class: 'btn small', onclick: longRest, title: `Full HP${armourThp ? ' and your armour’s temp HP' : ''}; per combat, per rest and per long rest uses come back` }, 'Long rest'),
+        trk.some(t => t.per === 'day') || legPers.has('day') ? el('button', { class: 'mini', onclick: () => reset(['day']) }, 'New day') : null,
+        trk.some(t => t.per === 'session') || legPers.has('session') ? el('button', { class: 'mini', onclick: () => reset(['session']) }, 'New session') : null,
+        trk.some(t => t.per === 'arc') ? el('button', { class: 'mini', onclick: () => reset(['arc']) }, 'New arc') : null) : null;
+      const turnEnd = edit && (legPers.has('turn') || trk.some(t => t.per === 'combat') || legPers.has('combat')) ? el('div', { class: 'pl-rests ux-turnend' },
+        legPers.has('turn') ? el('button', { class: 'btn small', onclick: () => reset(['turn']) }, 'Next turn: per-turn uses back') : null,
+        trk.some(t => t.per === 'combat') || legPers.has('combat') ? el('button', { class: 'btn small', onclick: () => reset(['combat', 'turn']) }, 'End of combat') : null) : null;
+      return {
+        err: lastErr ? el('p', { class: 'notes-msg', role: 'alert' }, lastErr) : null,
+        hp: hpBox, saves: deathBox, conc: concBox, statuses: stBox, spells: suBox,
+        uses: tRows.length ? el('section', { class: 'pl-sec' }, el('h2', {}, 'Uses left'), el('div', { class: 'pl-trks' }, ...tRows)) : null,
+        rests, turnEnd, restMsg: edit && restMsg ? el('p', { class: 'pl-restmsg', role: 'status' }, restMsg) : null,
+        addUse: addRow ? el('section', { class: 'pl-sec' }, el('h2', {}, 'Track a use'), el('p', { class: 'bs-fine' }, 'Anything you use a set number of times: a feat, a skill, spells of a tier.'), addRow) : null,
+        legend: Leg && opts.legendItems ? Leg.playBox(id, { p, items: opts.legendItems, canEdit: edit, campaign: opts.campaign, fx: opts.legendFx, maxHp: max }) : null,
+        notes: noteBox,
+        offline: queued(id) ? el('p', { class: 'pl-offline', role: 'status' }, `Offline: ${queued(id)} change${queued(id) === 1 ? '' : 's'} saved on this device, sent when you’re back online.`) : null,
+        foot: el('p', { class: 'pl-foot' }, row.updated_at ? `Last changed ${ago(row.updated_at)}${who}. ` : '', live ? 'Live.' : 'Updates every few seconds.'),
+        live: { hp, max, temp, down, statuses: sts, conc, saves },
+      };
+    }
     return el('div', { class: 'pl' + (opts.compact ? ' compact' : '') },
       lastErr ? el('p', { class: 'notes-msg', role: 'alert' }, lastErr) : null,
-      hpBox, deathBox, concBox, stBox, suBox, trkBox, noteBox,
+      hpBox, deathBox, concBox, stBox, suBox, trkBox, Leg && opts.legendItems ? Leg.playBox(id, { p, items: opts.legendItems, canEdit: edit, campaign: opts.campaign, fx: opts.legendFx, maxHp: max }) : null, noteBox,
       queued(id) ? el('p', { class: 'pl-offline', role: 'status' }, `Offline: ${queued(id)} change${queued(id) === 1 ? '' : 's'} saved on this device, sent when you’re back online.`) : null,
       el('p', { class: 'pl-foot' }, row.updated_at ? `Last changed ${ago(row.updated_at)}${who}. ` : '', live ? 'Live.' : 'Updates every few seconds.'));
   }
 
-  return { load, change, watch, get, sheet, live: () => live };
+  return { load, change, watch, get, sheet, rest, restReady, live: () => live };
 };

@@ -1857,6 +1857,11 @@ window.HandbookBestiary = function (H) {
       const k = JSON.stringify(order().filter(linked).map(f => { const L = liveOf(f) || {}; return [f.id, L.hp, L.max, L.saves, L.statuses, L.conc]; }));
       if (k !== shareLiveKey) { const first = !shareLiveKey; shareLiveKey = k; if (!first) shareFight(); }
     }
+    // during the fight: legendary items' riders a player fired (legend_rider) put their statuses on the target they named
+    if (FIGHT && FIGHT.share && FIGHT.started) {
+      pullRiders();
+      if (!riderTimer) riderTimer = setInterval(() => { if (!FIGHT || !FIGHT.started || !FIGHT.share || state.tab !== 'fight') { clearInterval(riderTimer); riderTimer = 0; return; } if (document.visibilityState === 'visible') pullRiders(); }, 4000);
+    }
     if (FIGHT && FIGHT.share && !FIGHT.started) {
       pullInits();
       if (!initTimer) initTimer = setInterval(() => { if (!FIGHT || FIGHT.started || !FIGHT.share || state.tab !== 'fight') { clearInterval(initTimer); initTimer = 0; return; } if (document.visibilityState === 'visible') pullInits(); }, 4000);
@@ -1868,6 +1873,32 @@ window.HandbookBestiary = function (H) {
         el('option', { value: '' }, 'nobody (hidden)'), ...shareCamps.map(c => el('option', { value: c.id, selected: FIGHT.share === c.id }, c.name)))),
       el('span', { class: 'bs-fine' }, FIGHT.share ? 'They see the order, whose turn it is, statuses, and enemies as unhurt, hurt, badly hurt or down.' : ''),
       shareErr ? el('span', { class: 'notes-msg' }, shareErr) : null);
+  }
+  let riderAt = 0, riderTimer = 0;
+  async function pullRiders() {
+    if (Date.now() - riderAt < 3500 || !sb()) return;
+    riderAt = Date.now();
+    const since = FIGHT.made || new Date(Date.now() - 3 * 3600000).toISOString();
+    const r = await sb().from('rolls').select('id, who, what, total, detail, created_at').eq('campaign_id', FIGHT.share).gte('created_at', since).order('created_at', { ascending: true }).limit(200);
+    if (r.error || !FIGHT || !FIGHT.started) return;
+    FIGHT.riders = Array.isArray(FIGHT.riders) ? FIGHT.riders : [];
+    const seen = new Set(FIGHT.riders.map(x => x.id));
+    let got = false;
+    for (const x of r.data || []) {
+      const g = x.detail && x.detail.legend;
+      if (!g || seen.has(x.id)) continue;
+      const f = g.status && g.target ? FIGHT.list.find(y => y.name === g.target && !linked(y) && y.kind !== 'comp') : null;
+      if (f) { f.statuses = f.statuses || {}; f.statuses[g.status] = Math.min(stCap(g.status), (f.statuses[g.status] || 0) + Math.max(1, g.stacks | 0)); }
+      FIGHT.riders.push({ id: x.id, text: `${x.who}: ${x.what}${g.heal ? `, healed ${x.total}` : x.total ? `, ${x.total}${g.type ? ' ' + g.type : ''}` : ''}${g.status ? `; ${g.stacks > 1 ? g.stacks + ' ' : ''}${(stOf(g.status) || {}).name || g.status}${f ? ' added' : g.target ? ' (add it by hand: no one here by that name)' : ' (no target named)'}` : ''}` });
+      got = true;
+    }
+    if (got) { FIGHT.riders = FIGHT.riders.slice(-30); fightSave(); render(); }
+  }
+  function riderLog() {
+    const R = FIGHT && Array.isArray(FIGHT.riders) ? FIGHT.riders : [];
+    if (!R.length) return null;
+    return el('details', { class: 'ft-riders' }, el('summary', {}, `Legendary riders from the party · ${R.length}`),
+      el('ul', {}, ...R.slice().reverse().slice(0, 12).map(x => el('li', {}, x.text))));
   }
   // before the first turn, players roll initiative on their own sheets (roll_dice, "Initiative"); each roll fills that
   // character's box here, unless the DM has already typed a number in
@@ -1981,9 +2012,13 @@ window.HandbookBestiary = function (H) {
     return out;
   }
   function step(dir) {
+    if (stepCore(dir) === 'moved') go({ mon: FIGHT.cur }, false);
+  }
+  // the turn moves on (or the fight starts); the tracker opens the new combatant, the new layout's bar (fight.next) doesn't
+  function stepCore(dir) {
     const o = order().filter(f => !isDown(f));
-    if (!o.length) return;
-    if (!FIGHT.started) { FIGHT.started = true; FIGHT.round = 1; FIGHT.cur = o[0].id; startTurn(o[0]); fightSave(); render(); return; }
+    if (!o.length) return '';
+    if (!FIGHT.started) { FIGHT.started = true; FIGHT.round = 1; FIGHT.cur = o[0].id; startTurn(o[0]); fightSave(); render(); return 'started'; }
     let i = o.findIndex(f => f.id === FIGHT.cur);
     if (i < 0) i = dir > 0 ? -1 : 0;
     let j = i + dir;
@@ -1992,8 +2027,61 @@ window.HandbookBestiary = function (H) {
     FIGHT.cur = o[j].id;
     if (dir > 0) startTurn(o[j]);
     fightSave();
-    go({ mon: FIGHT.cur }, false);
+    return 'moved';
   }
+
+  /* The new layout's DM bar and search box (ux-table.js) run the fight on this device through these, the same steps as
+     the tracker's own buttons, so the tracker, the players' view and the live sheets stay in step. */
+  const fightRow = f => {
+    const L = liveOf(f);
+    const hp = f.kind === 'monster' ? f.hp : L ? L.hp : null, max = f.kind === 'monster' ? f.max : L ? L.max : null;
+    return { id: f.id, name: f.name, kind: f.kind, hp, max, temp: L ? L.temp | 0 : 0, down: isDown(f), now: !!FIGHT.started && f.id === FIGHT.cur,
+      statuses: { ...(stsOf(f) || {}) }, hurtable: f.kind === 'monster' || !!linked(f) || !!compOf(f), statusable: f.kind !== 'comp' && f.kind !== 'lair' };
+  };
+  // the bar can act before the DM has opened a bestiary page this visit: its data (status table, minions) loads first
+  async function dataReady() {
+    if (!D) load();
+    for (let i = 0; i < 60 && !D && (loading || i < 2); i++) await new Promise(r => setTimeout(r, 100));
+    return !!D;
+  }
+  const fightApi = {
+    // null when there's no fight running in this browser
+    state() {
+      if (!FIGHT || !FIGHT.list.length || FIGHT.ended) return null;
+      fightRestore();
+      const list = order().filter(f => f.kind !== 'lair').map(fightRow);
+      const o = order().filter(f => !isDown(f));
+      const i = o.findIndex(f => f.id === FIGHT.cur);
+      const nx = FIGHT.started && o.length ? o[(i + 1) % o.length] : null;
+      return { started: !!FIGHT.started, round: FIGHT.round || 0, share: FIGHT.share || '', list, cur: list.find(x => x.now) || null, next: nx ? fightRow(nx) : null };
+    },
+    async next() { if (!FIGHT || FIGHT.ended || !(await dataReady())) return false; const r = stepCore(1); if (r === 'moved') render(); return !!r; },
+    // damage (n > 0) or healing (n < 0) on one combatant, as its own row in the tracker would
+    async hurt(id, n) {
+      const f = FIGHT && FIGHT.list.find(x => x.id === id);
+      if (!f || !n) return false;
+      if (f.kind === 'monster' && !(await dataReady())) return false;
+      if (linked(f)) H.Play.change(f.charId, -n);
+      else if (compOf(f)) H.Comp.change(f.compId, -n);
+      else if (f.kind === 'monster') hurt(f, n);
+      else return false;
+      shareFight(); render(); return true;
+    },
+    // one more (or, with -1, one fewer) stack of a status
+    status(id, st, by) {
+      const f = FIGHT && FIGHT.list.find(x => x.id === id);
+      // the status table comes with the bestiary's data, or the site's own copy before that has loaded
+      const row = (D ? stOf(st) : null) || (((H.statuses && H.statuses()) || {}).statuses || []).find(x => x.id === st);
+      if (!f || !row || f.kind === 'comp' || f.kind === 'lair') return false;
+      const cap = parseInt(row.max, 10);
+      const cur = { ...(stsOf(f) || {}) };
+      const n = Math.max(0, Math.min(isNaN(cap) ? Infinity : cap, (cur[st] || 0) + (by || 1)));
+      if (n) cur[st] = n; else delete cur[st];
+      if (linked(f)) H.Play.change(f.charId, 0, { statuses: cur });
+      else { f.statuses = cur; fightSave(); }
+      shareFight(); render(); return true;
+    },
+  };
   const phaseOf = f => f.max ? (f.hp / f.max <= 0.33 ? 2 : f.hp / f.max <= 0.66 ? 1 : 0) : 0;
   function hurt(f, d, what) {
     if (f.kind !== 'monster') return;
@@ -2041,7 +2129,7 @@ window.HandbookBestiary = function (H) {
           const u = FIGHT.undo.pop(); const t = FIGHT.list.find(x => x.id === u.id); if (t) t.hp = u.hp; if (u.tick && FIGHT.ticked === u.tick) FIGHT.ticked = ''; fightSave(); render();
         } }, '↶ Undo') : null,
         el('button', { class: 'btn small primary', onclick: () => step(1) }, FIGHT.started ? 'Next turn →' : 'Start the fight')),
-      shareBox(),
+      shareBox(), riderLog(),
       el('p', { class: 'ft-hint' }, FIGHT.started ? 'Statuses and recharge timers are checked at the start of each creature’s own turn. Change an initiative any time, then press Sort.' : 'Type everyone’s initiative (Enter moves to the next), then start. Highest goes first; ties keep their order.'));
     const now = FIGHT.started ? FIGHT.list.find(x => x.id === cur) : null;
     const notes = now ? turnNotes(now) : [];
@@ -2368,5 +2456,5 @@ window.HandbookBestiary = function (H) {
     return searchHits(q, { limit: limit || 12 });
   }
 
-  return { init, TABS, LABEL, readHash, writeHash, renderList, renderDetail, renderFilters, onEscape, isAdmin: admin, blankState: blank, siteHits, hitCard };
+  return { init, TABS, LABEL, readHash, writeHash, renderList, renderDetail, renderFilters, onEscape, isAdmin: admin, blankState: blank, siteHits, hitCard, fight: fightApi };
 };

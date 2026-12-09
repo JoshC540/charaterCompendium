@@ -2858,3 +2858,306 @@ begin
 end $$;
 revoke all on function public.downtime_retry(uuid) from public, anon;
 grant execute on function public.downtime_retry(uuid) to authenticated;
+
+-- =====================================================================
+--  The Legendary forge: legendary gear and artifacts the DM makes and gives to characters
+--  The whole item (hidden abilities and DM notes included) is only readable by the DM. The character
+--  holding it gets it through legend_held(), which leaves out every part above the item's stage and
+--  every hidden part the DM hasn't revealed. Binding an item uses the character's I.M.P.
+-- =====================================================================
+create table if not exists public.legend_sets (
+  id         uuid primary key default gen_random_uuid(),
+  data       jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and length(data::text) <= 100000),
+  revealed   text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.legend_items (
+  id         uuid primary key default gen_random_uuid(),
+  data       jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and length(data::text) <= 100000),
+  set_id     uuid references public.legend_sets(id) on delete set null,
+  holder     uuid references public.characters(id) on delete set null,
+  stage      int not null default 0 check (stage between 0 and 9),
+  revealed   text[] not null default '{}',
+  bound      boolean not null default false,
+  state      jsonb not null default '{}'::jsonb check (jsonb_typeof(state) = 'object' and length(state::text) <= 4000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists legend_items_holder_idx on public.legend_items(holder);
+drop trigger if exists legend_items_touch on public.legend_items;
+create trigger legend_items_touch before update on public.legend_items for each row execute function public.touch_updated_at();
+drop trigger if exists legend_sets_touch on public.legend_sets;
+create trigger legend_sets_touch before update on public.legend_sets for each row execute function public.touch_updated_at();
+alter table public.legend_items enable row level security;
+alter table public.legend_sets enable row level security;
+revoke all on public.legend_items, public.legend_sets from anon;
+grant select, insert, update, delete on public.legend_items, public.legend_sets to authenticated;
+drop policy if exists "legend items: DM only" on public.legend_items;
+drop policy if exists "legend sets: DM only" on public.legend_sets;
+create policy "legend items: DM only" on public.legend_items for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "legend sets: DM only" on public.legend_sets for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- the parts of an item (or set) a player may see: nothing above its stage, nothing hidden unless revealed, no DM notes
+create or replace function public._legend_strip(d jsonb, stg int, rev text[]) returns jsonb
+language plpgsql immutable set search_path = public as $$
+declare k text; arr jsonb; out jsonb := d - 'dm';
+begin
+  foreach k in array array['mods', 'riders', 'abilities', 'spells', 'drawbacks', 'pools', 'forms'] loop
+    if jsonb_typeof(d->k) = 'array' then
+      select coalesce(jsonb_agg(x - 'dm'), '[]'::jsonb) into arr from jsonb_array_elements(d->k) x
+       where coalesce((x->>'stage')::int, 0) <= stg
+         and (coalesce((x->>'hidden')::boolean, false) = false or (x->>'id') = any(rev));
+      out := jsonb_set(out, array[k], arr);
+    end if;
+  end loop;
+  if jsonb_typeof(d->'will') = 'object' and coalesce((d->'will'->>'hidden')::boolean, false) and not ('will' = any(rev)) then
+    out := out - 'will';
+  end if;
+  if jsonb_typeof(d->'stages') = 'array' then
+    -- the names of stages still to come stay secret
+    select coalesce(jsonb_agg(s), '[]'::jsonb) into arr from jsonb_array_elements(d->'stages') with ordinality as t(s, n) where n - 1 <= stg;
+    out := jsonb_set(out, '{stages}', arr);
+  end if;
+  return out;
+end $$;
+revoke all on function public._legend_strip(jsonb, int, text[]) from public, anon, authenticated;
+
+-- what a character holds, as its player may see it (the DM sees the same view, to check what the player gets)
+create or replace function public.legend_held(ch uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare res jsonb;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not (public.is_admin() or exists (select 1 from public.characters where id = ch and owner_id = auth.uid())) then
+    return '[]'::jsonb;
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'stage', i.stage, 'bound', i.bound,
+      'refuses', coalesce((i.state->>'refuses')::boolean, false), 'note', i.state->>'note',
+      'data', public._legend_strip(i.data, i.stage, i.revealed),
+      'set', case when s.id is null then null else jsonb_build_object('id', s.id, 'data', public._legend_strip(s.data, 9, s.revealed)) end)
+    order by i.created_at), '[]'::jsonb) into res
+    from public.legend_items i left join public.legend_sets s on s.id = i.set_id
+   where i.holder = ch;
+  return res;
+end $$;
+revoke all on function public.legend_held(uuid) from public, anon;
+grant execute on function public.legend_held(uuid) to authenticated;
+
+-- the DM gives an item to a character: it waits on their sheet like things from the stash
+create or replace function public.legend_give(item uuid, ch uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare i public.legend_items;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can give legendary items'; end if;
+  select * into i from public.legend_items where id = item for update;
+  if not found then raise exception 'That item doesn''t exist any more'; end if;
+  if not exists (select 1 from public.characters where id = ch) then raise exception 'That character doesn''t exist any more'; end if;
+  update public.legend_items set holder = ch, bound = false, state = '{}'::jsonb where id = item;
+  perform public._sheet_inbox(ch, jsonb_strip_nulls(jsonb_build_object('name', coalesce(nullif(i.data->>'name', ''), 'Legendary item'), 'qty', 1,
+    'leg', item, 'ref', nullif(i.data->'base'->>'ref', ''), 'from', 'the DM', 'notes', '',
+    'q', case when i.data->>'tier' = 'artifact' then 'Artifact' else 'Legendary' end,
+    -- a weapon or armour of the DM's own (not from the item list) brings its numbers
+    'g', case when coalesce(i.data->'base'->>'ref', '') = '' and i.data->'base'->>'kind' in ('weapon', 'armour') then (i.data->'base') - 'ref' end)));
+end $$;
+revoke all on function public.legend_give(uuid, uuid) from public, anon;
+grant execute on function public.legend_give(uuid, uuid) to authenticated;
+
+-- each race's I.M.P., from content/races.md (a Prime takes its base race's). If you change a race's I.M.P. there, change it
+-- here too. A race not listed (Half Blood takes its former race's; one added later) counts as the highest any race has, 5.
+create or replace function public._race_imp(rid text, former text default null) returns int
+language sql immutable set search_path = public as $$
+  select coalesce(('{"race/human":2,"race/dwarf":1,"race/high-elf":4,"race/half-elf":3,"race/orc":3,"race/half-orc":2,"race/goblin":3,"race/half-elemental":4,"race/cat-folk":1,"race/reptile-people":2,"race/dragonkin":3,"race/ratmen":1,"race/demonborn":3,"race/dweller":1,"race/lost":3,"race/slimefolk":2,"race/forsaken":3,"race/fallen":2,"race/wood-elf":3,"race/siren-spawn":3,"race/gnome-dark-variant":2,"race/ashen":3,"race/echoforged":4,"race/mosskin":1,"race/tideborn":3,"race/dreamstrider":5,"race/cinderfray":3,"race/huskling":5,"race/galeborn":3,"race/rimeblood":2,"race/hollow-veil":4,"race/verdant-warden":1,"race/luminkin":4,"race/pebblekin":1,"race/tideripples":3,"race/hearthlings":2,"race/dapplehooves":1,"race/bloomsprites":3,"race/mistweavers":4,"race/duskpaws":2,"race/clockwork-cherubs":3,"race/parchmentkin":5,"race/oracleborn":5,"race/gorgonblood":2,"race/aesirkin":1,"race/fablehoof":3,"race/chimera-touched":2,"race/rookborn":3,"race/chrysalid":3,"race/bayborn":2,"race/hibernal":1,"race/deepmaw":4,"race/human-prime":2,"race/dwarf-prime":1,"race/high-elf-primal":4,"race/half-elf-prime":3,"race/orc-prime":3,"race/half-orc-prime":2,"race/goblin-prime":3,"race/half-elemental-prime":4,"race/cat-folk-prime":1,"race/reptile-people-prime":2,"race/dragonkin-prime":3,"race/ratmen-prime":1,"race/demonborn-prime":3,"race/dweller-prime":1,"race/lost-prime":3,"race/slimefolk-prime":2,"race/forsaken-prime":3,"race/fallen-prime":2,"race/wood-elf-prime":3,"race/siren-spawn-prime":3,"race/dark-gnome-prime":2,"race/ashen-prime":3,"race/echoforged-prime":4,"race/mosskin-prime":1,"race/tideborn-prime":3,"race/dreamstrider-prime":5,"race/cinderfray-prime":3,"race/huskling-prime":5,"race/galeborn-prime":3,"race/rimeblood-prime":2,"race/hollow-veil-prime":4,"race/verdant-warden-prime":1,"race/luminkin-prime":4,"race/pebblekin-prime":1,"race/tideripples-prime":3,"race/hearthlings-prime":2,"race/dapplehooves-prime":1,"race/bloomsprites-prime":3,"race/mistweavers-prime":4,"race/duskpaws-prime":2,"race/clockwork-cherubs-prime":3,"race/parchmentkin-prime":5,"race/oracleborn-prime":5,"race/gorgonblood-prime":2,"race/aesirkin-prime":1,"race/fablehoof-prime":3,"race/chimera-touched-prime":2,"race/rookborn-prime":3,"race/chrysalid-prime":3,"race/bayborn-prime":2,"race/hibernal-prime":1,"race/deepmaw-prime":4}'::jsonb ->> rid)::int, ('{"race/human":2,"race/dwarf":1,"race/high-elf":4,"race/half-elf":3,"race/orc":3,"race/half-orc":2,"race/goblin":3,"race/half-elemental":4,"race/cat-folk":1,"race/reptile-people":2,"race/dragonkin":3,"race/ratmen":1,"race/demonborn":3,"race/dweller":1,"race/lost":3,"race/slimefolk":2,"race/forsaken":3,"race/fallen":2,"race/wood-elf":3,"race/siren-spawn":3,"race/gnome-dark-variant":2,"race/ashen":3,"race/echoforged":4,"race/mosskin":1,"race/tideborn":3,"race/dreamstrider":5,"race/cinderfray":3,"race/huskling":5,"race/galeborn":3,"race/rimeblood":2,"race/hollow-veil":4,"race/verdant-warden":1,"race/luminkin":4,"race/pebblekin":1,"race/tideripples":3,"race/hearthlings":2,"race/dapplehooves":1,"race/bloomsprites":3,"race/mistweavers":4,"race/duskpaws":2,"race/clockwork-cherubs":3,"race/parchmentkin":5,"race/oracleborn":5,"race/gorgonblood":2,"race/aesirkin":1,"race/fablehoof":3,"race/chimera-touched":2,"race/rookborn":3,"race/chrysalid":3,"race/bayborn":2,"race/hibernal":1,"race/deepmaw":4,"race/human-prime":2,"race/dwarf-prime":1,"race/high-elf-primal":4,"race/half-elf-prime":3,"race/orc-prime":3,"race/half-orc-prime":2,"race/goblin-prime":3,"race/half-elemental-prime":4,"race/cat-folk-prime":1,"race/reptile-people-prime":2,"race/dragonkin-prime":3,"race/ratmen-prime":1,"race/demonborn-prime":3,"race/dweller-prime":1,"race/lost-prime":3,"race/slimefolk-prime":2,"race/forsaken-prime":3,"race/fallen-prime":2,"race/wood-elf-prime":3,"race/siren-spawn-prime":3,"race/dark-gnome-prime":2,"race/ashen-prime":3,"race/echoforged-prime":4,"race/mosskin-prime":1,"race/tideborn-prime":3,"race/dreamstrider-prime":5,"race/cinderfray-prime":3,"race/huskling-prime":5,"race/galeborn-prime":3,"race/rimeblood-prime":2,"race/hollow-veil-prime":4,"race/verdant-warden-prime":1,"race/luminkin-prime":4,"race/pebblekin-prime":1,"race/tideripples-prime":3,"race/hearthlings-prime":2,"race/dapplehooves-prime":1,"race/bloomsprites-prime":3,"race/mistweavers-prime":4,"race/duskpaws-prime":2,"race/clockwork-cherubs-prime":3,"race/parchmentkin-prime":5,"race/oracleborn-prime":5,"race/gorgonblood-prime":2,"race/aesirkin-prime":1,"race/fablehoof-prime":3,"race/chimera-touched-prime":2,"race/rookborn-prime":3,"race/chrysalid-prime":3,"race/bayborn-prime":2,"race/hibernal-prime":1,"race/deepmaw-prime":4}'::jsonb ->> former)::int, 5)
+$$;
+revoke all on function public._race_imp(text, text) from public, anon, authenticated;
+
+-- bind or unbind an item. Bound items count against the character's I.M.P.: the race's, plus what the DM gives
+-- (character_grants), plus what their other bound items add, from 0 to 10. The server works this out itself; the
+-- number the sheet sends can only lower it (the sheet also knows what's equipped). An item bound to one wielder can't
+-- be let go of except by the DM.
+create or replace function public.legend_bind(item uuid, on_ boolean, imp int default 0) returns void
+language plpgsql security definer set search_path = public as $$
+declare i public.legend_items; used int; cost int; c public.characters; lim int; bonus int;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into i from public.legend_items where id = item for update;
+  if not found or i.holder is null then raise exception 'That item isn''t yours'; end if;
+  if not (public.is_admin() or exists (select 1 from public.characters where id = i.holder and owner_id = auth.uid())) then
+    raise exception 'That item isn''t yours';
+  end if;
+  if on_ then
+    if not i.bound and not public.is_admin() then
+      select * into c from public.characters where id = i.holder for update;   -- one bind at a time per character
+      cost := greatest(0, least(10, coalesce((i.data->>'imp')::int, 1)));
+      select coalesce(sum(greatest(0, least(10, coalesce((data->>'imp')::int, 1)))), 0) into used
+        from public.legend_items where holder = i.holder and bound and id <> item;
+      select coalesce(sum((m->>'v')::int), 0) into bonus
+        from public.legend_items b, jsonb_array_elements(coalesce(public._legend_strip(b.data, b.stage, b.revealed)->'mods', '[]'::jsonb)) m
+       where b.holder = i.holder and b.bound and b.id <> item and m->>'k' = 'imp' and coalesce(m->>'cond', 'always') = 'always' and (m->>'v') ~ '^-?[0-9]+$';
+      lim := greatest(0, least(10, public._race_imp(c.data->>'raceId', c.data->>'formerRaceId')
+        + coalesce((select round((data->>'imp')::numeric)::int from public.character_grants where character_id = i.holder and (data->>'imp') ~ '^-?[0-9]+(\.[0-9]+)?$'), 0) + bonus));
+      lim := least(lim, greatest(0, least(10, coalesce(imp, 0))));
+      if used + cost > lim then
+        raise exception 'Not enough I.M.P.: binding this needs % and % of % is already used', cost, used, lim;
+      end if;
+    end if;
+  elsif i.bound and coalesce((i.data->'artifact'->>'bound')::boolean, false) and not public.is_admin() then
+    raise exception 'It won''t let go of you';
+  end if;
+  update public.legend_items set bound = on_ where id = item;
+end $$;
+revoke all on function public.legend_bind(uuid, boolean, int) from public, anon;
+grant execute on function public.legend_bind(uuid, boolean, int) to authenticated;
+
+-- a legendary item's rider fires (on a hit, a crit or a kill): its dice (or healing) roll into the dice log, with what it does
+-- and to whom in detail.legend, so the DM's combat tracker can put its status on the target. Only riders the player can see
+-- (at the item's stage, not hidden) fire, and only from a bound item they hold.
+create or replace function public.legend_rider(item uuid, rid text, on_ text, target text default null) returns public.rolls
+language plpgsql security definer set search_path = public as $$
+declare i public.legend_items; d jsonb; s jsonb; r jsonb; camp uuid; dice text; row public.rolls; label text;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into i from public.legend_items where id = item;
+  if not found or i.holder is null or not i.bound then raise exception 'That item isn''t bound to you'; end if;
+  if not (public.is_admin() or exists (select 1 from public.characters where id = i.holder and owner_id = auth.uid())) then raise exception 'That item isn''t yours'; end if;
+  if on_ not in ('hit', 'crit', 'kill') then raise exception 'A rider fires on a hit, a crit or a kill'; end if;
+  select campaign_id into camp from public.characters where id = i.holder;
+  if camp is null then raise exception 'Put the character in a campaign to roll into its dice log'; end if;
+  d := public._legend_strip(i.data, i.stage, i.revealed);
+  select x into r from jsonb_array_elements(coalesce(d->'riders', '[]'::jsonb)) x where x->>'id' = rid limit 1;
+  if r is null and i.set_id is not null then
+    select public._legend_strip(data, 9, revealed) into s from public.legend_sets where id = i.set_id;
+    select x into r from jsonb_array_elements(coalesce(s->'riders', '[]'::jsonb)) x where x->>'id' = rid limit 1;
+  end if;
+  if r is null then raise exception 'That item has no such rider'; end if;
+  if coalesce(r->>'on', 'hit') <> on_ then raise exception 'That rider doesn''t fire on a %', on_; end if;
+  dice := coalesce(nullif(r->>'dice', ''), nullif(r->>'heal', ''), '0');
+  label := left(coalesce(nullif(d->>'name', ''), 'Legendary item') || ' (' || case on_ when 'crit' then 'a crit' when 'kill' then 'a kill' else 'a hit' end || ')'
+    || case when coalesce(target, '') <> '' then ' → ' || left(target, 40) else '' end, 120);
+  row := public.roll_dice(camp, i.holder, label, dice, null, 'normal', 0, 0, false, false);
+  update public.rolls set detail = detail || jsonb_build_object('legend', jsonb_strip_nulls(jsonb_build_object('item', i.id, 'rider', rid, 'on', on_,
+      'target', nullif(left(coalesce(target, ''), 80), ''), 'status', nullif(r->>'status', ''), 'stacks', coalesce((r->>'stacks')::int, 1),
+      'heal', case when nullif(r->>'dice', '') is null and nullif(r->>'heal', '') is not null then true end,
+      'type', nullif(r->>'type', ''), 'text', nullif(left(coalesce(r->>'text', ''), 200), ''))))
+   where id = row.id returning * into row;
+  return row;
+end $$;
+revoke all on function public.legend_rider(uuid, text, text, text) from public, anon;
+grant execute on function public.legend_rider(uuid, text, text, text) to authenticated;
+
+-- =====================================================================
+--  A session running now: the DM starts it on their home page and ends it there, or it ends by itself after
+--  12 hours. While one runs, the new layout turns everyone's home page into Tonight at the table.
+--  Only the DM starts or ends it (session_start, session_end); the party reads it through session_now.
+-- =====================================================================
+create table if not exists public.live_session (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  started_at  timestamptz not null default now(),
+  ends_at     timestamptz not null,
+  started_by  uuid default auth.uid() references public.profiles(id) on delete set null,
+  check (ends_at > started_at)
+);
+alter table public.live_session enable row level security;
+revoke all on public.live_session from anon;
+revoke insert, update, delete on public.live_session from authenticated;
+drop policy if exists "the party sees it" on public.live_session;
+create policy "the party sees it" on public.live_session for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+
+-- whether a session is running in campaign c, by the server's clock: { active, started_at, ends_at, now }
+create or replace function public.session_now(c uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s public.live_session;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not (public.is_admin() or public.is_member(c)) then raise exception 'That isn''t your campaign'; end if;
+  select * into s from public.live_session where campaign_id = c;
+  return jsonb_build_object('active', found and s.ends_at > now(), 'started_at', case when found and s.ends_at > now() then s.started_at end,
+    'ends_at', case when found and s.ends_at > now() then s.ends_at end, 'now', now());
+end $$;
+
+-- a new session gives back every "per session" use in the campaign, as each Play sheet's New session button does:
+-- uses on the sheet, and legendary abilities, charged spells and pools that lose some each session
+create or replace function public._num(v text) returns numeric
+language sql immutable as $$ select case when v ~ '^\s*-?\d+(\.\d+)?\s*$' then v::numeric end $$;
+revoke all on function public._num(text) from public, anon;
+
+create or replace function public._legend_session(lg jsonb, k text, def jsonb) returns jsonb
+language plpgsql immutable as $$
+declare st jsonb := coalesce(lg->k, '{}'::jsonb); u jsonb; p jsonb; cc jsonb; x jsonb; v numeric; dec numeric; moved boolean := false;
+begin
+  if def is null then return lg; end if;
+  if jsonb_typeof(st->'used') = 'object' then
+    u := st->'used';
+    for x in select * from jsonb_array_elements(case when jsonb_typeof(def->'abilities') = 'array' then def->'abilities' else '[]'::jsonb end) loop
+      if x->>'per' = 'session' and u ? (x->>'id') then u := u - (x->>'id'); moved := true; end if;
+    end loop;
+    st := st || jsonb_build_object('used', u);
+  end if;
+  if jsonb_typeof(st->'ch') = 'object' then
+    cc := st->'ch';
+    for x in select * from jsonb_array_elements(case when jsonb_typeof(def->'spells') = 'array' then def->'spells' else '[]'::jsonb end) loop
+      if x->>'kind' in ('charges', 'per') and x->>'per' = 'session' and cc ? (x->>'id') then cc := cc - (x->>'id'); moved := true; end if;
+    end loop;
+    st := st || jsonb_build_object('ch', cc);
+  end if;
+  p := case when jsonb_typeof(st->'pool') = 'object' then st->'pool' else '{}'::jsonb end;
+  for x in select * from jsonb_array_elements(case when jsonb_typeof(def->'pools') = 'array' then def->'pools' else '[]'::jsonb end) loop
+    dec := public._num(x->>'decay');
+    if dec > 0 and x->>'decayPer' = 'session' then
+      v := coalesce(public._num(p->>(x->>'id')), public._num(x->>'start'), 0);
+      if v > 0 then p := p || jsonb_build_object(x->>'id', greatest(0, v - dec)); moved := true; end if;
+    end if;
+  end loop;
+  if not moved then return lg; end if;
+  return lg || jsonb_build_object(k, st || jsonb_build_object('pool', p));
+end $$;
+revoke all on function public._legend_session(jsonb, text, jsonb) from public, anon;
+
+create or replace function public._session_reset(c uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare ch record; it record; d jsonb; lg jsonb; seen uuid[]; n int := 0;
+begin
+  for ch in select id from public.characters where campaign_id = c loop
+    select data into d from public.character_play where character_id = ch.id for update;
+    if not found then continue; end if;
+    if jsonb_typeof(d->'trackers') = 'array' then
+      d := jsonb_set(d, '{trackers}', (select coalesce(jsonb_agg(case when jsonb_typeof(t) = 'object' and t->>'per' = 'session' then t || '{"used":0}'::jsonb else t end order by o), '[]'::jsonb)
+        from jsonb_array_elements(d->'trackers') with ordinality as x(t, o)));
+    end if;
+    lg := case when jsonb_typeof(d->'legend') = 'object' then d->'legend' else '{}'::jsonb end;
+    seen := '{}';
+    for it in select i.id, i.data, i.set_id, s.data as sdata from public.legend_items i left join public.legend_sets s on s.id = i.set_id where i.holder = ch.id loop
+      lg := public._legend_session(lg, it.id::text, it.data);
+      if it.set_id is not null and not it.set_id = any(seen) then seen := seen || it.set_id; lg := public._legend_session(lg, 'set:' || it.set_id, it.sdata); end if;
+    end loop;
+    if lg <> '{}'::jsonb then d := d || jsonb_build_object('legend', lg); end if;
+    update public.character_play set data = d, updated_by = auth.uid(), updated_at = now() where character_id = ch.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public._session_reset(uuid) from public, anon, authenticated;
+
+create or replace function public.session_start(c uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM starts a session'; end if;
+  if not exists (select 1 from public.campaigns where id = c) then raise exception 'No such campaign'; end if;
+  -- a new session (not one already running) gives back the party's per-session uses
+  if not exists (select 1 from public.live_session where campaign_id = c and ends_at > now()) then perform public._session_reset(c); end if;
+  insert into public.live_session (campaign_id, started_at, ends_at, started_by) values (c, now(), now() + interval '12 hours', auth.uid())
+  on conflict (campaign_id) do update set started_at = case when public.live_session.ends_at > now() then public.live_session.started_at else now() end,
+    ends_at = case when public.live_session.ends_at > now() then public.live_session.ends_at else now() + interval '12 hours' end,
+    started_by = case when public.live_session.ends_at > now() then public.live_session.started_by else auth.uid() end;
+  return public.session_now(c);
+end $$;
+
+create or replace function public.session_end(c uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM ends a session'; end if;
+  delete from public.live_session where campaign_id = c;
+  return public.session_now(c);
+end $$;
+revoke all on function public.session_now(uuid), public.session_start(uuid), public.session_end(uuid) from public, anon;
+grant execute on function public.session_now(uuid), public.session_start(uuid), public.session_end(uuid) to authenticated;

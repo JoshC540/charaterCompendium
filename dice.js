@@ -235,5 +235,19 @@ window.HandbookDice = function (H) {
         x.saves ? el('span', { class: 'fv-saves' }, x.saves.pass >= 3 ? 'Stable' : x.saves.fail >= 3 ? 'Dead' : `Death saves: ${x.saves.pass} passed, ${x.saves.fail} failed`) : null))));
   }
 
-  return { panel, log: logView, fight: fightView };
+  // the new layout (ux-table.js) only: the fight's shared state for its table bar and Tonight, kept fresh while it's asked for
+  function fightData(c) {
+    if (!c || document.documentElement.dataset.layout !== 'new') return null;
+    if (!fights.has(c)) fights.set(c, { data: null, loaded: false, ch: null, timer: 0, seen: 0, busy: false });
+    const F = fights.get(c);
+    F.seen = Date.now();
+    if (!F.loaded && !F.busy) loadFight(c);
+    if (!F.timer) F.timer = setInterval(() => {
+      if (Date.now() - F.seen > 15000) { clearInterval(F.timer); F.timer = 0; return; }
+      if (document.visibilityState === 'visible') loadFight(c);
+    }, 4000);
+    return F.data;
+  }
+
+  return { panel, log: logView, fight: fightView, fightData };
 };

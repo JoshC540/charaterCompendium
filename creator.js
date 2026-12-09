@@ -7,6 +7,9 @@
 
   window.HandbookCreator = function (H) {
     const { el, md, plain, norm, state, go, render, $, DB, slug, Notes, openItem } = H;
+    const NEWUX = () => document.documentElement.dataset.layout === 'new';   // the new layout (ux.js); see openAs
+    // the new layout's character page (ux-char.js): Sheet and Edit become one page with five areas; every old path stays as it was
+    const CHARUX = () => NEWUX() && !!window.HandbookCharUX;
 
     /* ================= rules (change here if the rules change) ================= */
     const BASE_STATS = ['STR', 'DEX', 'INT', 'WIS', 'PER', 'CHA'];
@@ -213,7 +216,7 @@
           .map(name => ({ id: itemId(), name, qty: 1, notes: '', on: false }));
         c.gear = ''; c.equipment = '';
       } else c.items = src.items.map(x => ({ id: x.id || itemId(), name: String(x.name || ''), qty: Math.max(0, num(x.qty, 1)), notes: String(x.notes || ''), on: !!x.on, ...(x.ref ? { ref: String(x.ref) } : {}),
-        ...(x.g ? { g: cleanGear(x.g) } : {}), ...(x.gc ? { gc: true } : {}), ...(x.q && QUALS.includes(x.q) && x.q !== 'Normal' ? { q: x.q } : {}), ...(x.m ? { m: String(x.m).slice(0, 60) } : {}) })).map(x => { if (x.g === null) delete x.g; if (x.gc && !x.g && !x.ref) delete x.gc; return x; });
+        ...(x.g ? { g: cleanGear(x.g) } : {}), ...(x.gc ? { gc: true } : {}), ...(x.q && QUALS.includes(x.q) && x.q !== 'Normal' ? { q: x.q } : {}), ...(x.m ? { m: String(x.m).slice(0, 60) } : {}), ...(x.leg ? { leg: String(x.leg).slice(0, 40) } : {}) })).map(x => { if (x.g === null) delete x.g; if (x.gc && !x.g && !x.ref) delete x.gc; return x; });
       c.guide = src.guide && typeof src.guide === 'object' ? { step: Math.max(0, num(src.guide.step)), seen: Math.max(0, num(src.guide.seen), num(src.guide.step)), done: !!src.guide.done } : { step: 0, done: Object.keys(src).length > 0 };
       // attacks (weapon or spell, the stat it hits with, its damage dice) and worn armour
       c.attacks = (Array.isArray(src.attacks) ? src.attacks : []).slice(0, 30).map(a => ({ id: a.id || itemId(), name: String(a.name || '').slice(0, 80),
@@ -294,6 +297,7 @@
         marks: arr(g.marks, x => x && x.name ? { id: str(x.id, 12) || gid(), name: str(x.name, 120), ...(x.deed ? { deed: str(x.deed, 300) } : {}), ...(x.text ? { text: str(x.text, 600) } : {}), ...(x.at ? { at: str(x.at, 30) } : {}) } : null),
         other: arr(g.other, x => x && x.name ? { id: str(x.id, 12) || gid(), name: str(x.name, 120), ...(x.text ? { text: str(x.text, 1000) } : {}) } : null),
         sp: Math.max(-50, Math.min(50, num(g.sp))),
+        imp: Math.max(-10, Math.min(10, num(g.imp))),   // I.M.P. the DM adds or takes away (effects, deeds, curses)
         // weapons and armour the DM makes up, the DM's own numbers for the player's items, and extra armour values
         gear: arr(g.gear, x => x && x.name && (x.kind === 'weapon' || x.kind === 'armour') ? { id: str(x.id, 12) || gid(), name: str(x.name, 120), ...dmGearNums(x) } : null),
         tweaks: Object.fromEntries(Object.entries(g.tweaks && typeof g.tweaks === 'object' ? g.tweaks : {}).slice(0, 60)
@@ -334,7 +338,7 @@
       return o;
     }
     const grantsFor = c => grantOf.get(c) || cleanGrants({});
-    const hasGrants = G => !!(G.feats.length || G.featPicks.length || G.skills.length || G.skillPicks || G.drawbacks.length || G.quirks.length || G.marks.length || G.other.length || G.sp
+    const hasGrants = G => !!(G.feats.length || G.featPicks.length || G.skills.length || G.skillPicks || G.drawbacks.length || G.quirks.length || G.marks.length || G.other.length || G.sp || G.imp
       || G.gear.length || Object.keys(G.tweaks).length || G.arm.def || G.arm.minHit || G.arm.thp || G.unlocks.f3 || G.unlocks.f4 || G.unlocks.prime || G.unlocks.sixth.length || G.customs.length);
     // DM unlocks (grants.unlocks). A sixth the player ticked before the DM took unlocking over still counts, until the
     // DM first saves the Unlocks: from then on the DM's list is the whole story.
@@ -470,10 +474,28 @@
       for (const x of [...dSel, ...dGiven]) { const n = hpOf(x.text); if (n) hpBits.push({ from: x.name, n }); }
       for (const q of qSel) { const n = hpOf(q.gain) + hpOf(q.cost); if (n) hpBits.push({ from: q.name, n }); }
       const hpTraits = hpBits.reduce((a, x) => a + x.n, 0);
+      const hpBase = hpRace + hpClass + hpRolled + hdRolled + hpTraits + num(c.hpAdjust);
+      /* legendary items (legend.js): what's bound and equipped adds its numbers; I.M.P. is the race's plus the DM's
+         plus the items', 0 to 10, and bound items use it up */
+      const LX = H.Legend && c.items.some(it => it.leg) ? H.Legend.effects(c.items, null, hpBase, cur && cur.data === c ? cur.id : null) : null;
+      if (LX) {
+        for (const s of stats) { const n = num(LX.stats[s.k]); if (n && s.final != null) { const f = Math.max(RULES.statFloor, s.final - n); s.legMod = f - s.final; s.final = f; } }
+        for (const a of gear.attacks) {
+          const w = LX.weapons[a.id]; if (!w) continue;
+          const extra = [...w.dice, ...(w.dmg ? [String(w.dmg)] : [])];
+          if (extra.length && a.dice) a.dice = [a.dice, ...extra].join('+').replace(/\+-/g, '-');
+          const bits = [w.crit ? `crits on ${w.crit}+` : '', ...w.notes];
+          if (bits.filter(Boolean).length) a.notes = [a.notes, ...bits].filter(Boolean).join(', ');
+          a.legend = true;
+        }
+      }
+      const impRace = parseInt(String(metaOf(c, r, 'imp') || '').replace(/[^0-9-]/g, ''), 10);
+      const imp = Math.max(0, Math.min(10, (isNaN(impRace) ? 0 : impRace) + num(GR.imp) + (LX ? LX.imp : 0)));
       return {
-        classDefence, defence, minHit, gear, armourThp: gear.thp, attacks: [...gear.attacks, ...c.attacks.filter(a => a.name.trim() || a.dice.trim())],
+        imp, impUsed: LX ? LX.used : 0, legend: LX,
+        classDefence, defence: defence + (LX ? LX.def : 0), minHit: minHit + (LX ? LX.minHit : 0), gear, armourThp: gear.thp + (LX ? LX.thp : 0), attacks: [...gear.attacks, ...c.attacks.filter(a => a.name.trim() || a.dice.trim())],
         r, r2, cls, g, slots, magic: isMagic(g), dSel, qSel, refund, stats, earned, total, spent, left: total - spent,
-        hp: hpRace + hpClass + hpRolled + hdRolled + hpTraits + num(c.hpAdjust), hpRace, hpClass, hpRolled, hdRolled, hpTraits, hpBits,
+        hp: hpBase + (LX ? LX.hp : 0), hpRace, hpClass, hpRolled, hdRolled, hpTraits, hpBits,
         former: fr, get kit() { return raceKit(c, this); },
         L, R, G, boons, fp, skillRanks, skillsUsed, pastMaster, pastUsed, featSlots,
         grants: GR, dGiven,
@@ -590,10 +612,12 @@
     let drawer = false, showAdjust = false;
     const openSubs = new Set();        // subclasses expanded under Subclass points
     let wantPlay = '';                 // set by openPlay: the next time this character opens, open it in play mode
+    let wantAs = null;                 // new layout only (openAs): { id, m }, the mode the next opening of this character starts in
     function enterMode() {
       lvlup = null; drawer = false; confirmDel = false; msg = '';
       mode = !cur ? 'edit' : cur.readOnly || cur.id ? 'sheet' : cur.data.guide.done ? 'edit' : 'guide';
       if (cur && cur.id && wantPlay === cur.id) { mode = 'play'; wantPlay = ''; }
+      if (NEWUX() && cur && cur.id && wantAs && wantAs.id === cur.id) { mode = wantAs.m; wantAs = null; }
     }
     const pl = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 
@@ -745,6 +769,7 @@
 
     const canPlay = () => !!(H.Play && cur && cur.id);
     function modeBar(c, d) {
+      if (CHARUX()) return window.HandbookCharUX.modeBar(API(), c, d);
       const segBtn = (m, label) => el('button', { class: 'cc-seg-b', role: 'tab', 'aria-selected': String(mode === m), onclick: () => { if (mode !== m) { mode = m; render(); toTop(); } } }, label);
       if (cur.readOnly) return el('div', { class: 'cc-modebar' },
         canPlay() ? el('div', { class: 'cc-seg', role: 'tablist', 'aria-label': 'View' }, segBtn('sheet', 'Sheet'), segBtn('play', 'Play')) : null,
@@ -810,6 +835,7 @@
     /* ================= list pane ================= */
     function renderList(box, meta) {
       ensureCurrent();
+      if (cur && CHARUX()) { meta.textContent = ''; box.replaceChildren(window.HandbookCharUX.rail(API(), cur.data, derived(cur.data))); return; }
       if (cur) { meta.textContent = ''; box.replaceChildren(rail(cur.data, derived(cur.data))); return; }
       meta.textContent = '';
       const kids = [el('div', { class: 'notes-bar' },
@@ -817,6 +843,7 @@
         el('button', { class: 'btn small', 'aria-expanded': String(QB.open), onclick: () => { QB.open = !QB.open; render(); } }, 'Quick build'),
         user() ? el('button', { class: 'btn small ghost', onclick: async () => { await refreshList(); render(); } }, '↻ Refresh') : null)];
       if (QB.open) kids.push(quickPanel());
+      if (CHARUX() && admin() && user()) kids.push(window.HandbookCharUX.partyButton(API()));   // new layout: Compare everyone
       const draft = loadDraft();
       if (draft && (draft.name || draft.raceId || draft.classId || (draft.classes && draft.classes.some(x => x.classId)))) {
         kids.push(el('div', { class: 'section-head' }, 'Unsaved draft'),
@@ -865,12 +892,14 @@
       document.body.classList.toggle('has-detail', !!cur);
       document.body.classList.toggle('cc-open', !!cur);
       pane.classList.toggle('placeholder', !cur);
+      if (!cur && CHARUX() && admin() && state.char === 'party') { pane.classList.remove('placeholder'); document.body.classList.add('has-detail'); return window.HandbookCharUX.party(API(), pane); }
       if (!cur) {
         pane.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Character builder'),
           'Start a new character, or open one you’ve saved.'));
         return true;
       }
       if (cur.readOnly && mode !== 'play') mode = 'sheet';
+      if (H.Legend && cur.id && cur.data && Array.isArray(cur.data.items) && cur.data.items.some(it => it && it.leg)) H.Legend.need(cur.id);   // legendary items' numbers
       if (mode === 'play' && !canPlay()) mode = 'sheet';
       const c = cur.data;
       if (cur.id) { if (!GRANTS.has(cur.id)) loadGrants(cur.id); const G0 = GRANTS.get(cur.id); if (G0) grantOf.set(c, G0); }
@@ -901,19 +930,24 @@
       ];
       let body;
       if (mode === 'play') body = [playView(c, d)];
+      else if (CHARUX() && (mode === 'sheet' || mode === 'levelup' || mode === 'guide')) body = window.HandbookCharUX.body(API(), c, d);
       else if (mode === 'sheet') {
         const sh = sheet(c, d);
-        // the DM looking at a player's character: give it feats, skills, traits and Marks from here
-        const asking = admin() && cur.id && cur.readOnly ? reqsOf(cur.id).filter(r => r.status === 'pending').length : 0;
-        const dm = admin() && cur.id && cur.readOnly ? el('details', { class: 'cc-dmbox', open: dmBoxOpen || !!asking, ontoggle: e => { dmBoxOpen = e.target.open; } },
-          el('summary', {}, 'DM: give this character something', asking ? el('span', { class: 'cc-asking' }, ` · ${asking} custom request${asking === 1 ? '' : 's'} waiting`) : null, hasGrants(d.grants) ? el('span', { class: 'bs-fine' }, ' · already given: ' + [d.grants.marks.length ? `${d.grants.marks.length} Mark${d.grants.marks.length === 1 ? '' : 's'}` : '', d.grants.feats.length + d.grants.featPicks.length ? `${d.grants.feats.length + d.grants.featPicks.length} feat${d.grants.feats.length + d.grants.featPicks.length === 1 ? '' : 's'}` : '', d.grants.skills.length || d.grants.skillPicks ? 'skill ranks' : '', d.grants.drawbacks.length + d.grants.quirks.length ? 'traits' : '', d.grants.other.length ? 'other' : '', d.grants.sp ? 'SP' : '', d.grants.gear.length || Object.keys(d.grants.tweaks).length || d.grants.arm.def || d.grants.arm.minHit || d.grants.arm.thp ? 'gear' : ''].filter(Boolean).join(', ')) : null),
-          dmTools(c, d)) : null;
+        const dm = dmGiveBox(c, d);
         body = [dm, retireBox(), handOverBox(), planBox(c), jumpBar(sh), el('div', { class: 'cc-sheetview' }, sh), rollRecord(c)];
       }
       else if (mode === 'guide') body = guideView(c, d);
       else body = [levelUpPanel(c, d), ...editSections(d).map(t => section(t, SECTION_FNS[t](c, d)))];
-      pane.replaceChildren(...[planBanner(c), ...head, ...body].flat().filter(Boolean), phoneBar(c, d) || '');
+      pane.replaceChildren(...[planBanner(c), ...head, ...body].flat().filter(Boolean), (CHARUX() ? window.HandbookCharUX.phoneBar(API(), c, d) : phoneBar(c, d)) || '');
       return true;
+    }
+
+    function dmGiveBox(c, d) {
+      // the DM looking at a player's character: give it feats, skills, traits and Marks from here
+      const asking = admin() && cur.id && cur.readOnly ? reqsOf(cur.id).filter(r => r.status === 'pending').length : 0;
+      return admin() && cur.id && cur.readOnly ? el('details', { class: 'cc-dmbox', open: dmBoxOpen || !!asking, ontoggle: e => { dmBoxOpen = e.target.open; } },
+        el('summary', {}, 'DM: give this character something', asking ? el('span', { class: 'cc-asking' }, ` · ${asking} custom request${asking === 1 ? '' : 's'} waiting`) : null, hasGrants(d.grants) ? el('span', { class: 'bs-fine' }, ' · already given: ' + [d.grants.marks.length ? `${d.grants.marks.length} Mark${d.grants.marks.length === 1 ? '' : 's'}` : '', d.grants.feats.length + d.grants.featPicks.length ? `${d.grants.feats.length + d.grants.featPicks.length} feat${d.grants.feats.length + d.grants.featPicks.length === 1 ? '' : 's'}` : '', d.grants.skills.length || d.grants.skillPicks ? 'skill ranks' : '', d.grants.drawbacks.length + d.grants.quirks.length ? 'traits' : '', d.grants.other.length ? 'other' : '', d.grants.sp ? 'SP' : '', d.grants.imp ? 'I.M.P.' : '', d.grants.gear.length || Object.keys(d.grants.tweaks).length || d.grants.arm.def || d.grants.arm.minHit || d.grants.arm.thp ? 'gear' : ''].filter(Boolean).join(', ')) : null),
+        dmTools(c, d)) : null;
     }
 
 
@@ -1366,12 +1400,13 @@
       if (!inbox.length) return null;
       const take = async () => {
         for (const x of inbox) {
+          if (x.leg && c.items.some(it => it.leg === x.leg)) continue;   // a legendary item given again: it's already here
           // things bought in a shop keep their place in the item list (so weapons and armour bring their numbers) and quality
           const L = x.ref && catalogue ? catalogue.items.find(k => k.id === x.ref) : null;
           const g = x.g && x.g.kind ? cleanGear(x.g) : L && L.fight ? cleanGear(L.fight) : null;
           const m = x.m || (x.g && x.g.material) || '';
           c.items.push({ id: itemId(), name: String(x.name).slice(0, 120), qty: Math.max(1, num(x.qty, 1)), notes: String(x.notes || '').slice(0, 200), on: false,
-            ...(x.ref ? { ref: String(x.ref) } : {}), ...(g ? { g } : {}), ...(x.g && x.g.kind ? { gc: true } : {}), ...(x.q && QUALS.includes(x.q) && x.q !== 'Normal' ? { q: x.q } : {}), ...(m ? { m: String(m) } : {}) });
+            ...(x.ref ? { ref: String(x.ref) } : {}), ...(g ? { g } : {}), ...(x.g && x.g.kind ? { gc: true } : {}), ...(x.q && QUALS.includes(x.q) && x.q !== 'Normal' ? { q: x.q } : {}), ...(m ? { m: String(m) } : {}), ...(x.leg ? { leg: String(x.leg).slice(0, 40) } : {}) });
         }
         await H.Play.change(cur.id, 0, { inbox: [] });
         changed(); render();
@@ -1600,11 +1635,27 @@
     }
     function playView(c, d) {
       const canEdit = !!(user() && (cur.owner_id === user().id || admin()));
+      if (H.Legend && cur.id && c.items.some(it => it.leg)) H.Legend.need(cur.id);
       if (cur.dirty && !cur.readOnly) return el('div', { class: 'notice' }, 'Save your changes first: the live sheet uses the saved character.');
+      // the new layout (ux-table.js): the same pieces, laid out around a turn in four tabs
+      if (NEWUX() && window.HandbookUXDeck) {
+        const parts = H.Play.sheet({ deck: true, id: cur.id, name: c.name, maxHp: d.hp, syncMax: true, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, legendItems: c.items, legendFx: d.legend, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) });
+        const deck = parts && !parts.nodeType ? window.HandbookUXDeck({ id: cur.id, name: c.name, canEdit, parts,
+          fight: H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id, canEdit ? initOf(c, d) : null) : null,
+          comp: H.Comp ? H.Comp.section({ charId: cur.id, canEdit, isDM: admin(), campaign: cur.campaign_id || null, spells: canEdit ? summonSpellsOf(c, d) : [], isConc: isConcSpell, wis: wisOf(d),
+            cap: summonCap(c, d), battle: !!cur.campaign_id, onConc: name => H.Play.change(cur.id, 0, { conc: { name }, concCheck: null }) }) : null,
+          ref: quickRef(c),
+          dice: canEdit && H.Dice ? H.Dice.panel({ campaign: cur.campaign_id, charId: cur.id, stats: d.stats.filter(s => s.final != null).map(s => ({ k: s.k, v: s.final })),
+            attacks: d.attacks.filter(a => a.name.trim() || diceOk(a.dice)).map(a => { const st = d.stats.find(x => x.k === a.stat); return { name: a.name.trim() || 'Attack', stat: a.stat, need: st && st.final != null ? st.final : null, dice: diceOk(a.dice) ? a.dice.replace(/\s/g, '') : '', dis: !!a.untrained }; }),
+            statuses: ((H.Play.get(cur.id) || {}).statuses) || {} }) : null,
+          defence: d.defence, minHit: d.minHit }) : null;
+        if (deck) return deck;
+        if (parts && parts.nodeType) return parts;
+      }
       return el('div', { class: 'cc-play' },
         el('p', { class: 'd-note' }, canEdit ? 'Your character at the table. Changes save at once, and the DM sees them in the combat tracker (and can change them too).' : 'This character’s live sheet. Only its player and the DM can change it.'),
         H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id, canEdit ? initOf(c, d) : null) : null,
-        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, syncMax: true, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
+        H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, syncMax: true, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, legendItems: c.items, legendFx: d.legend, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
         H.Comp ? H.Comp.section({ charId: cur.id, canEdit, isDM: admin(), campaign: cur.campaign_id || null, spells: canEdit ? summonSpellsOf(c, d) : [], isConc: isConcSpell, wis: wisOf(d),
           cap: summonCap(c, d), battle: !!cur.campaign_id,
           onConc: name => H.Play.change(cur.id, 0, { conc: { name }, concCheck: null }) }) : null,
@@ -1999,7 +2050,7 @@
     /* ---- level up: one level at a time ---- */
     function startLevelUp() {
       lvlup = { to: num(cur.data.level) + 1, snap: JSON.parse(JSON.stringify(cur.data)), wasDirty: cur.dirty, skills: [], fp: false, back: mode };
-      mode = 'edit'; cur.data.level = lvlup.to; changed(); render();
+      mode = CHARUX() ? 'levelup' : 'edit'; cur.data.level = lvlup.to; changed(); render();
       requestAnimationFrame(() => { const p = $('#cc-levelup'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'start' }); p.focus({ preventScroll: true }); } });
     }
     function cancelLevelUp() {
@@ -2105,12 +2156,11 @@
         el('p', { class: 'hint' }, 'Fills in the stat, boon, feat, skill ranks and SP from the plan. You can still change anything after.'));
     }
 
-    function levelUpPanel(c, d) {
-      if (!lvlup) return null;
-      if (d.L !== lvlup.to) { lvlup = null; return null; }
+    // what this level asks for, as steps ({ key, title, body, done }): the Edit page's level-up panel and the new layout's guided level-up both draw these
+    function levelUpParts(c, d) {
       const N = lvlup.to, k = N % 10, lv = c.lv;
-      const step = (title, body, done) => el('div', { class: 'cc-buy cc-step' + (done ? ' on' : '') },
-        el('div', { class: 'cc-subhead' }, el('span', { class: 'cc-tick', 'aria-hidden': 'true' }, done ? '✓' : '•'), title), ...[].concat(body).filter(Boolean));
+      let key = '';
+      const step = (title, body, done) => ({ key, title, body: [].concat(body).filter(Boolean), done: !!done });
       const steps = [];
       const todo = [];
 
@@ -2119,7 +2169,7 @@
       if (sx) {
         const pick = lv.stat[N];
         const s = pick && d.stats.find(x => x.k === pick);
-        steps.push(step('Improve a stat', el('label', { class: 'cc-row' },
+        key = 'stat'; steps.push(step('Improve a stat', el('label', { class: 'cc-row' },
           el('select', { class: 'select', onchange: e => lvSet('stat', N, e.target.value) },
             el('option', { value: '' }, '— choose a stat —'),
             el('optgroup', { label: 'Stats' }, ...BASE_STATS.map(k2 => el('option', { value: k2, selected: pick === k2 }, k2))),
@@ -2130,7 +2180,7 @@
       // hit die
       if (d.G.hd.includes(N)) {
         const die = bestDie(d), dm = die.match(/(\d+)d(\d+)/), v = lv.hd[N];
-        steps.push(step(`Roll your hit die${die ? ` (${die})` : ''}`, el('div', { class: 'cc-row' },
+        key = 'hd'; steps.push(step(`Roll your hit die${die ? ` (${die})` : ''}`, el('div', { class: 'cc-row' },
           el('input', { type: 'number', min: '0', class: 'num', 'aria-label': 'Hit die result', value: v == null ? '' : String(v), onchange: e => lvSet('hd', N, e.target.value === '' ? '' : num(e.target.value)) }),
           dm ? el('button', { class: 'btn small', onclick: () => lvSet('hd', N, roll(num(dm[1]), num(dm[2])).reduce((a, x) => a + x, 0)) }, v == null ? 'Roll' : 'Reroll') : el('span', { class: 'hint' }, 'Choose a class first.'),
           el('span', { class: 'hint' }, v == null ? 'Or type what you rolled at the table.' : `+${v} HP · max HP is now ${d.hp}`)), v != null));
@@ -2141,19 +2191,19 @@
       if (boon) {
         const bSlot = d.featSlots.find(sl => sl.key === 'B' + N);
         const boonDone = !!boon.type && (boon.type !== 'combat' || !!boon.stat) && (boon.type !== 'combat2' || (!!boon.stat && !!boon.stat2)) && (!bSlot || !!lv.feats[bSlot.key]);
-        steps.push(step('Choose a milestone boon', [boonRow(c, boon), bSlot ? featSlotRow(c, d, bSlot) : null], boonDone));
+        key = 'boon'; steps.push(step('Choose a milestone boon', [boonRow(c, boon), bSlot ? featSlotRow(c, d, bSlot) : null], boonDone));
         if (!boonDone) todo.push('a milestone boon');
       }
       // feat
       const fSlot = d.featSlots.find(sl => sl.key === 'L' + N);
       if (fSlot) {
-        steps.push(step('Choose a feat', featSlotRow(c, d, fSlot), !!lv.feats[fSlot.key]));
+        key = 'feat'; steps.push(step('Choose a feat', featSlotRow(c, d, fSlot), !!lv.feats[fSlot.key]));
         if (!lv.feats[fSlot.key]) todo.push('a feat');
       }
       // soft skill ranks (from this level, a boon, or any left over)
       const leftRanks = d.skillRanks - d.skillsUsed;
       if (leftRanks > 0 || lvlup.skills.length) {
-        steps.push(step(`Spend soft skill ranks${leftRanks > 0 ? ` · ${leftRanks} left` : ''}`, [
+        key = 'skills'; steps.push(step(`Spend soft skill ranks${leftRanks > 0 ? ` · ${leftRanks} left` : ''}`, [
           lvlup.skills.length ? el('ul', { class: 'cc-added' }, ...lvlup.skills.map((x, i) => el('li', {}, `${x.n} → ${RANKS[Math.min(5, x.to)]} `,
             i === lvlup.skills.length - 1 ? el('button', { class: 'mini', onclick: () => { const r = num(lv.skills[x.n]) - 1; if (r > 0) lv.skills[x.n] = r; else delete lv.skills[x.n]; lvlup.skills.pop(); changed(); render(); } }, 'Undo') : null))) : null,
           leftRanks > 0 ? el('button', { class: 'btn small primary', onclick: () => skillPicker(c, d, n => { lv.skills[n] = num(lv.skills[n]) + 1; lvlup.skills.push({ n, to: skillTotal(c, d, n) }); changed(); render(); }) }, '+ Add a skill rank') : null], leftRanks <= 0));
@@ -2161,13 +2211,22 @@
       }
       // SP (or FP)
       if ([1, 3, 5, 7, 9, 0].includes(k)) {
-        steps.push(step(`Spend your point · ${d.left} SP left`, [
+        key = 'sp'; steps.push(step(`Spend your point · ${d.left} SP left`, [
           N >= 11 ? el('label', { class: 'cc-opt' }, el('input', { type: 'checkbox', checked: lvlup.fp, onchange: e => {
             lvlup.fp = e.target.checked; lv.fp = Math.max(0, num(lv.fp) + (lvlup.fp ? 1 : -1)); changed(); render(); } }),
             el('span', {}, 'Take this level’s point as a Final Point (FP) instead of SP: FP is spent on final classes')) : null,
           el('div', { class: 'cc-row' }, el('button', { class: 'btn small', onclick: () => jump('Subclass points') }, 'Go to Subclass points'),
             el('span', { class: 'hint' }, d.left > 0 ? 'Buy class-wide benefits, abilities, feats or spell tiers. Your choices here stay open while you do.' : 'Nothing left to spend.'))], d.left <= 0));
       }
+      return { N, k, steps, todo };
+    }
+
+    function levelUpPanel(c, d) {
+      if (!lvlup) return null;
+      if (d.L !== lvlup.to) { lvlup = null; return null; }
+      const { N, steps: parts, todo } = levelUpParts(c, d);
+      const steps = parts.map(p => el('div', { class: 'cc-buy cc-step' + (p.done ? ' on' : '') },
+        el('div', { class: 'cc-subhead' }, el('span', { class: 'cc-tick', 'aria-hidden': 'true' }, p.done ? '✓' : '•'), p.title), ...p.body));
       if (!steps.length) steps.push(el('p', { class: 'd-note' }, 'Nothing to choose this level.'));
 
       return el('section', { class: 'cc-sec cc-levelup', id: 'cc-levelup', tabindex: '-1', 'aria-label': `Level ${N}` },
@@ -2192,11 +2251,11 @@
       const setB = patch => { const cur0 = cur.data.lv.boons[b.lvl] || {}; const next = Object.assign({}, cur0, patch);
         if (patch.type !== undefined && patch.type !== cur0.type) { delete cur.data.lv.feats['B' + b.lvl]; next.stat = ''; next.stat2 = ''; next.note = ''; }
         if (!next.type) delete cur.data.lv.boons[b.lvl]; else cur.data.lv.boons[b.lvl] = next; changed(); render(); };
-      const statSel = (key, label) => el('select', { class: 'select', onchange: e => setB({ [key]: e.target.value }) },
+      const statSel = (key, label) => el('select', { class: 'select', 'aria-label': label, onchange: e => setB({ [key]: e.target.value }) },
         el('option', { value: '' }, label), ...COMBAT_STATS.map(k => el('option', { value: k, selected: b[key] === k }, k)));
       return el('div', { class: 'cc-row boon' },
         el('span', { class: 'k' }, `Level ${b.lvl}`),
-        el('select', { class: 'select', onchange: e => setB({ type: e.target.value }) },
+        el('select', { class: 'select', 'aria-label': `Milestone boon at level ${b.lvl}`, onchange: e => setB({ type: e.target.value }) },
           el('option', { value: '' }, '— choose a boon —'), ...opts.map(([v, t]) => el('option', { value: v, selected: b.type === v }, t))),
         b.type === 'combat' ? statSel('stat', '— combat stat —') : null,
         b.type === 'combat2' ? [statSel('stat', '— first —'), statSel('stat2', '— second —')] : null,
@@ -2454,7 +2513,10 @@
       if (it.gc) return it.g || null;
       const L = listItem(it);
       if (L) return L.fight ? cleanGear(L.fight) : null;
-      return it.g || null;
+      if (it.g) return it.g;
+      // a legendary item of the DM's own making: its base numbers come from the forge
+      const row = it.leg && H.Legend ? H.Legend.itemOf(it.leg) : null, base = row && row.data.base;
+      return base && (base.kind === 'weapon' || base.kind === 'armour') && !base.ref ? cleanGear(base) : null;
     }
     /* ---------- materials ----------
        Gear is drawn up in its standard material (steel, oak, cured leather, wool). Made of something else, it scales by
@@ -2811,6 +2873,8 @@
     function inventorySection(c, d) {
       const items = c.items;
       d = d || derived(c);
+      if (H.Legend && cur && cur.id && items.some(it => it.leg)) H.Legend.need(cur.id);
+      const legCtx = { ch: cur && cur.id, canEdit: !!(cur && !cur.readOnly && cur.id), imp: d.imp, fx: d.legend };
       const touch = () => changed();
       const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= items.length) return; [items[i], items[j]] = [items[j], items[i]]; changed(); render(); };
       // editing makes the numbers the player's own (until they go back to the list's)
@@ -2865,8 +2929,11 @@
             fightable && g.mat ? matSelect(it, g) : null,
             fightable ? el('select', { class: 'select cc-q', 'aria-label': `Quality of ${it.name || 'this item'}`, onchange: e => { if (e.target.value === 'Normal') delete it.q; else it.q = e.target.value; changed(); render(); } },
               ...QUALS.map(q => el('option', { value: q, selected: (it.q || 'Normal') === q }, q + (qualShift(q) ? ` (+${qualShift(q)})` : '')))) : null,
-            el('button', { class: 'mini', 'aria-expanded': String(gearEdit === it.id), onclick: () => { gearEdit = gearEdit === it.id ? '' : it.id; render(); } }, fightable ? 'Fighting numbers' : 'Use as a weapon or armour')),
-          gearEdit === it.id ? editor(it) : null);
+            it.leg && H.Legend ? H.Legend.invBadge(it, legCtx) : null,
+            it.leg && H.Legend ? el('button', { class: 'mini', 'aria-expanded': String(legOpen === it.id), onclick: () => { legOpen = legOpen === it.id ? '' : it.id; render(); } }, legOpen === it.id ? 'Hide its card' : 'Its card') : null,
+            it.leg ? null : el('button', { class: 'mini', 'aria-expanded': String(gearEdit === it.id), onclick: () => { gearEdit = gearEdit === it.id ? '' : it.id; render(); } }, fightable ? 'Fighting numbers' : 'Use as a weapon or armour')),
+          gearEdit === it.id && !it.leg ? editor(it) : null,
+          it.leg && legOpen === it.id && H.Legend ? H.Legend.invCard(it, legCtx) : null);
       });
       const known = catalogueItems();
       const name = el('input', { type: 'text', id: 'cc-inv-add', list: 'cc-catalogue', maxlength: '120', placeholder: 'Add an item: type to search the item list, or write your own', 'aria-label': 'New item',
@@ -2886,6 +2953,7 @@
       return [
         startingGearBox(c, d, items),
         el('p', { class: 'd-note' }, items.length ? `${items.length} item${items.length === 1 ? '' : 's'}${eq ? ` · ${eq} equipped` : ''}. Tick Equipped for what you’re wearing or holding: equipped weapons become attacks, and equipped armour adds to your Defence.` : 'Add your starting gear (from your subclass) and anything else you carry.'),
+        items.some(it => it.leg) ? legendSummary(d) : null,
         rows.length ? el('div', { class: 'cc-inv' }, ...rows) : null,
         el('div', { class: 'cc-inv-add' }, name, qty, el('button', { class: 'btn small', onclick: add }, 'Add item')),
         kit.length ? el('div', { class: 'cc-sugg cc-kit' }, el('span', { class: 'hint' }, 'Your class’s starting kit (one set of weapons or equipment): '),
@@ -2894,6 +2962,21 @@
             changed(); render(); } }, k.g ? `${k.name}${k.qty > 1 ? ` ×${k.qty}` : ''} (${k.g.dice || 'weapon'})` : k.name))) : null,
         known.length ? el('datalist', { id: 'cc-catalogue' }, ...known.map(k => el('option', { value: k.name }))) : null,
       ];
+    }
+
+    // legendary items: I.M.P. used, and what bound, equipped items give that the sheet can't fold into a number
+    let legOpen = '';
+    function legendSummary(d) {
+      const L = d.legend;
+      const bits = L ? [L.resist.length ? `Resistance: ${L.resist.join(', ')}` : '', L.immune.length ? `Immunity: ${L.immune.join(', ')}` : '', L.statusImmune.length ? `Can’t be: ${L.statusImmune.join(', ')}` : '',
+        L.speed ? `Speed ${L.speed > 0 ? '+' : ''}${L.speed} ft` : '', L.spellUses ? `${L.spellUses > 0 ? '+' : ''}${L.spellUses} spell use${Math.abs(L.spellUses) === 1 ? '' : 's'} a day` : ''].filter(Boolean) : [];
+      return el('div', { class: 'cc-legsum' },
+        el('p', {}, el('strong', {}, el('abbr', { title: 'Innate Magical Potential: how many magic items you can bind to' }, 'I.M.P.'), ` ${d.impUsed} of ${d.imp} used`),
+          d.impUsed > d.imp ? el('span', { class: 'cc-warn' }, ' · more than you have: unbind something') : null,
+          '. Bound, equipped legendary items add their numbers to your sheet; unbound, only their base weapon or armour counts.'),
+        bits.length ? el('p', {}, bits.join(' · ')) : null,
+        L && L.notes.length ? el('ul', { class: 'cc-legnotes' }, ...L.notes.map(t => el('li', {}, t))) : null,
+        L && L.waiting.length ? el('details', { class: 'cc-legwait' }, el('summary', {}, `${L.waiting.length} that count only some of the time`), el('ul', {}, ...L.waiting.map(t => el('li', {}, t)))) : null);
     }
 
     /* ---- from the DM: what the player sees, and (for the DM) the tools to give more ---- */
@@ -3062,6 +3145,7 @@
           el('button', { class: 'btn small', onclick: () => { dmCustDraft = { kind: 'spell', name: '', tier: 1, dice: '', text: '', sp: 0 }; render(); } }, '+ A custom spell or feat')),
         el('div', { class: 'cc-row cc-dmnums' },
           el('label', { class: 'cc-dmsp' }, el('span', { class: 'k' }, 'Extra SP'), el('input', { type: 'number', class: 'num', min: '-50', max: '50', value: String(G.sp), onchange: e => { G.sp = num(e.target.value); save(); } })),
+          el('label', { class: 'cc-dmsp' }, el('span', { class: 'k' }, 'Extra I.M.P.'), el('input', { type: 'number', class: 'num', min: '-10', max: '10', value: String(G.imp || 0), 'aria-label': 'Extra I.M.P.', onchange: e => { G.imp = num(e.target.value); save(); } })),
           ...[['def', 'Extra Defence'], ['minHit', 'Extra Min hit'], ['thp', 'Extra temp HP']].map(([k, lab]) => el('label', { class: 'cc-dmsp' }, el('span', { class: 'k' }, lab),
             el('input', { type: 'number', class: 'num', min: k === 'thp' ? '-500' : '-50', max: k === 'thp' ? '500' : '100', value: String(G.arm[k]), 'aria-label': lab, onchange: e => { G.arm = { ...G.arm, [k]: num(e.target.value) }; save(); } })))),
         dmCustomBox(c, d, G, save),
@@ -3191,10 +3275,43 @@
       if (c.gear) out.blocks.push({ h: 'Starting gear', text: c.gear });
       if (c.equipment) out.blocks.push({ h: 'Equipment', text: c.equipment });
       if (c.notes) out.blocks.push({ h: 'Notes', text: c.notes });
+      legendBlocks(out, d);
       // table order: what you need mid-fight first (HP, attacks, stats), then abilities and spells, then gear, then background
-      const RANK = { 'At a glance': 0, 'Attacks': 1, 'Stats': 2, 'Combat stats': 3, 'Soft skills': 6, 'Milestone boons': 7, 'Marks': 7, 'From the DM': 7, 'Drawbacks and quirks': 8, 'Inventory': 9, 'Starting gear': 9, 'Equipment': 9, 'Background': 10, 'Notes': 11 };
+      const RANK = { 'Legendary items': 8, 'At a glance': 0, 'Attacks': 1, 'Stats': 2, 'Combat stats': 3, 'Soft skills': 6, 'Milestone boons': 7, 'Marks': 7, 'From the DM': 7, 'Drawbacks and quirks': 8, 'Inventory': 9, 'Starting gear': 9, 'Equipment': 9, 'Background': 10, 'Notes': 11 };
       out.blocks = out.blocks.map((b, i) => ({ b, i, r: RANK[b.h] == null ? 5 : RANK[b.h] })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.b);
       return out;
+    }
+
+    /* legendary items (legend.js) on the sheet: a line under every ability a bound, equipped item upgrades, and a
+       Legendary items section; "upgrades" names the ability, and several can be split with / or commas */
+    const abilityKey = t => String(t || '').replace(/^(feat \d+|class trait):\s*/i, '').replace(/\s*\([^)]*\)\s*/g, ' ').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    function legendBlocks(out, d) {
+      const L = d.legend;
+      if (!L || !L.list.length) return;
+      const live = L.list.filter(({ it, row }) => it.on && row.bound && !row.refuses);
+      const ups = [];
+      for (const { row } of live) {
+        const worn = row.set ? L.sets[row.set.id] || 0 : 0;
+        for (const a of [...row.data.abilities, ...(row.set ? row.set.data.abilities.filter(x => worn >= (x.pieces || 2)) : [])]) {
+          if (!a.upgrades) continue;
+          for (const t of a.upgrades.split(/\s*(?:\/|,|;|\band\b)\s*/i)) if (abilityKey(t)) ups.push({ key: abilityKey(t), name: t.trim(), from: row.data.name, ab: a.name, hit: false });
+        }
+      }
+      if (ups.length) for (const b of out.blocks) {
+        if (!b.items) continue;
+        const items = [];
+        for (const x of b.items) {
+          items.push(x);
+          const k = abilityKey(x.name);
+          for (const u of ups) if (k && u.key === k) { u.hit = true; items.push({ name: `Upgraded by ${u.from}`, text: `${u.ab}.`, sub: true }); }
+        }
+        b.items = items;
+      }
+      const TIER = { legendary: 'Legendary', artifact: 'Artifact' };
+      out.blocks.push({ h: 'Legendary items', items: [
+        ...L.list.map(({ it, row }) => ({ name: `${row.data.name} (${TIER[row.data.tier] || 'Legendary'}${row.bound ? ', bound' : ', not bound'}${it.on ? '' : ', not equipped'}${row.refuses ? ', refusing you' : ''})`,
+          text: [row.data.epithet, row.data.abilities.map(a => a.name).filter(Boolean).join(', ')].filter(Boolean).join('. ') })),
+        ...ups.filter(u => !u.hit).map(u => ({ name: `Upgrades ${u.name}`, text: `${u.from}: ${u.ab}.`, sub: true }))] });
     }
 
     function sheetHTML(data, pic) {
@@ -3341,6 +3458,41 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
 
+    /* what the new layout (ux-char.js) uses: the builder's own state, rules and section editors, so it adds no rules of its own */
+    let apiObj = null;
+    function API() {
+      if (apiObj) return apiObj;
+      // a saved character worked out on its own (the party view): grants as loaded, nothing shared with the open character
+      const derivedOf = (id, data) => {
+        const c = normalize(cloneData(data || {}));
+        if (id) { if (!GRANTS.has(id)) loadGrants(id); const G0 = GRANTS.get(id); if (G0) grantOf.set(c, G0); }
+        if (id && H.Legend && c.items.some(it => it && it.leg)) H.Legend.need(id);   // legendary items' numbers, as the open sheet does
+        return { c, d: derived(c) };
+      };
+      apiObj = {
+        H, el, plain, norm, state, go, render, $, num, pl,
+        get cur() { return cur; }, get mode() { return mode; }, set mode(v) { mode = v; },
+        get lvlup() { return lvlup; }, get list() { return list; }, get msg() { return msg; }, set msg(v) { msg = v; },
+        user, admin, nameOf, canPlay,
+        derived, derivedOf, todos, summaryOf, sheetData, bestDie, langsOf, spellUses, guideSteps,
+        BASE_STATS, COMBAT_STATS, RANKS, romanOf, RULES,
+        SECTION_FNS, editSections, section, secId, scrollToEl, toTop, area, changed, saveDraft,
+        save, saveButton, statusChip, statusInfo, menu, printSheet, downloadDocx, refreshList,
+        startLevelUp, finishLevelUp, cancelLevelUp, levelGains, levelUpParts, planStep,
+        gearOf, gearLine, SLOT_LABEL, inventorySection, legendSummary, attacksSection,
+        planBox, handOverBox, retireBox, dmGiveBox, rollRecord, levelNotice,
+        open, pinEl, cloneData,
+        openPlay(id) { wantPlay = id; if (cur && cur.id === id) { mode = 'play'; wantPlay = ''; } go({ tab: 'chars', char: id }, true); },
+        // what a change would do: run it, work the numbers out, put everything back
+        preview(fn) {
+          let undo = null, d2 = null;
+          try { undo = fn(cur.data); d2 = derived(cur.data); } finally { if (typeof undo === 'function') undo(); }
+          return d2;
+        },
+      };
+      return apiObj;
+    }
+
     return {
       init, renderList, renderDetail,
       // a saved character's class pins, one per class (the home page's character)
@@ -3355,6 +3507,17 @@
       skillRules: () => { try { return { skills: skillList().map(x => ({ ...x })), ranks: RANKS.slice(), rankRenown: RULES.rankRenown.slice(), renownAt: RULES.renownAt }; } catch (e) { return null; } },
       // the home page's "Play mode" button
       openPlay: id => { wantPlay = id; if (cur && cur.id === id) { mode = 'play'; wantPlay = ''; } go({ tab: 'chars', char: id }, true); },
+      // new layout only (ux.js's search box): open a saved character on its Sheet, Edit or Play view
+      openAs: (id, m) => {
+        if (!NEWUX()) return;
+        m = ['sheet', 'edit', 'play'].includes(m) ? m : 'sheet';
+        if (cur && cur.id === id) { if (mode !== m) { mode = m; } wantAs = null; } else wantAs = { id, m };
+        go({ tab: 'chars', char: id }, true);
+      },
+      // new layout only: this character's Play sheet is open and drawn with everything it waits for (the DM's grants,
+      // legendary items), so its numbers are the ones its own buttons would use
+      playReady: id => NEWUX() && !!cur && cur.id === id && mode === 'play' && !cur.dirty && GRANTS.get(id) != null
+        && !(H.Legend && cur.data && Array.isArray(cur.data.items) && cur.data.items.some(it => it && it.leg) && H.Legend.need(id) == null),
       maxHp: data => { try { return derived(normalize(JSON.parse(JSON.stringify(data || {})))).hp; } catch (e) { return 0; } },
       // the battle map's character card: one saved character's live sheet (null while loading, or if this person can't open it)
       playCard: id => {

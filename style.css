@@ -4264,3 +4264,124 @@ main:focus { outline: none; }
 /* the "good" green (open shops, approved plans, done contracts…) was never set, so it fell back to one green in both
    themes and was too faint in the dark ones: it follows the theme's own green now */
 :root { --ok: var(--race); }
+
+/* ---------- Legendary forge (legend.js): the DM's maker, the item card, and its place on the sheet ---------- */
+.lg-forge { display: grid; grid-template-columns: minmax(200px, 250px) 1fr; gap: 18px; align-items: start; }
+.lg-side { display: grid; gap: 10px; position: sticky; top: calc(var(--head-h, 124px) + 8px); max-height: calc(100vh - var(--head-h, 124px) - 24px); overflow: auto; padding-right: 4px; }
+.lg-new { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg-grp { display: grid; gap: 2px; }
+.lg-seth { font: 600 .82rem var(--head); letter-spacing: .04em; color: var(--gold-text); background: none; border: 0; text-align: left; padding: 6px 6px 2px; cursor: pointer; border-radius: var(--radius); }
+.lg-seth.plain { cursor: default; margin: 0; }
+.lg-seth.on, .lg-li.on { background: var(--surface-2); outline: 1px solid var(--gold-soft); }
+.lg-li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; background: none; border: 0; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; color: var(--ink); font: inherit; }
+.lg-li:hover, .lg-seth:hover:not(.plain) { background: var(--surface-2); }
+.lg-li .nm { font-weight: 600; }
+.lg-li .sub { grid-column: 2; font-size: .82rem; color: var(--ink-3); }
+.lg-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+.lg-dot.lg-artifact { background: var(--accent); box-shadow: 0 0 0 2px rgba(142, 42, 28, .3); }
+.lg-main h2 { margin-top: 0; }
+.lg-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lg-btns, .lg-confirm { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lg-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: 18px; align-items: start; }
+.lg-side2 { position: sticky; top: calc(var(--head-h, 124px) + 8px); max-height: calc(100vh - var(--head-h, 124px) - 24px); overflow: auto; display: grid; gap: 8px; }
+.lg-pvt { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg-form { display: grid; gap: 14px; }
+.lg-esec { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; display: grid; gap: 8px; }
+.lg-esec > h3 { margin: 0; font: 600 1rem var(--head); color: var(--ink); }
+.lg-esec > h3 .n { color: var(--ink-3); font-weight: 400; }
+.lg-esec .hint { margin: 0; }
+.lg-item { border-left: 3px solid var(--gold-soft); padding: 6px 0 8px 10px; display: grid; gap: 6px; }
+.lg-item h4 { margin: 0; font: 600 .92rem var(--head); }
+.lg-row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
+.lg-f { display: grid; gap: 2px; min-width: 0; }
+.lg-f .k { font-size: .8rem; color: var(--ink-3); }
+.lg-f.grow { flex: 1 1 220px; }
+.lg-f.wide { width: 100%; }
+.lg-f input[type="text"], .lg-f textarea, .lg-area { width: 100%; box-sizing: border-box; font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+.lg-f input.num { width: 5.5em; font: inherit; padding: 5px 7px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+.lg-rbtns { display: flex; gap: 4px; margin-left: auto; }
+.lg-pctl { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: .9rem; }
+.lg-mechs summary { cursor: pointer; color: var(--ink-2); font-size: .9rem; }
+.lg-mechs[open] { display: grid; gap: 6px; }
+.lg-now { padding-top: 4px; border-top: 1px dashed var(--line); }
+
+/* the card itself: a page from a reliquary */
+.lg-card { border: 1px solid var(--gold); border-radius: var(--radius); background: var(--surface); padding: 14px 16px 12px; display: grid; gap: 8px; box-shadow: var(--shadow); position: relative; }
+.lg-card::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--gold-soft); border-radius: calc(var(--radius) - 2px); pointer-events: none; }
+.lg-card.lg-artifact { border-color: var(--accent); }
+.lg-head { text-align: center; display: grid; gap: 2px; }
+.lg-name { margin: 0; font: 700 1.25rem var(--deco); letter-spacing: .03em; color: var(--gold-text); }
+.lg-artifact .lg-name { color: var(--accent); }
+.lg-ep { margin: 0; font-style: italic; color: var(--ink-2); }
+.lg-meta { margin: 0; font: .78rem var(--head); letter-spacing: .05em; color: var(--ink-3); text-transform: uppercase; }
+.lg-tier { color: var(--gold-text); font-weight: 600; }
+.lg-artifact .lg-tier { color: var(--accent); }
+.lg-intro, .lg-closing { margin: 0; font-style: italic; color: var(--ink-2); text-align: center; }
+.lg-appear, .lg-base, .lg-dmg { margin: 0; }
+.lg-appear span { font-style: italic; }
+.lg-sec h4, .lg-final h4, .lg-set h4 { margin: 4px 0 2px; font: 600 .88rem var(--head); letter-spacing: .04em; color: var(--ink-2); }
+.lg-list { margin: 0; padding-left: 1.2em; display: grid; gap: 2px; }
+.lg-riders { list-style: "⟡ "; }
+.lg-abs { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+.lg-ab .lg-abh { margin: 0; }
+.lg-tag { font-size: .85rem; color: var(--ink-3); font-style: italic; }
+.lg-prose { margin: 2px 0 0; }
+.lg-prose > :first-child { margin-top: 0; }
+.lg-prose > :last-child { margin-bottom: 0; }
+.lg-mech { margin: 2px 0 0; font-size: .88rem; color: var(--adv); }
+.lg-final { border-top: 1px solid var(--gold-soft); padding-top: 6px; }
+.lg-finals { list-style: none; padding-left: 0; }
+.lg-set { border-top: 2px double var(--gold); margin-top: 4px; padding-top: 8px; display: grid; gap: 6px; }
+.lg-worn { font-weight: 400; color: var(--ink-3); }
+.lg-dim { opacity: .55; }
+.lg-flag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 600 .7rem var(--easy); letter-spacing: .02em; background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); vertical-align: middle; }
+.lg-dmnote { margin: 0; font-size: .85rem; color: var(--ink-3); border-left: 3px solid var(--line); padding-left: 8px; }
+.lg-spell { font-weight: 600; }
+
+/* on the sheet */
+.lg-inv { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.lg-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 .72rem var(--head); letter-spacing: .05em; border: 1px solid var(--gold); color: var(--gold-text); background: var(--surface-2); }
+.lg-badge.lg-artifact { border-color: var(--accent); color: var(--accent); }
+.lg-badge.lg-gone { border-style: dashed; color: var(--ink-3); border-color: var(--line); }
+.lg-oncard { margin: 6px 0 4px; display: grid; gap: 6px; }
+.cc-legsum { border: 1px solid var(--gold-soft); border-radius: var(--radius); background: var(--surface-2); padding: 8px 12px; display: grid; gap: 4px; }
+.cc-legsum p, .cc-legsum ul { margin: 0; }
+.cc-legsum .cc-warn { color: var(--accent); font-weight: 600; }
+.cc-legwait summary { cursor: pointer; color: var(--ink-2); }
+
+/* on the Play sheet */
+.lg-playbox { display: grid; gap: 8px; }
+.lg-play { border: 1px solid var(--gold-soft); border-radius: var(--radius); padding: 8px 10px; display: grid; gap: 6px; background: var(--surface); }
+.lg-play.lg-quiet { opacity: .7; border-style: dashed; }
+.lg-playh { margin: 0; }
+.lg-forms, .lg-acts, .lg-pools, .lg-spells { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.lg-forms .chip.on { background: var(--gold-soft); border-color: var(--gold); }
+.lg-act, .lg-pool, .lg-spellrow { display: inline-flex; gap: 6px; align-items: center; }
+.lg-act .left, .lg-spellrow .left { font-size: .82rem; color: var(--ink-3); }
+.lg-pool .nm { font-weight: 600; }
+.lg-pool .v { font-variant-numeric: tabular-nums; min-width: 2.5em; }
+.lg-pool .btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.lg-finalbtn { border-color: var(--gold); }
+
+@media (max-width: 900px) {
+  .lg-forge { grid-template-columns: 1fr; }
+  .lg-side { position: static; max-height: none; }
+  .lg-cols { grid-template-columns: 1fr; }
+  .lg-side2 { position: static; max-height: none; }
+}
+.lg-strike { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.lg-strike .k { font-size: .85rem; color: var(--ink-2); }
+.lg-target { display: inline-flex; gap: 6px; align-items: center; font-size: .9rem; }
+.lg-pool .left { font-size: .82rem; color: var(--ink-3); }
+.ft-riders summary { cursor: pointer; color: var(--ink-2); }
+.ft-riders ul { margin: 4px 0 0; padding-left: 1.2em; font-size: .9rem; }
+.lg-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+@media print {
+  #print-root .lg-printpage { max-width: 130mm; margin: 0 auto; color: #1d140c; font-size: 10pt; }
+  #print-root .lg-card { box-shadow: none; background: #fff; border-color: #a8873a; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: auto; }
+  #print-root .lg-card::before { border-color: #d8c79a; }
+  #print-root .lg-abs > li, #print-root .lg-set, #print-root .lg-final { break-inside: avoid; }
+  #print-root .lg-dim { opacity: .6; }
+  #print-root .lg-card .prose, #print-root .lg-card .prose p, #print-root .lg-card .prose li { font-size: 1em; line-height: 1.35; max-width: none; }
+  #print-root .lg-card .prose p { margin: 2px 0; }
+}

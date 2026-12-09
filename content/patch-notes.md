@@ -7,6 +7,35 @@
 
 # 2026
 
+<!-- HIDDEN until the new look and layout are announced: delete this line and the HIDDEN-ends line below to show these notes
+## 9 Dec 2026
+
+- **New characters:** the guide's steps on one long page → in the new layout, one step at a time with your numbers beside it; skip any step and it waits as a prompt on your character page
+- **Party pages on phones:** small buttons and fields → in the new layout, every button and field is a full finger's size
+
+## 8 Dec 2026
+
+- **Sessions:** — → in the new layout, your DM starts a session from their home page and ends it there, or it ends by itself after 12 hours; a new session gives back everyone's per-session uses
+- **Home during a session:** the handbook home → in the new layout, Tonight at the table: your character's HP with Damage and Heal, conditions explained, uses left, the fight, the latest rolls, party money, news from your DM and notes for tonight
+- **Table bar:** — → in the new layout, while a session runs, a bar at the foot of every page with your HP (tap it to take damage, heal or set temp HP), conditions, concentration and whose turn it is
+- **Play sheet:** one long page → in the new layout, four tabs: On your turn, Health, Abilities, and Rest and notes; on a laptop your health keeps its own column
+- **Character page:** Sheet and Edit → in the new layout, one page with five areas (Overview, Combat, Abilities and spells, Gear, Story and notes); change any part where you see it, and anything still to choose shows where it belongs; Edit all keeps the full form
+- **Levelling up:** a panel on the Edit page → in the new layout, one choice at a time, with your numbers before and after
+- **Gear:** ticking boxes in the inventory → in the new layout, cards that show what putting an item on or taking it off would do, with a swap when that slot is taken; these changes save themselves
+
+## 7 Dec 2026
+
+- **Look:** one look → a choice in Settings and at the foot of every page: the tome, as before, or Table Companion, a cleaner app-style look
+- **Layout:** — → a New layout switch in Settings and at the foot of every page; the old layout stays as it is and is still the default
+- **Search:** a box that searches the handbook → in the new layout, one search box (Ctrl K or /) that also finds pages, characters and the atlas, and rolls dice into your campaign's dice log, takes a short or long rest, opens Level up, and switches theme, look and layout
+- **Getting around:** tabs along the top → in the new layout, a side menu grouped by what you're doing on laptops, and a bar along the bottom on phones: Home, your character, Find, Handbook and Menu
+- **Breadcrumbs:** — → in the new layout, where you are, with a Pin button; pinned and recently viewed pages sit on Home, in the menu and at the top of search
+- **Filters:** spell, subclass and class filters reset when you left the list → in the new layout, they're there when you come back
+- **Names in the text:** plain text → in the new layout, races, classes and spells named in an entry show a small card, and its Open button shows the whole entry in a panel beside the page
+- **Long entries:** — → in the new layout, a contents bar that follows you down the page, with Find on this page
+- **Contracts:** the Done badge was hard to read in the Table Companion look → it's darker
+HIDDEN ends here -->
+
 ## 6 Dec 2026
 
 - **Downtime:** — → a Downtime page under Party: when your DM opens a break between sessions, plan your character's days (craft, train a soft skill, work for coin, research, work for a faction, carouse or recover); your DM answers each plan, and when the break closes what you made, learned and earned lands on your sheet and in your purse, and the calendar moves on
@@ -20,6 +49,17 @@
 - **Renown:** — → each character's Renown and title on the Standing page
 - **Notifications:** — → downtime: when a break opens, or a plan comes back from your DM
 - **Colours:** the green for open, approved and done was faint in the dark themes → it follows the theme
+<!-- HIDDEN until the Legendary forge is in use: delete this line and the HIDDEN-ends line below to show these notes
+- **Legendary items:** — → legendary gear and artifacts your DM gives you, each with its own card in your inventory; some of what an item can do is only revealed as you discover it
+- **I.M.P.:** a number on your race → what binding magic items uses: your race's I.M.P. plus anything that adds to it (0 to 10), shown in your inventory; each legendary item costs some to bind
+- **Gear:** — → a bound, equipped legendary item adds its numbers to your sheet (damage, Defence, Min hit, temp HP, stats, HP); unbound, only its base weapon or armour counts
+- **Play sheet:** — → bound legendary items get their own box: abilities as buttons that count their uses and roll their dice, pools of points, bound spells with their charges, and forms to switch between
+- **Play sheet:** End of combat, New day and New session only with matching trackers → also Next turn, New week and New month when a legendary item needs them
+- **Milestone boons:** the boon choice had no name for screen readers → it does
+- **Legendary items:** — → Hit, Crit and Kill buttons on the Play sheet fire an item's extras: its dice roll into the dice log, its pools fill, and a status goes onto the enemy you pick in the DM's fight
+- **Character sheet:** — → an ability a legendary item upgrades shows "Upgraded by…" under it, and a Legendary items section lists what you carry
+- **Legendary items:** — → print an item's card, or save it for Obsidian, from its card in your inventory
+HIDDEN ends here -->
 
 ## 5 Dec 2026
 

@@ -257,7 +257,7 @@ window.HandbookTable = function (H) {
         k.qty === 0 ? el('span') : el('span', { class: 'buy' }, nIn, el('button', { class: 'btn small primary', disabled: busy || !me || (refuse && !admin()), onclick: () => buy(k, Math.max(1, parseInt(nIn.value, 10) || 1)) }, 'Buy')));
     });
     // selling: something from the character's inventory, at the shop's share of its price
-    const inv = me && me.data && Array.isArray(me.data.items) ? me.data.items.filter(x => x.name && x.qty > 0) : [];
+    const inv = me && me.data && Array.isArray(me.data.items) ? me.data.items.filter(x => x.name && x.qty > 0 && !x.leg) : [];
     const pick = inv.find(x => x.id === sellPick) || null;
     const L = pick ? ledgerItem(pick.ref) : null;
     const worth = pick && L ? Math.floor(priceIn(L, pick.m || (L.fight && L.fight.material)) * qMult(pick.q || 'Normal') * (s.sell_pct / 100) * (200 - pct) / 100) : null;
@@ -1075,5 +1075,8 @@ window.HandbookTable = function (H) {
 
   // the campaign the party pages are showing, for the home page's heading
   const campaign = () => { if (!user()) return null; if (!camps) { loadCamps(); return null; } return camps.find(c => c.id === campId) || null; };
-  return { init, renderList, renderDetail, handoutsCard, nextCard, dmCards, homeLines, watchHandouts, parseCoin, campaign };
+  // the new layout (ux-table.js) asks on every page: the chosen campaign if the list is already loaded, without loading it
+  // (loading redraws the page, which would drop a half-typed field elsewhere); its id alone otherwise
+  const campaignNow = () => !user() ? null : camps ? camps.find(c => c.id === campId) || null : campId ? { id: campId, name: '' } : null;
+  return { init, renderList, renderDetail, handoutsCard, nextCard, dmCards, homeLines, watchHandouts, parseCoin, campaign, campaignNow };
 };

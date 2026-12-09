@@ -13,9 +13,12 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
-  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'fx'];
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', legend: 'Legendary forge', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
+  const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'legend', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
+  // the new layout (ux.js) is on while <html data-layout="new">; with the old layout none of it is made and every line here runs as before
+  const NEWUX = () => document.documentElement.dataset.layout === 'new';
+  let UX = null, UXT = null;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const el = (tag, attrs = {}, ...kids) => {
@@ -377,6 +380,7 @@
     commit(push);
   }
   function openItem(id) {
+    if (NEWUX() && UX && UX.openItem(id)) return;   // new layout: a link inside the rules drawer opens in the drawer
     go({ sel: id }, true);
     const pane = $('#detail');
     pane.scrollTop = 0;
@@ -563,7 +567,7 @@
       sub.replaceChildren(
         ...grp('Run', subBtn('session', null, state.tab === 'session'), subBtn('fight', null, state.tab === 'fight')),
         ...grp('Prep', subBtn('beast', 'Bestiary', VOL.includes(state.tab), lastVol), subBtn('forge', null, state.tab === 'forge'),
-          subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules'), subBtn('mapmaker', null, state.tab === 'mapmaker')),
+          subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules'), subBtn('mapmaker', null, state.tab === 'mapmaker'), subBtn('legend', null, state.tab === 'legend')),
         // the players' things live with the players; these take the DM straight there
         // characters and grants are under the Character tab above, so only the site-wide settings sit here
         ...grp('Site', subBtn('fx', null, state.tab === 'fx'), subBtn('edit', null, state.tab === 'edit'),
@@ -617,7 +621,7 @@
   function renderFilters() {
     const f = $('#filters');
     const kids = [];
-    if (state.tab === 'fx' || state.tab === 'mapmaker' || state.tab === 'edit') { f.replaceChildren(); return; }
+    if (state.tab === 'fx' || state.tab === 'mapmaker' || state.tab === 'legend' || state.tab === 'edit') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
     if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party', 'down', 'stand'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
@@ -936,6 +940,9 @@
         ? el('span', { class: 'big' }, String(new Set(DB.docs[t].map(x => x.chapter)).size), el('small', {}, ' chapters'))
         : el('span', { class: 'big' }, String(c[t])),
       el('span', { class: 'lbl' }, TYPE_LABEL[t]), el('span', { class: 'hint' }, hint));
+    // new layout: while a session runs, home is Tonight at the table (ux-table.js)
+    const tonight = NEWUX() && UXT ? UXT.home() : null;
+    if (tonight) { document.body.classList.add('hm-wide'); return [tonight, handbookStrip()]; }
     const yt = yourTable();
     document.body.classList.toggle('hm-wide', !!yt);
     if (yt) return [yt, handbookStrip()];
@@ -992,7 +999,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The character builder is unavailable'), 'creator.js didn’t load.')); }
       return;
     }
-    if (DM_TABS.includes(state.tab) && state.tab !== 'fx' && state.tab !== 'mapmaker') {
+    if (DM_TABS.includes(state.tab) && state.tab !== 'fx' && state.tab !== 'mapmaker' && state.tab !== 'legend') {
       if (Beast) Beast.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The bestiary is unavailable'), 'bestiary.js didn’t load.')); }
       return;
@@ -1010,6 +1017,11 @@
     if (state.tab === 'atlas') {
       if (Atlas) Atlas.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'The atlas is unavailable'), 'atlas.js didn’t load.')); }
+      return;
+    }
+    if (state.tab === 'legend') {
+      if (Legend) Legend.renderList(box, meta);
+      else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, 'legend.js didn’t load.')); }
       return;
     }
     if (state.tab === 'mapmaker') {
@@ -1357,7 +1369,7 @@
     { const it = state.sel && DB.byId.get(state.sel); pane.classList.toggle('t6-pane', !!(it && it.type === 'spell' && it.tier === 6)); tint(it && it.type === 'spell' ? it.school : it && it.type === 'subclass' ? schoolOfSub(it) : !it && state.tab === 'spell' && state.school ? state.school : null); }
     if (!DM_TABS.includes(state.tab)) document.body.classList.remove('bs-wide', 'bs-card-open');
     if (state.tab !== 'craft') document.body.classList.remove('cf-wide');
-    document.body.classList.toggle('mm-wide', state.tab === 'mapmaker');   // the map maker uses the full width
+    document.body.classList.toggle('mm-wide', state.tab === 'mapmaker' || state.tab === 'legend');   // the map maker uses the full width
     if (state.tab !== 'all' || state.q) document.body.classList.remove('hm-wide');
     if (state.tab !== 'screen') document.body.classList.remove('ts-on');
     if (state.tab === 'craft') {
@@ -1369,6 +1381,7 @@
     if (state.tab === 'fx') { pane.replaceChildren(); layout.classList.add('no-detail'); document.title = 'Site effects · Player’s Handbook'; return; }
     if (state.tab === 'edit') { pane.replaceChildren(); layout.classList.add('no-detail'); return; }
     if (state.tab === 'mapmaker') { pane.replaceChildren(); layout.classList.add('no-detail'); document.title = 'Map maker · Player’s Handbook'; return; }
+    if (state.tab === 'legend') { pane.replaceChildren(); layout.classList.add('no-detail'); document.title = 'Legendary forge · Player’s Handbook'; return; }
     if (DM_TABS.includes(state.tab)) {
       let shown = Beast ? Beast.renderDetail(pane) : false;
       // nothing picked yet: the list takes the full width, as elsewhere
@@ -1550,6 +1563,8 @@
     renderDetail();
     renderFoot();
     if (Spellbook) Spellbook.decorate();
+    if (NEWUX() && UX) UX.afterRender();
+    if (NEWUX() && UXT) UXT.afterRender();   // new layout: the session, the table bar, the Play sheet's tabs   // new layout: side menu, bottom bar, breadcrumbs, name previews, contents bar
   }
 
 
@@ -1707,10 +1722,11 @@
 
   const Notes = window.HandbookNotes ? window.HandbookNotes({ el, md, esc, plain, norm, highlight, state, go, render: () => render(), $, createClient: window.__mockCreateClient }) : null;
   const Portraits = window.HandbookPortraits ? window.HandbookPortraits({ el, Notes, render: () => render() }) : null;
-  const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES }) : null;
+  const Play = window.HandbookPlay ? window.HandbookPlay({ el, render: () => render(), Notes, statuses: () => STATUSES, legend: () => Legend }) : null;
+  const Legend = window.HandbookLegend ? window.HandbookLegend({ el, md, go, state, render: () => render(), Notes, Play, DB, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
   const Comp = window.HandbookCompanions ? window.HandbookCompanions({ el, render: () => render(), Notes, DB, statuses: () => STATUSES }) : null;
-  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Dice, Comp, Portraits, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Legend, Dice, Comp, Portraits, statuses: () => STATUSES, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
@@ -1743,5 +1759,31 @@
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const Beast = window.HandbookBestiary ? window.HandbookBestiary({ el, md, esc, norm, state, go, render: () => render(), Notes, $, statusMd, statuses: () => STATUSES, db: () => DB, Play, Comp, Atlas, Dice, Table, Story, Portraits, charHp: data => Creator ? Creator.maxHp(data) : 0, classPin, pinOf: data => Creator && Creator.pinsOf ? Creator.pinsOf(data)[0] || null : null, fightStats: data => Creator && Creator.fightStats ? Creator.fightStats(data) : null }) : null;
+  /* the new layout (ux.js): its search box reads the handbook through uxSearch, and its rules drawer shows an entry with
+     the same views as the reading page. Nothing here is made while the old layout is on. */
+  function uxSearch(q) {
+    const qn = norm(q); if (!qn) return { items: [], corrected: '' };
+    const tokens = qn.split(' ').filter(Boolean), scored = [];
+    let corrected = '';
+    for (const it of DB.items) { const s = searchScore(it, qn, tokens); if (s >= 0) scored.push([s, it]); }
+    if (!scored.length) {
+      const known = t => DB.items.some(i => i._name.includes(t) || i._meta.includes(t) || i._body.includes(t));
+      const fixed = tokens.map(t => known(t) ? t : closestWord(t) || t);
+      if (fixed.some((t, k) => t !== tokens[k])) { const q2 = fixed.join(' '); for (const it of DB.items) { const s2 = searchScore(it, q2, fixed); if (s2 >= 0) scored.push([s2, it]); } if (scored.length) corrected = q2; }
+    }
+    scored.sort((a, b) => b[0] - a[0] || a[1].order - b[1].order);
+    return { items: scored.map(x => x[1]), corrected };
+  }
+  // an entry's reading view for the drawer: races always show their rules there (the Rules/Lore switch belongs to the page)
+  function uxDetail(i) {
+    const view = state.view; state.view = 'rules';
+    try { return ({ race: detailRace, class: detailClass, subclass: detailSubclass, spell: detailSpell, adv: detailDoc, god: detailDoc, patch: detailDoc }[i.type] || (() => []))(i); }
+    finally { state.view = view; }
+  }
+  if (NEWUX() && window.HandbookUX) UX = window.HandbookUX({ el, md, esc, norm, slug, state, go, render: () => render(), DB, TYPE_LABEL, TYPE_ONE, DOC_TYPES, cardSub, sigil, schoolStyle, highlight, openSettings,
+    search: uxSearch, detail: uxDetail, statuses: () => STATUSES, mods: () => ({ Notes, Creator, Play, Table, Atlas, Beast, Finals, Spellbook }) });
+  // the new layout's second part (ux-table.js): the session, Tonight at the table, the table bar and the Play sheet's tabs
+  if (NEWUX() && UX && window.HandbookUXTable) UXT = window.HandbookUXTable({ el, state, go, render: () => render(), Notes, Play, Dice, Creator, Table, Calendar, Atlas, Story, Downtime, Legend, Beast,
+    statuses: () => STATUSES, isAdmin: () => !!(Beast && Beast.isAdmin()) }, UX);
   boot();
 })();

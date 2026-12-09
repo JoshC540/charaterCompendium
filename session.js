@@ -422,7 +422,7 @@ window.HandbookSession = function (H) {
     'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
     'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access',
     'fight_view', 'companions', 'campaign_calendar', 'calendar_events', 'atlas_scale', 'made_monsters', 'quests', 'quest_secrets', 'heroes', 'sounds', 'campaign_discord', 'push_subs', 'app_config', 'content_edits',
-    'faction_standing', 'standing_log', 'guild_members', 'downtime_breaks', 'downtime_plans'];
+    'faction_standing', 'standing_log', 'guild_members', 'downtime_breaks', 'downtime_plans', 'legend_sets', 'legend_items'];
   // when the last backup was made (dm_store "backup"): the free Supabase plan keeps no backups, so the page nudges
   // when it's been more than two weeks
   let lastBackup, lastBackupAuto = false, lastBackupBusy = false;
