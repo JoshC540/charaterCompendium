@@ -141,6 +141,9 @@ window.HandbookTable = function (H) {
       .map(m => { const st = Number(m.tier) - Number(S ? S.tier : 0); return el('option', { value: m.id, selected: m.id === cur }, `${matLabel(m)}${S && m.id === S.id ? ' (standard)' : st ? ` (${st > 0 ? '+' : '−'}${Math.abs(st)})` : ''}`); })));
   };
 
+  /* ---------- the market (market.js, DM only): towns, prices and the shop generator ---------- */
+  const Market = window.HandbookMarket ? window.HandbookMarket({ el, go, render, Notes, fmt, Calendar: H.Calendar, ledger: () => ledger, loadLedger, shops: () => shops, stock: () => stock, reload: () => loadShops() }) : null;
+
   /* ---------- the player's characters in this campaign ---------- */
   let mine = null, mineFor = '', mineBusy = false;
   async function loadMine() {
@@ -185,6 +188,7 @@ window.HandbookTable = function (H) {
     if (id !== campId) return;
     shops = s.data || []; stock = k.data || []; offers = o.data || []; slog = l.data || []; shopsErr = ''; shopsFor = id;
     render();
+    if (Market && admin()) Market.catchUp(id);
   }
   const shopOf = id => (shops || []).find(s => s.id === id) || null;
   const SD = () => H.Standing || null;
@@ -212,13 +216,37 @@ window.HandbookTable = function (H) {
         el('span', { class: 'nm' }, s.name), s.place ? el('span', { class: 'sub' }, s.place) : null,
         admin() ? el('span', { class: 'tb-badge ' + (s.open ? 'on' : 'off') }, s.open ? 'Open' : 'Closed') : null,
         admin() && pend(s.id) ? el('span', { class: 'tb-badge warn' }, `${pend(s.id)} to answer`) : null)))
-        : el('div', { class: 'empty' }, admin() ? 'No shops yet. Make one for the town the party is in.' : 'No shops are open right now.')));
+        : el('div', { class: 'empty' }, admin() ? 'No shops yet. Make one for the town the party is in.' : 'No shops are open right now.'),
+      Market && admin() ? Market.listBox(campId) : null));
+  }
+
+  // haggling: once a week per shop, a CHA check rolled into the dice log (shop_haggle); the result holds for the week
+  let hagBonus = '';
+  function haggleBox(s, me, T) {
+    if (!T) return null;
+    const hg = Number(T.haggle) || 0;
+    if (T.haggled) return el('p', { class: 'tb-haggle done' }, hg > 0 ? `${me.name} haggled ${hg}% off everything here this week.` : hg < 0 ? `${me.name}’s haggling went badly: ${-hg}% dearer here this week.` : `${me.name} haggled, but the merchant wouldn’t budge this week.`);
+    const st = H.Creator && H.Creator.statsOf ? H.Creator.statsOf(me.data) : {};
+    const cha = st.CHA;
+    const go1 = async () => {
+      busy = true; render();
+      const r = await sb().rpc('shop_haggle', { sh: s.id, ch: me.id, cha, bonus: parseInt(hagBonus, 10) || 0 });
+      busy = false; terms.clear();
+      if (r.error) say(missing(r.error) ? SETUP : friendly(r.error));
+      else { const x = r.data || {}; say(`Rolled ${x.nat}${x.total - x.nat ? ` (${x.total} with bonuses)` : ''} against CHA ${x.need}: ${x.pct > 0 ? `${x.pct}% off everything here this week` : x.pct < 0 ? `the merchant digs in, ${-x.pct}% dearer this week` : 'the merchant won’t budge'}.`, x.pct >= 0); hagBonus = ''; }
+      render();
+    };
+    return el('div', { class: 'tb-haggle' },
+      el('span', {}, 'Haggle: one try a week. Roll d20 plus bonuses; at least your CHA passes.'),
+      el('label', {}, el('span', { class: 'k' }, 'Bonus'), el('input', { type: 'number', class: 'num', min: '-20', max: '20', value: hagBonus, placeholder: '0', 'aria-label': 'Haggling bonus', oninput: e => { hagBonus = e.target.value; } })),
+      el('button', { class: 'btn small', disabled: busy || cha == null, title: cha == null ? 'Roll CHA on the sheet first' : null, onclick: go1 }, cha == null ? 'No CHA on the sheet yet' : `Haggle (CHA ${cha})`));
   }
 
   function shopDetail(pane) {
     const id = state.pick;
     if (!user() || !id || shopsFor !== campId || !shops) return false;
     if (id === 'new' || (admin() && shopEdit && shopEdit.id === id)) { if (!admin()) return false; shopEditor(pane); return true; }
+    if (id.startsWith('town:')) return Market && admin() ? Market.pane(pane, campId, id.slice(5)) : false;
     const s = shopOf(id);
     if (!s) { pane.replaceChildren(el('button', { class: 'back', onclick: () => go({ pick: '' }, true) }, '← Shops'), el('div', { class: 'empty' }, 'That shop isn’t open.')); return true; }
     loadLedger();
@@ -229,8 +257,9 @@ window.HandbookTable = function (H) {
     const me = chars.find(c => c.id === asChar) || null;
     const rows = stock.filter(k => k.shop_id === s.id);
     // a faction's shop: what it charges this character, from the party's standing (shop_terms; shop_buy charges the same)
-    const T = s.faction_id && me ? termsFor(s, me.id) : null;
-    const pct = T && T.pct != null ? T.pct : 100, refuse = !!(T && T.refuse);
+    // and what haggling this week did (shop_haggle; pct includes it)
+    const T = me ? termsFor(s, me.id) : null;
+    const pct = T && T.pct != null ? T.pct : 100, refuse = !!(T && T.refuse), hg = T ? Number(T.haggle) || 0 : 0, standPct = pct + hg;
     const at = cp => Math.round(cp * pct / 100);
     const buy = async (k, n) => {
       if (!me) { say('Choose who’s buying first.'); render(); return; }
@@ -253,14 +282,14 @@ window.HandbookTable = function (H) {
           stats || k.notes ? el('span', { class: 'sub' }, [stats, k.notes].filter(Boolean).join(' · ')) : null,
           f && f.fx ? el('span', { class: 'sub fx' }, f.fx) : null),
         el('span', { class: 'pr' }, pct !== 100 ? [el('s', { class: 'was', 'aria-label': `usually ${fmt(k.price_cp)}` }, fmt(k.price_cp)), ' ', fmt(at(k.price_cp))] : fmt(k.price_cp)),
-        el('span', { class: 'left' }, k.qty == null ? '' : k.qty === 0 ? 'Sold out' : `${k.qty} left`),
+        el('span', { class: 'left' }, k.qty == null ? '' : k.qty === 0 ? (k.gen && k.notes ? 'To order' : 'Sold out') : `${k.qty} left`),
         k.qty === 0 ? el('span') : el('span', { class: 'buy' }, nIn, el('button', { class: 'btn small primary', disabled: busy || !me || (refuse && !admin()), onclick: () => buy(k, Math.max(1, parseInt(nIn.value, 10) || 1)) }, 'Buy')));
     });
     // selling: something from the character's inventory, at the shop's share of its price
     const inv = me && me.data && Array.isArray(me.data.items) ? me.data.items.filter(x => x.name && x.qty > 0 && !x.leg) : [];
     const pick = inv.find(x => x.id === sellPick) || null;
     const L = pick ? ledgerItem(pick.ref) : null;
-    const worth = pick && L ? Math.floor(priceIn(L, pick.m || (L.fight && L.fight.material)) * qMult(pick.q || 'Normal') * (s.sell_pct / 100) * (200 - pct) / 100) : null;
+    const worth = pick && L ? Math.floor(priceIn(L, pick.m || (L.fight && L.fight.material)) * qMult(pick.q || 'Normal') * (s.sell_pct / 100) * (200 - standPct) / 100) : null;
     const myOffers = offers.filter(o => o.shop_id === s.id && o.status === 'pending' && (admin() || chars.some(c => c.id === o.character_id)));
     const sell = async () => {
       if (!me || !pick) return;
@@ -293,7 +322,9 @@ window.HandbookTable = function (H) {
       s.faction_id ? el('p', { class: 'tb-faction' + (refuse ? ' refuse' : '') }, `Run by ${SD() ? SD().factionName(s.faction_id).replace(/^A faction$/, 'a faction') : 'a faction'}. `,
         !me ? (admin() ? 'Choose who’s buying to see their prices.' : '') : !T ? 'Working out your prices…'
           : refuse ? `They won’t trade with ${me.name}${admin() ? ' (you can still buy for them as the DM)' : ''}.`
-          : pct === 100 ? 'The usual prices for your standing.' : `${me.name} pays ${pct}% for your standing with them.`) : null,
+          : standPct === 100 ? 'The usual prices for your standing.' : `${me.name} pays ${standPct}% for your standing with them.`) : null,
+      Market && admin() ? Market.shopNote(s, campId) : null,
+      me && s.open !== false ? haggleBox(s, me, T) : null,
       msgBox(),
       chars.length ? el('div', { class: 'tb-as' },
         el('label', {}, el('span', { class: 'k' }, admin() ? 'For' : 'Buying as'),
@@ -311,7 +342,7 @@ window.HandbookTable = function (H) {
           pick ? el('label', {}, el('span', { class: 'k' }, 'Asking'), el('input', { type: 'text', value: sellAsk, placeholder: worth != null ? fmt(worth * Math.max(1, sellQty)) : 'e.g. 5 gp', 'aria-label': 'Asking price', oninput: e => { sellAsk = e.target.value; } })) : null,
           pick ? el('button', { class: 'btn small', disabled: busy, onclick: sell }, 'Offer it') : null)
           : el('p', { class: 'd-note' }, `${me.name} has nothing in their inventory to sell.`),
-        pick ? el('p', { class: 'hint' }, worth != null ? `The shop pays ${s.sell_pct}% of the item list’s price${pct !== 100 ? `, ${pct < 100 ? 'more' : 'less'} for your standing` : ''}: ${fmt(worth)} each. You can ask for more or less; the DM decides.` : 'This isn’t on the item list, so write what you’re asking for it; the DM decides.') : null) : null,
+        pick ? el('p', { class: 'hint' }, worth != null ? `The shop pays ${s.sell_pct}% of the item list’s price${standPct !== 100 ? `, ${standPct < 100 ? 'more' : 'less'} for your standing` : ''}: ${fmt(worth)} each. You can ask for more or less; the DM decides.` : 'This isn’t on the item list, so write what you’re asking for it; the DM decides.') : null) : null,
       myOffers.length ? el('h2', { class: 'section-head' }, admin() ? 'Offers to answer' : 'Your offers') : null,
       myOffers.length ? el('div', { class: 'tb-offers' }, ...myOffers.map(o => el('div', { class: 'tb-offer' },
         el('span', { class: 'nm' }, `${charName(o.character_id)}: ${o.qty > 1 ? o.qty + ' × ' : ''}${o.item.name}${o.item.q ? ` (${o.item.q})` : ''}`),

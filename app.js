@@ -317,7 +317,7 @@
 
   const state = {
     tab: 'all', q: '', qin: '', sel: null, ses: '', char: '', camp: '', acct: '', ent: '', pick: '',
-    classCat: '', subClass: '', view: 'rules', showUpcoming: true, school: '', tier: 0, source: '', kind: '', cmp: '',
+    classCat: '', classCx: '', subClass: '', view: 'rules', showUpcoming: true, school: '', tier: 0, source: '', kind: '', cmp: '',
   };
 
   function readHash() {
@@ -327,6 +327,7 @@
     state.qin = state.tab === 'all' && state.q ? (p.get('in') || '') : '';
     state.sel = p.get('item') && DB.byId.has(p.get('item')) ? p.get('item') : null;
     state.classCat = p.get('cat') || '';
+    state.classCx = /^[123]$/.test(p.get('cx') || '') ? p.get('cx') : '';
     state.view = p.get('view') === 'lore' ? 'lore' : 'rules';
     state.subClass = p.get('class') || '';
     state.school = p.get('school') || '';
@@ -350,6 +351,7 @@
     if (s.q) p.set('q', s.q);
     if (s.tab === 'all' && s.q && s.qin) p.set('in', s.qin);
     if (s.classCat) p.set('cat', s.classCat);
+    if (s.classCx) p.set('cx', s.classCx);
     if (s.subClass) p.set('class', s.subClass);
     if (s.school) p.set('school', s.school);
     if (s.tier) p.set('tier', s.tier);
@@ -479,6 +481,7 @@
     let items = DB.items;
     if (state.tab !== 'all') items = items.filter(i => i.type === state.tab);
     if (state.tab === 'class' && state.classCat) items = items.filter(i => i.category === state.classCat);
+    if (state.tab === 'class' && state.classCx) items = items.filter(i => String(i.meta.complexity || '') === state.classCx);
     if (state.tab === 'subclass') {
       if (state.subClass) items = items.filter(i => i.className === state.subClass);
       if (!state.showUpcoming) items = items.filter(i => !i.upcoming);
@@ -628,6 +631,7 @@
       for (const cat of ['', 'Melee', 'Ranged', 'Magic', 'Other']) {
         kids.push(el('button', { class: 'chip' + (state.classCat === cat ? ' on' : ''), onclick: () => go({ classCat: cat }, false) }, cat || 'All'));
       }
+      if (DB.items.some(i => i.type === 'class' && i.meta.complexity)) kids.push(select([{ value: '', label: 'Any complexity' }, ...['1', '2', '3'].map(v => ({ value: v, label: `${v} · ${CX_NAME[v]}` }))], state.classCx, v => go({ classCx: v }, false), 'Complexity'));
     }
     if (state.tab === 'subclass') {
       const classes = DB.classOrder.filter(c => DB.subGroups.some(g => g.className === c));
@@ -792,7 +796,7 @@
   function cardSub(i) {
     switch (i.type) {
       case 'race': return i.prime ? `Prime variant of ${i.base}` : [i.meta.hp && `HP ${i.meta.hp}`, i.meta.imp && `I.M.P. ${i.meta.imp}`].filter(Boolean).join(' · ');
-      case 'class': return [i.category, i.meta.hp && `HP ${i.meta.hp}`, i.meta['hit die'] && `${i.meta['hit die']} hit die`].filter(Boolean).join(' · ');
+      case 'class': return [i.category, i.meta.role, CX_NAME[i.meta.complexity], i.meta.hp && `HP ${i.meta.hp}`, i.meta['hit die'] && `${i.meta['hit die']} hit die`].filter(Boolean).join(' · ');
       case 'subclass': return i.group.title;
       case 'spell': return `Tier ${i.tier} · ${i.school}${i.sources.length ? ' · ' + i.sources.map(sourceText).join(', ') : ''}`;
       case 'adv': case 'god': case 'patch': return i.name === i.chapter ? '' : i.chapter;
@@ -1257,7 +1261,8 @@
     return [
       el('div', { class: 'stats' }, stat('HP', i.meta.hp), stat('Hit die', i.meta['hit die']), stat('Defence', i.meta.defence)),
       kv,
-      el('div', { class: 'prose', html: md(i.body) }),
+      el('div', { class: 'prose', html: md(classParts(i).rules) }),
+      classParts(i).guide ? section('Guide', el('div', { class: 'prose class-guide', html: md(classParts(i).guide) })) : null,
       schools.length ? section('Spells', el('div', { class: 'linklist' }, ...schools.map(s => linkBtn(s, () => showSpells({ school: s }))))) : null,
       starterSection(groups),
       groups.length ? section('Subclasses', ...groups.map(g => el('div', { class: 'linkgroup' },
@@ -1265,6 +1270,13 @@
         el('div', { class: 'linklist' }, ...g.items.map(s => linkBtn(s.name + (s.upcoming ? ' · soon' : ''), () => openItem(s.id), s.upcoming, s.sixth)))))) : null,
     ];
   }
+
+  // a class's own rules, and its guide (the "### Guide" section at the end of its entry in classes.md)
+  function classParts(i) {
+    const b = String(i.body || ''), k = b.search(/^### Guide\s*$/m);
+    return k < 0 ? { rules: b, guide: '' } : { rules: b.slice(0, k).replace(/\s+$/, ''), guide: b.slice(k).replace(/^### Guide\s*\n/, '') };
+  }
+  const CX_NAME = { 1: 'Simple', 2: 'Moderate', 3: 'Involved' };
 
   // what each path of a magic class gets before choosing a subclass: the class-wide benefits' starter spells
   function starterSection(groups) {
@@ -1728,7 +1740,7 @@
   const Comp = window.HandbookCompanions ? window.HandbookCompanions({ el, render: () => render(), Notes, DB, statuses: () => STATUSES }) : null;
   const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Legend, Dice, Comp, Portraits, statuses: () => STATUSES, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
-  const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render() }) : null;
+  const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render(), Notes, Creator }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
   const Calendar = window.HandbookCalendar ? window.HandbookCalendar({ el, render: () => render(), Notes, go }) : null;
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes, Calendar, standing: () => Standing, campaign: () => (Table && Table.campaign ? Table.campaign() : null) }) : null;

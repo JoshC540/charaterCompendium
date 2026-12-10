@@ -1,0 +1,55 @@
+/* The enchanting table under Crafting (enchant.js): the runes game and its Wheel of Fate. */
+.en { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
+.en-h { font-family: var(--head); margin: 0 0 6px; }
+.en-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px 16px; margin: 14px 0; }
+.en-step { display: flex; align-items: center; gap: 10px; font-family: var(--head); margin: 0 0 8px; font-size: 1.1rem; }
+.en-seal { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold-text); font-size: .8rem; flex: none; }
+.en-f { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; flex: 1 1 200px; min-width: 0; max-width: 560px; }
+.en-f input.num { flex: none; }
+.en-f input, .en-f textarea, .en-f select, .en-text { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); min-height: 38px; width: 100%; box-sizing: border-box; }
+.en-f input.num { max-width: 110px; }
+.en-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; margin: 4px 0; }
+.en-row.end { justify-content: flex-end; }
+.en-row > input[type=text] { flex: 1 1 200px; min-height: 36px; font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+.en-hint { color: var(--ink-2); font-style: italic; margin: 4px 0 8px; flex: 1 1 220px; }
+.en-msg { padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
+.en-msg.good { border-color: var(--race); }
+.en-msg.bad { border-color: var(--accent); color: var(--accent); }
+.en-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.en-tile { display: inline-grid; place-items: center; width: 34px; height: 38px; border-radius: 5px; font-family: var(--head); font-weight: 700; font-size: 1.05rem;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--gold); box-shadow: 0 1px 0 var(--line); transition: opacity .2s, transform .2s; }
+.en-tile.v { border-color: var(--race); color: var(--race); }
+.en-tile.used { opacity: .3; transform: translateY(2px); }
+.en-text { min-height: 80px; font-size: 1.05rem; resize: vertical; }
+.en-statusrow { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 4px; color: var(--ink-2); }
+.en-status.over { color: var(--accent); font-weight: 600; }
+.en-pct { font-family: var(--head); font-weight: 700; color: var(--gold-text); }
+.en-meter { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.en-meter > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2f8f69, #3fbf8a); transition: width .2s; }
+.en-fate { text-align: center; }
+.en-fate .en-step { justify-content: center; }
+.en-wheelwrap { position: relative; width: min(340px, 100%); aspect-ratio: 1; margin: 10px auto; transition: opacity .3s, filter .3s; }
+.en-wheelwrap.idle { opacity: .55; filter: saturate(.4); }
+.en-wheel { width: 100%; height: 100%; display: block; }
+.en-pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; z-index: 1;
+  border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 28px solid #8fe0ff; filter: drop-shadow(0 0 4px rgba(243, 210, 122, .9)); }
+.en-chance { font-family: var(--head); margin: 6px 0 10px; }
+.en-result { margin: 10px auto 12px; max-width: 520px; padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line); }
+.en-result strong { font-family: var(--head); font-size: 1.25rem; display: block; }
+.en-result.win { border-color: var(--race); }
+.en-result.win strong { color: var(--race); }
+.en-result.lose strong { color: var(--accent); }
+.en-ins { font-style: italic; }
+.en-list { list-style: none; padding: 0; margin: 0; }
+.en-li { padding: 8px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.en-li:last-child { border-bottom: 0; }
+.en-st { color: var(--ink-2); font-size: .92rem; }
+.en-li.s-approved .en-st { color: var(--race); }
+.en-li.s-failed .en-st, .en-li.s-declined .en-st { color: var(--accent); }
+.en-note { font-style: italic; color: var(--ink-2); }
+.en-badge { color: var(--gold-text); }
+@media (max-width: 640px) {
+  .en-card { padding: 12px; }
+  .en-tile { width: 30px; height: 34px; font-size: .95rem; }
+}
+@media (prefers-reduced-motion: reduce) { .en-tile, .en-meter > span, .en-wheelwrap { transition: none; } }

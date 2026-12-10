@@ -189,8 +189,8 @@
     const groupOf = tab => { const p = pageOf(tab); return p ? GROUP.find(g => g.g === p.g) : null; };
 
     /* ---------- filters that remember themselves ---------- */
-    const FKEYS = { spell: ['school', 'tier', 'source', 'kind'], subclass: ['subClass', 'showUpcoming'], class: ['classCat'] };
-    const FDEF = { school: '', tier: 0, source: '', kind: '', subClass: '', showUpcoming: true, classCat: '' };
+    const FKEYS = { spell: ['school', 'tier', 'source', 'kind'], subclass: ['subClass', 'showUpcoming'], class: ['classCat', 'classCx'] };
+    const FDEF = { school: '', tier: 0, source: '', kind: '', subClass: '', showUpcoming: true, classCat: '', classCx: '' };
     let filt = store.get('hb-ux-filters', {});
     function saveFilters() {
       const ks = FKEYS[state.tab]; if (!ks) return;
@@ -1117,10 +1117,11 @@
       }
       if (state.tab === 'subclass' && state.subClass) chip(state.subClass, { subClass: '' });
       if (state.tab === 'class' && state.classCat) chip(state.classCat, { classCat: '' });
+      if (state.tab === 'class' && state.classCx) chip(`Complexity ${state.classCx}`, { classCx: '' });
       if (state.q) chip(`“${state.q}”`, { q: '' });
       if (chips.length) {
         f.append(el('div', { class: 'ux-fchips', role: 'group', 'aria-label': 'Filters in use' }, el('span', { class: 'k' }, 'Showing'), ...chips,
-          chips.length > 1 ? el('button', { type: 'button', class: 'linkbtn ux-fclear', onclick: () => go({ school: '', tier: 0, source: '', kind: '', subClass: '', classCat: '', q: '' }, false) }, 'Clear all') : null,
+          chips.length > 1 ? el('button', { type: 'button', class: 'linkbtn ux-fclear', onclick: () => go({ school: '', tier: 0, source: '', kind: '', subClass: '', classCat: '', classCx: '', q: '' }, false) }, 'Clear all') : null,
           FKEYS[state.tab] ? el('span', { class: 'ux-fmem' }, 'Remembered for next time') : null));
       }
     }

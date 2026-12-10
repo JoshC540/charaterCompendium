@@ -1054,7 +1054,7 @@ revoke all on function public._sheet_inbox(uuid, jsonb) from public, anon, authe
 -- buyer's standing with it above 0 and 5% more for each step below, and won't trade at all at −4 or below
 create or replace function public.shop_buy(st uuid, ch uuid, n int default 1) returns text
 language plpgsql security definer set search_path = public as $$
-declare k public.shop_stock; s public.shops; total bigint; sd int := 0;
+declare k public.shop_stock; s public.shops; total bigint; sd int := 0; hg int := 0;
 begin
   select * into k from shop_stock where id = st for update;
   if not found then raise exception 'That isn''t for sale any more'; end if;
@@ -1065,7 +1065,9 @@ begin
   if k.qty is not null and k.qty < n then raise exception 'They only have % left', k.qty; end if;
   if s.faction_id is not null then sd := public._standing(s.campaign_id, s.faction_id, ch); end if;
   if sd <= -4 and not public.is_admin() then raise exception 'They won''t trade with you'; end if;
-  total := round(k.price_cp * n * (100 - 5 * sd) / 100.0)::bigint;
+  -- haggling this week (shop_haggle, see "Markets" below) moves the price too
+  if to_regclass('public.shop_haggle') is not null then hg := public._shop_haggled(s.id, ch); end if;
+  total := round(k.price_cp * n * greatest(1, 100 - 5 * sd - hg) / 100.0)::bigint;
   perform public._money_lock(s.campaign_id);
   if total > 0 then
     if public._money_balance(s.campaign_id, ch) < total then raise exception 'Not enough in this purse (it has %)', public._money_fmt(public._money_balance(s.campaign_id, ch)); end if;
@@ -3161,3 +3163,287 @@ begin
 end $$;
 revoke all on function public.session_now(uuid), public.session_start(uuid), public.session_end(uuid) from public, anon;
 grant execute on function public.session_now(uuid), public.session_start(uuid), public.session_end(uuid) to authenticated;
+
+-- =====================================================================
+--  Markets (from the Market Price Ledger).
+--  Towns (DM only): a settlement size, market sliders, events that fade as the calendar moves, a trade profile and a
+--  reputation; the DM's market page prices the item list for the town and generates shops. A generated shop kept in a
+--  town is a normal shop (shops.town_id, shops.gen) whose generated stock lines (shop_stock.gen) restock and reprice
+--  every Cemesday from the campaign calendar (shops.stocked = the calendar week last stocked).
+--  Haggling: once a week per shop, a character rolls CHA (shop_haggle); the result changes what shop_buy charges them.
+-- =====================================================================
+create table if not exists public.market_towns (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text not null check (length(name) between 1 and 80),
+  data        jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and length(data::text) <= 20000),
+  day         int check (day is null or day between 0 and 100000000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists market_towns_camp_idx on public.market_towns(campaign_id, name);
+alter table public.market_towns enable row level security;
+revoke all on public.market_towns from anon;
+drop policy if exists "towns: DM only" on public.market_towns;
+create policy "towns: DM only" on public.market_towns for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop trigger if exists market_towns_touch on public.market_towns;
+create trigger market_towns_touch before update on public.market_towns for each row execute function public.touch_updated_at();
+
+alter table public.shops add column if not exists town_id uuid references public.market_towns(id) on delete set null;
+alter table public.shops add column if not exists gen jsonb check (gen is null or (jsonb_typeof(gen) = 'object' and length(gen::text) <= 20000));
+alter table public.shops add column if not exists stocked int;
+alter table public.shop_stock add column if not exists gen boolean not null default false;
+
+create table if not exists public.shop_haggle (
+  shop_id      uuid not null references public.shops(id) on delete cascade,
+  character_id uuid not null references public.characters(id) on delete cascade,
+  week         int not null,
+  pct          int not null check (pct between -50 and 50),
+  roll_id      bigint,
+  created_at   timestamptz not null default now(),
+  primary key (shop_id, character_id, week)
+);
+alter table public.shop_haggle enable row level security;
+revoke all on public.shop_haggle from anon;
+revoke insert, update, delete on public.shop_haggle from authenticated;
+drop policy if exists "haggle: own or DM" on public.shop_haggle;
+create policy "haggle: own or DM" on public.shop_haggle for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid()));
+drop policy if exists "haggle: DM clears" on public.shop_haggle;
+create policy "haggle: DM clears" on public.shop_haggle for delete to authenticated using (public.is_admin());
+grant delete on public.shop_haggle to authenticated;
+
+-- the week a shop's campaign is in (calendar day / 7; week 0 before the calendar is set)
+create or replace function public._shop_week(c uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce((select day from public.campaign_calendar where campaign_id = c), 0) / 7
+$$;
+-- what haggling this week did to a character's prices at a shop: +10 = 10% cheaper
+create or replace function public._shop_haggled(sh uuid, ch uuid) returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce((select h.pct from public.shop_haggle h join public.shops s on s.id = h.shop_id
+    where h.shop_id = sh and h.character_id = ch and h.week = public._shop_week(s.campaign_id)), 0)
+$$;
+revoke all on function public._shop_week(uuid), public._shop_haggled(uuid, uuid) from public, anon, authenticated;
+
+-- haggle: a CHA check (d20 + bonus + the merchant's toughness, at least CHA passes; 20 always passes, 1 always fails),
+-- rolled into the dice log. Pass by 10+ = 15% off, 5+ = 10%, 0+ = 5%; fail by up to 5 = no change, more = 10% dearer;
+-- natural 20 = 20% off, natural 1 = 20% dearer. One try per shop per character per in-world week.
+create or replace function public.shop_haggle(sh uuid, ch uuid, cha int, bonus int default 0) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare s public.shops; wk int; tough int; r public.rolls; nat int; margin int; p int;
+begin
+  select * into s from public.shops where id = sh;
+  if not found then raise exception 'That shop isn''t there any more'; end if;
+  perform public._money_member(s.campaign_id); perform public._money_own(s.campaign_id, ch);
+  if not s.open and not public.is_admin() then raise exception 'This shop is closed'; end if;
+  if cha is null or cha < 1 or cha > 40 then raise exception 'Your CHA isn''t set on your sheet'; end if;
+  wk := public._shop_week(s.campaign_id);
+  if exists (select 1 from public.shop_haggle where shop_id = sh and character_id = ch and week = wk) then
+    raise exception 'You''ve already haggled here this week';
+  end if;
+  tough := greatest(-6, least(4, coalesce((s.gen->>'tough')::int, 0)));
+  r := public.roll_dice(s.campaign_id, ch, left('Haggle at ' || s.name, 120), 'd20', cha, 'normal', greatest(-20, least(20, coalesce(bonus, 0))) + tough);
+  nat := (r.detail->>'nat')::int; margin := r.total - cha;
+  p := case when nat = 20 then 20 when nat = 1 then -20 when margin >= 10 then 15 when margin >= 5 then 10 when margin >= 0 then 5 when margin >= -5 then 0 else -10 end;
+  insert into public.shop_haggle (shop_id, character_id, week, pct, roll_id) values (sh, ch, wk, p, r.id);
+  return jsonb_build_object('pct', p, 'nat', nat, 'total', r.total, 'need', cha, 'tough', tough);
+end $$;
+revoke all on function public.shop_haggle(uuid, uuid, int, int) from public, anon;
+grant execute on function public.shop_haggle(uuid, uuid, int, int) to authenticated;
+
+-- shop_terms also says what haggling this week did (pct already includes it)
+create or replace function public.shop_terms(sh uuid, ch uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s public.shops; sd int := 0; hg int;
+begin
+  select * into s from public.shops where id = sh;
+  if not found then raise exception 'That shop isn''t there any more'; end if;
+  if not (public.is_admin() or (s.open and public.is_member(s.campaign_id) and exists (select 1 from public.characters where id = ch and owner_id = auth.uid()))) then
+    raise exception 'That shop isn''t open to you';
+  end if;
+  if s.faction_id is not null then sd := public._standing(s.campaign_id, s.faction_id, ch); end if;
+  hg := public._shop_haggled(sh, ch);
+  return jsonb_build_object('pct', greatest(1, 100 - 5 * sd - hg), 'refuse', sd <= -4, 'haggle', hg,
+    'haggled', exists (select 1 from public.shop_haggle where shop_id = sh and character_id = ch and week = public._shop_week(s.campaign_id)));
+end $$;
+revoke all on function public.shop_terms(uuid, uuid) from public, anon;
+grant execute on function public.shop_terms(uuid, uuid) to authenticated;
+
+-- ============================================================================
+--  Enchanting (Crafting → Enchanting table). The runes game: the server draws the runes and
+--  spins the Wheel, so nobody can redraw or respin from the browser. Safe to run again.
+--  Runes drawn: 8 + 4 a tier (12 at tier 1, 32 at tier 6); the player chooses how many are vowels.
+--  The chance the enchantment binds is the share of the runes used in the inscription.
+--  A binding waits for the DM (pending); a fading spends the reagent.
+-- ============================================================================
+create table if not exists public.item_enchants (
+  id           uuid primary key default gen_random_uuid(),
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  character_id uuid not null references public.characters(id) on delete cascade,
+  item_id      text not null check (length(item_id) between 1 and 40),
+  item_name    text not null check (length(item_name) between 1 and 120),
+  name         text not null check (length(name) between 1 and 80),
+  effect       text check (effect is null or length(effect) <= 600),
+  kind         text not null default 'perm' check (kind in ('perm', 'recharge', 'charges', 'single')),
+  tier         int not null check (tier between 1 and 9),
+  game         text not null default 'runes' check (length(game) <= 20),
+  letters      text check (letters is null or length(letters) <= 40),
+  inscription  text check (inscription is null or length(inscription) <= 300),
+  used         int,
+  chance       numeric,
+  roll         numeric,
+  reagent_cp   bigint not null default 0 check (reagent_cp >= 0),
+  from_pack    boolean not null default false,
+  status       text not null default 'drawn' check (status in ('drawn', 'pending', 'approved', 'declined', 'failed', 'removed', 'cancelled')),
+  dm_note      text check (dm_note is null or length(dm_note) <= 600),
+  created_at   timestamptz not null default now(),
+  answered_at  timestamptz
+);
+create index if not exists item_enchants_char_idx on public.item_enchants(character_id, status);
+create index if not exists item_enchants_camp_idx on public.item_enchants(campaign_id, status);
+alter table public.item_enchants enable row level security;
+revoke all on public.item_enchants from anon;
+revoke insert, update, delete on public.item_enchants from authenticated;
+drop policy if exists "enchants: own or DM" on public.item_enchants;
+create policy "enchants: own or DM" on public.item_enchants for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid()));
+
+-- a reagent of each tier at its ordinary market price (the item list's Basic to Divine enchanting reagent)
+create or replace function public._reagent_cp(t int) returns bigint
+language sql immutable as $$
+  select (array[15000, 45000, 150000, 600000, 3000000, 15000000, 60000000, 300000000, 1500000000]::bigint[])[greatest(1, least(9, t))]
+$$;
+revoke all on function public._reagent_cp(int) from public, anon, authenticated;
+
+-- n runes from a satchel, the way the workshop game draws them (each letter as often as its weight; the satchel refills when empty)
+create or replace function public._rune_draw(satchel text, n int) returns text
+language plpgsql volatile as $$
+declare deck text := ''; res text := ''; i int; p int;
+begin
+  for i in 1..greatest(0, n) loop
+    if deck = '' then deck := satchel; end if;
+    p := 1 + floor(random() * length(deck))::int;
+    res := res || substr(deck, p, 1);
+    deck := overlay(deck placing '' from p for 1);
+  end loop;
+  return res;
+end $$;
+revoke all on function public._rune_draw(text, int) from public, anon, authenticated;
+
+-- 1. choose the item and the enchantment, pay the reagent (or say it's in the pack), and cast the runes
+create or replace function public.enchant_draw(ch uuid, item text, item_label text, ench jsonb, tier_n int, vowels int, pack boolean default false)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c uuid; cost bigint; n int; v int; k text; rid uuid; runes text; vs text; cs text; i int; j int; t text;
+begin
+  select campaign_id into c from public.characters where id = ch;
+  if c is null then raise exception 'Put the character in a campaign first'; end if;
+  perform public._money_member(c); perform public._money_own(c, ch);
+  if coalesce(tier_n, 0) < 1 or tier_n > 6 then raise exception 'Choose a tier from 1 to 6'; end if;
+  if coalesce(trim(item), '') = '' or coalesce(trim(item_label), '') = '' then raise exception 'Choose the item to enchant'; end if;
+  if ench is null or coalesce(trim(ench->>'name'), '') = '' then raise exception 'Name the enchantment'; end if;
+  if exists (select 1 from public.item_enchants e where e.character_id = ch and e.status = 'drawn') then
+    raise exception 'Finish the runes already on the table first';
+  end if;
+  k := coalesce(ench->>'kind', 'perm'); if k not in ('perm', 'recharge', 'charges', 'single') then k := 'perm'; end if;
+  n := 8 + 4 * tier_n;
+  v := greatest(0, least(n, coalesce(vowels, n * 2 / 5)));
+  vs := repeat('A', 15) || repeat('E', 21) || repeat('I', 13) || repeat('O', 13) || repeat('U', 5);
+  cs := repeat('B', 2) || repeat('C', 3) || repeat('D', 6) || repeat('F', 2) || repeat('G', 3) || repeat('H', 2) || 'JK' || repeat('L', 5) || repeat('M', 4)
+     || repeat('N', 8) || repeat('P', 4) || 'Q' || repeat('R', 9) || repeat('S', 9) || repeat('T', 9) || 'VWXYZ';
+  runes := public._rune_draw(vs, v) || public._rune_draw(cs, n - v);
+  for i in reverse length(runes)..2 loop   -- shuffle, so the vowels aren't all first
+    j := 1 + floor(random() * i)::int;
+    t := substr(runes, i, 1);
+    runes := overlay(overlay(runes placing substr(runes, j, 1) from i for 1) placing t from j for 1);
+  end loop;
+  cost := case when coalesce(pack, false) then 0 else public._reagent_cp(tier_n) end;
+  if cost > 0 then
+    perform public._money_lock(c);
+    if public._money_balance(c, ch) < cost then
+      raise exception 'Not enough in this purse for the reagent (it has %)', public._money_fmt(public._money_balance(c, ch));
+    end if;
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason)
+    values (c, ch, -cost, 'spend', left(format('Enchanting reagent (tier %s) for %s', tier_n, item_label), 200));
+  end if;
+  insert into public.item_enchants (campaign_id, character_id, item_id, item_name, name, effect, kind, tier, letters, reagent_cp, from_pack, status)
+  values (c, ch, left(item, 40), left(item_label, 120), left(trim(ench->>'name'), 80), left(nullif(trim(ench->>'effect'), ''), 600), k, tier_n,
+    runes, cost, coalesce(pack, false), 'drawn')
+  returning id into rid;
+  return jsonb_build_object('id', rid, 'letters', runes, 'cost', cost);
+end $$;
+
+-- 2. seal the inscription and spin the Wheel of Fate (once)
+create or replace function public.enchant_seal(eid uuid, txt text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare e public.item_enchants; w text; pool text; i int; pos int; nused int; p numeric; r numeric; st text;
+begin
+  select * into e from public.item_enchants where id = eid for update;
+  if not found then raise exception 'Those runes aren''t on the table'; end if;
+  perform public._money_own(e.campaign_id, e.character_id);
+  if e.status <> 'drawn' then raise exception 'The Wheel has already turned for this one'; end if;
+  w := upper(regexp_replace(coalesce(txt, ''), '[^A-Za-z]', '', 'g'));
+  if w = '' then raise exception 'Write the inscription first'; end if;
+  if length(trim(txt)) > 300 then raise exception 'Keep the inscription under 300 characters'; end if;
+  pool := upper(coalesce(e.letters, ''));
+  for i in 1..length(w) loop
+    pos := strpos(pool, substr(w, i, 1));
+    if pos = 0 then raise exception 'You call on a rune you don''t hold: %', substr(w, i, 1); end if;
+    pool := overlay(pool placing '' from pos for 1);
+  end loop;
+  nused := length(w);
+  p := round(nused::numeric / greatest(1, length(e.letters)), 4);
+  r := round(random()::numeric, 4);
+  st := case when r < p then 'pending' else 'failed' end;
+  update public.item_enchants set inscription = left(trim(txt), 300), used = nused, chance = p, roll = r, status = st,
+    answered_at = case when st = 'failed' then now() end
+  where id = eid;
+  return jsonb_build_object('status', st, 'chance', p, 'roll', r, 'used', nused, 'of', length(e.letters));
+end $$;
+
+-- the DM approves (optionally at another tier, with a note) or turns it down (the reagent goes back to the purse)
+create or replace function public.enchant_answer(eid uuid, accept boolean, new_tier int default null, note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare e public.item_enchants;
+begin
+  if not public.is_admin() then raise exception 'Only the DM answers enchantments'; end if;
+  select * into e from public.item_enchants where id = eid for update;
+  if not found or e.status <> 'pending' then raise exception 'That enchantment isn''t waiting any more'; end if;
+  if accept then
+    update public.item_enchants set status = 'approved', tier = coalesce(greatest(1, least(9, new_tier)), tier), dm_note = left(nullif(trim(note), ''), 600), answered_at = now() where id = eid;
+  else
+    update public.item_enchants set status = 'declined', dm_note = left(nullif(trim(note), ''), 600), answered_at = now() where id = eid;
+    if e.reagent_cp > 0 then
+      insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason)
+      values (e.campaign_id, e.character_id, e.reagent_cp, 'adjust', left(format('Reagent back: %s on %s was turned down', e.name, e.item_name), 200));
+    end if;
+  end if;
+end $$;
+
+-- the player walks away from runes on the table (the reagent is spent), withdraws one still waiting (reagent back),
+-- or strips one from the item (nothing back)
+create or replace function public.enchant_withdraw(eid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare e public.item_enchants;
+begin
+  select * into e from public.item_enchants where id = eid for update;
+  if not found then raise exception 'That enchantment isn''t there'; end if;
+  perform public._money_own(e.campaign_id, e.character_id);
+  if e.status = 'drawn' then
+    update public.item_enchants set status = 'failed', answered_at = now() where id = eid;
+  elsif e.status = 'pending' then
+    update public.item_enchants set status = 'cancelled', answered_at = now() where id = eid;
+    if e.reagent_cp > 0 then
+      insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason)
+      values (e.campaign_id, e.character_id, e.reagent_cp, 'adjust', left(format('Reagent back: %s on %s withdrawn', e.name, e.item_name), 200));
+    end if;
+  elsif e.status = 'approved' then
+    update public.item_enchants set status = 'removed', answered_at = now() where id = eid;
+  else raise exception 'That enchantment is already settled';
+  end if;
+end $$;
+revoke all on function public.enchant_draw(uuid, text, text, jsonb, int, int, boolean), public.enchant_seal(uuid, text),
+  public.enchant_answer(uuid, boolean, int, text), public.enchant_withdraw(uuid) from public, anon;
+grant execute on function public.enchant_draw(uuid, text, text, jsonb, int, int, boolean), public.enchant_seal(uuid, text),
+  public.enchant_answer(uuid, boolean, int, text), public.enchant_withdraw(uuid) to authenticated;

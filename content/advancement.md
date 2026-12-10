@@ -1,8 +1,8 @@
 # Introduction
 
-Levelling, Soft Skills, Feats & Traits
+Rules of Play, Levelling, Soft Skills, Feats & Traits
 
-| *This document covers everything your character gains as they level: what each level gives you, and the full lists of soft skills, feats and traits. It replaces the old Leveling System, Feats, and Soft Skills/Tools/Instruments documents, and the Traits/Proficiencies part of the point shop.* |
+| *This document covers how the game is played and everything your character gains as they level: the core rules, the rules of play (turns, dodging, dropping to 0 HP, resting, light and travel), what each level gives you, and the full lists of soft skills, feats and traits. It replaces the old Leveling System, Feats, and Soft Skills/Tools/Instruments documents, and the Traits/Proficiencies part of the point shop.* |
 
 # Quick start
 
@@ -15,7 +15,8 @@ When your character levels up:
 Traits work differently: you choose Drawbacks and Quirks when you create your character, and the DM awards Marks during play.
 
 | Section | Look here for |
-| **Core rules** | What +2 means, how Renown works, game terms, status effects |
+| **Core rules** | How rolls work, attacks and armour, Renown, keywords, status effects |
+| **Rules of play** | Your turn, initiative, dodging, ranges and cover, dropping to 0 HP, resting, light and vision, travel |
 | **Levelling** | What each level gives, milestone boons, a worked example |
 | **Soft skills** | Ranks, family bonuses, and every skill from Trained to Legendary |
 | **Feats** | Every feat, by category and tier |
@@ -23,25 +24,49 @@ Traits work differently: you choose Drawbacks and Quirks when you create your ch
 
 # Core rules
 
-## Bonuses and penalties
+## How rolls work
 
-Stats are roll-under: a lower number is better (5 is strong, 14 is weak).
+Nearly every roll in the game works the same way: **roll a d20 and get your number or more.**
 
-  - **+X to a roll** makes that one roll X easier. **−X** makes it X harder. The stat itself doesn't change.
+Your number is a stat, so a lower number is better (5 is strong, 10 is ordinary, 14 is weak). It's never a roll under: you always want to roll high.
+
+| Roll | You need | For example |
+| **Check** | your stat or more | DEX 9: a 9 or more passes |
+| **Save** | your stat or more | WIS 12: a 12 or more resists |
+| **Attack** | your Melee, Ranged or Casting, plus the target's Defence, or more | Melee 11 against Defence 3: 14 or more hits |
+| **Dodge** | your Dodge or more | Dodge 10: a 10 or more and the hit misses |
+| **Disengage** | your Disengage or more | Disengage 12: a 12 or more and you slip away |
+| **Death save** | 11 or more | the same for everyone |
+| **Initiative** | no number: the highest goes first | |
+| **Damage** | no number: roll the dice and add any bonuses | |
+
+  - **Natural 20 and natural 1:** a 20 on the die always succeeds and a 1 always fails, whatever the bonuses. On an attack, a natural 20 is a crit.
+  - **+X to a roll** makes that one roll X easier: add X to the d20. **−X** makes it X harder: take X off. The stat itself doesn't change.
   - **Improve a stat by 1** means its number goes down by 1, permanently. **Worsen a stat by 1** means it goes up by 1.
-  - **Advantage** and **disadvantage** work as in the core rules.
+  - **Advantage** and **disadvantage**: roll two d20s and keep the higher (advantage) or the lower (disadvantage), then add any bonuses. If you have both, they cancel out and you roll one d20. More than one source of advantage still gives only two dice.
+  - **Saves can be modified:** a save is always against your own stat, but the effect that forces it can make it harder or easier (a "−2 WIS save" takes 2 off the roll).
+
+| **Draft, waiting for the DM's sign-off:** how advantage and disadvantage cancel, and the death save number (11). The rest of this page is confirmed. |
+
+### Worked examples
+
+  - **A check.** Ada has STR 8 and tries to force a stuck door: she needs 8 or more. She rolls a 7 and fails. With a crowbar giving +2, the same 7 becomes 9 and the door gives.
+  - **An attack.** Bram has Melee 11 and swings at a bandit with Defence 3: he needs 14 or more. He rolls 13, and his +2 to attack rolls makes it 15: a hit. He rolls his sword's damage; if it's below the bandit's Min hit, the blow glances off.
+  - **A dodge.** The bandit hits Bram back. Bram uses his reaction to dodge, with Dodge 10: he rolls 12 and takes no damage. Had he rolled 9, the hit would have dealt double damage.
+  - **Advantage.** Cleo has Ranged 12 and shoots at a target with Defence 2, with advantage: she needs 14. She rolls 6 and 15, keeps the 15, and hits.
+  - **A crit.** Bram rolls a natural 20 with a 1d8 + 5 sword: he rolls 2d8 + 5.
 
 ## Attacks and armour
 
-  - **Attacking:** roll a d20. You hit on your **Melee**, **Ranged** or **Casting** or more, plus the target's **Defence**.
+  - **Attacking:** roll a d20. You hit on your **Melee**, **Ranged** or **Casting** or more, plus the target's **Defence**. Spells that attack use Casting.
   - **Damage** is the weapon's or spell's dice. Feats, abilities and bonuses can add to it.
+  - **Dodging:** when an attack hits you, you can use your reaction to dodge it (see **Dodging and disengaging**). Area attacks can't be dodged.
   - **Defence** comes from your class and the armour you wear, added together. Each point makes attackers need 1 more on their d20. Armour and a shield add together.
   - **Min hit** comes from your armour. Weapon damage below it doesn't count. Spells, status damage and area effects always count.
   - **Temp HP:** all armour gives temp HP, which comes back on a long rest. Lighter armour (tier 1 and below) gives it instead of Min hit; heavier armour gives more, as well as Min hit.
   - **Material:** gear is made in steel, oak, cured leather or wool unless it says otherwise. Each tier a better material is above that alternately adds +1 damage and a bigger damage die (d8, d8+1, d10, d10+1…); armour gets +1 Min hit and a fifth more temp HP for each tier, and +1 Defence for every two. A worse material takes the same off. Special materials (silver, mithral, dragonhide and the like) also have an effect of their own, which only counts when it's the weapon's or armour's main material; it's listed with the material in the item list and shows on your sheet.
   - **Quality:** better-made gear adds to damage, and to Defence for armour and shields: Great +1, Masterwork +2, Legendary +3, Artifact +4.
   - **Training:** attacking with a weapon your class isn't trained in is done with disadvantage.
-
 ## Renown
 
 Renown is your standing as a hero. Many feats and skills get stronger as it rises.
@@ -59,31 +84,174 @@ Renown is your standing as a hero. Many feats and skills get stronger as it rise
 
 When an effect says "+Renown" or "2×Renown", use your current Renown. A level 34 character has Renown 4, so "2×Renown damage" is 8.
 
-## Stats and terms
+## Keywords
 
-  - **Stats:** STR, DEX, INT, WIS, PER, CHA.
-  - **Combat stats:** Melee, Ranged, Dodge, Disengage, Casting.
-  - **Save:** a stat roll you make to resist something (a "WIS save" is a WIS roll to resist).
-  - **Reaction:** one action per round taken outside your own turn.
-  - **Per rest:** recharges after a short or long rest. **Per long rest**, **per day**, **per session** and **per arc** mean exactly that.
+The words the rules use, in one place. Every class, feat, spell and item means exactly this when it uses one of them. Underlined words across the handbook open these definitions.
+
+  - **Stats:** STR, DEX, INT, WIS, PER, CHA. Lower is better: a check or save passes on a d20 of your stat or more.
+  - **Combat stats:** Melee, Ranged, Dodge, Disengage, Casting. Melee, Ranged and Casting are for attacking, Dodge for avoiding a hit, and Disengage for getting away from a foe next to you.
+  - **Check:** a stat roll to do something, like a STR check to force a door or a PER check to spot a trap.
+  - **Save:** a stat roll you make to resist something (a "WIS save" is a WIS roll to resist). The effect can make it harder or easier.
+  - **Action:** the main thing you do on your turn: Attack, Cast a spell, Dash, Disengage, Dodge, Help, Hide or Use an item. See **Your turn**.
+  - **Bonus action:** a quick extra action on your turn. You get one each turn, and only an ability, spell or item that says it takes a bonus action can use it.
+  - **Reaction:** one action per round taken outside your own turn, such as a dodge or an opportunity attack. It comes back at the start of your turn.
+  - **Free action:** something so quick it costs nothing: a few words, dropping what you hold, drawing or stowing one weapon, or giving your summons orders. The DM can say when enough is enough.
+  - **Round:** every creature in the fight takes one turn, in initiative order. "Per turn" means on each of your own turns; "per round" means once between the start of one of your turns and the next.
+  - **Initiative:** a d20 plus any bonuses, rolled at the start of a fight. The highest goes first.
+  - **Opportunity attack:** when a foe leaves your reach without disengaging, you can use your reaction to make one melee attack against it.
+  - **Next to:** within 5 ft, in a neighbouring square (diagonals count).
+  - **Nearby:** within 10 ft, unless the rule gives a distance.
+  - **Battle line:** you and at least one ally standing next to each other, facing the same foes.
+  - **Speed:** how far you can move on your turn: 30 ft, unless your race, class or a trait says otherwise.
+  - **Feet and metres:** distances are in feet, and the battle map's squares are 5 ft. Where an older rule gives metres, 1 m is about 3 ft (3 m is 10 ft, 20 m is 60 ft).
+  - **Per rest:** recharges after a short or long rest. **Per combat** recharges when the fight ends. **Per long rest**, **per day**, **per session** and **per arc** mean exactly that.
   - **Arc:** one story arc of the campaign, as the DM decides.
   - **I.M.P. (Innate Magical Potential):** how many magic items you can bind to. Each race lists its I.M.P.
-  - **Bonus action:** works as in D&D.
   - **Concentration:** you can concentrate on one spell at a time. When you take damage while concentrating, make a WIS check, at disadvantage if the hit was half your max HP or more. Fail, and the spell ends. Spells that need concentration say so.
   - **Boss:** a tag some enemies have.
   - **Non-boss:** any enemy without the boss tag.
-  - **AoE:** area of effect.
+  - **AoE:** area of effect. An AoE has no attack roll and can't be dodged.
+  - **Damage out:** the damage you deal. **Damage in** is the damage you take.
   - **Resistance:** half damage from that damage type.
   - **Immunity:** no damage from that damage type.
-  - **Crit:** a critical hit, which deals double damage.
+  - **Crit:** a critical hit: an attack whose d20 shows a natural 20, or a number in your crit range if something widens it (such as 18–20). Roll the damage dice twice as many times; flat bonuses are added once.
+  - **Auto-pass:** the roll counts as passed without rolling. An **auto-fail** counts as failed, and an **auto-crit** as a crit.
+  - **Stacks:** many statuses build up in stacks, up to the status's most. Each stack makes it worse, and "take a stack off" removes one.
+  - **Hit die:** your class's die (1d4 up to 1d20). You roll it for max HP at levels X2 and X0, and to heal on a short rest.
+  - **Down:** at 0 HP: unconscious, prone and making death saves. See **Dropping to 0 HP**.
+  - **Death save:** the roll you make each turn while down: 11 or more passes.
+  - **Stable:** down, but no longer making death saves.
   - **Short rest:** 4 or more hours of rest.
   - **Long rest:** 8 or more hours of protected rest.
   - **Hidden:** anything trying to see you does so at disadvantage.
   - **Invisible:** you can't be seen with ordinary vision.
+  - **Dim light:** dusk, moonlight or the edge of a light. Anything in dim light counts as Hidden to those without darksight.
+  - **Darksight:** within its range you see darkness as dim light, and dim light as bright.
+
+| **Draft, waiting for the DM's sign-off:** Action, Free action, Round, Initiative, Opportunity attack, Next to, Nearby, Battle line, Speed, Feet and metres, Per combat, Damage out, Auto-pass, Down, Death save, Stable, Dim light and Darksight are new wording that fills gaps. The rest was already in the rules or has been confirmed. |
 
 ## Status effects
 
 {{status-effects}}
+
+# Rules of play
+
+How a fight runs, what happens when you fall, and the rules for resting, seeing and travelling. Everything here uses the roll from **How rolls work**: a d20, your number or more.
+
+## Your turn
+
+On your turn you can **move** up to your speed and take **one action**. You may also take **one bonus action** if something you have uses one. Once each round, on anyone's turn, you can take **one reaction**. Free actions cost nothing.
+
+  - **Moving:** split your movement however you like: before, after or between your attacks. Rough ground (rubble, deep snow, a crowd) costs double. Standing up from prone costs half your speed.
+  - **Squares:** on the battle map each square is 5 ft, and a diagonal step counts as 5 ft.
+  - **Order:** move, act and use your bonus action in any order. Anything not used by the end of your turn is lost.
+
+### Actions
+
+  - **Attack:** make one attack with a weapon or an unarmed strike. Features that give "an additional attack action" let you do it again.
+  - **Cast a spell:** cast one spell. A spell that attacks rolls Casting against the target's Defence; an area spell hits everything in it.
+  - **Dash:** move up to your speed again this turn.
+  - **Disengage:** roll your Disengage. Pass, and you can move away from every foe next to you this turn without opportunity attacks. Fail, and they get them as normal.
+  - **Dodge:** until the start of your next turn, your dodges have advantage.
+  - **Help:** give an ally advantage on their next roll at something you could help with, as long as you're next to them or the task. Helping a dying ally needs an INT check (see **Dropping to 0 HP**).
+  - **Hide:** make a DEX check while out of sight or in dim light or darkness. Pass, and you are Hidden until you attack, shout or step into plain view.
+  - **Use an item:** drink a potion, use a healing kit, light a torch, pull a lever, or anything else that takes a moment's work.
+
+| **Draft, waiting for the DM's sign-off:** this whole page is new wording that fills gaps in the rules. |
+
+## Initiative and rounds
+
+  - **Starting a fight:** everyone rolls initiative: a d20 plus any bonuses. The DM rolls for foes. Players can roll on their sheet and it goes straight into the combat tracker.
+  - **Order:** the highest goes first, then down the list. On a tie, the better (lower) Dodge goes first; if that's tied too, roll again between them.
+  - **A round:** everyone takes one turn. Then a new round starts from the top. "For 3 turns" means three of the affected creature's own turns.
+  - **Surprise:** if one side is caught completely unawares, the DM can rule it surprised. A surprised creature can't act or react in the first round.
+  - **Summons and companions** act on their owner's turn or straight after it, as their rules say.
+
+| **Draft, waiting for the DM's sign-off:** tie-breaks and surprise are new wording. Initiative itself works as the site already rolls it. |
+
+## Dodging and disengaging
+
+  - **Dodging:** when an attack hits you, you can use your reaction to dodge it: roll your Dodge or more. **Pass, and you take no damage.** **Fail, and you take double damage.** Decide to dodge after you know you've been hit, before the damage is rolled.
+  - **Once a round:** a dodge uses your reaction, so you can dodge one hit a round unless a feature gives you more (some do, such as Nimble or a second dodge).
+  - **Area attacks can't be dodged.** Nor can anything that doesn't roll to hit.
+  - **When you can't dodge:** while unconscious, stunned, paralysed or restrained, or when a feature says so (a berserker in Blood Rage, a paladin using Protector).
+  - **Disengaging:** leaving the reach of a foe next to you lets it make an opportunity attack. To avoid that, take the Disengage action and roll your Disengage: pass, and nobody gets one this turn.
+  - **Opportunity attacks:** one melee attack, made with the foe's reaction, as you leave its reach. It can be dodged like any other hit.
+
+| **Draft, waiting for the DM's sign-off:** disengaging and opportunity attacks are new wording. Dodging (a reaction; a pass takes no damage, a fail takes double; area attacks can't be dodged) is confirmed. |
+
+## Ranges and cover
+
+  - **Reach:** a melee weapon reaches foes next to you (5 ft). Polearms, spears and lances reach 10 ft.
+  - **Range:** a ranged weapon or spell has a range. Within it you attack as normal; out to double it you attack with disadvantage; beyond that you can't.
+  - **Shooting into melee:** no penalty. The DM may rule a miss hits someone else in the way.
+  - **Half cover** (a low wall, a barrel, another creature): +2 Defence.
+  - **Three-quarters cover** (an arrow slit, a thick tree trunk): +5 Defence.
+  - **Full cover:** you can't be targeted directly, though an area effect can still reach round the corner.
+
+| **Draft, waiting for the DM's sign-off:** reach, range and cover numbers are new wording. |
+
+## Dropping to 0 HP
+
+When your HP drops to 0 you are **down**: unconscious and prone. You drop what you're holding, can't act, move, react or dodge, and you start making death saves.
+
+  - **Death saves:** at the start of each of your turns while down, roll a d20. **11 or more passes.** Three passes and you're stable; three fails and you die. The passes and fails don't have to be in a row.
+  - **Natural 20:** you get up with 1 HP and can act this turn.
+  - **Natural 1:** counts as two fails.
+  - **Hit while down:** taking any damage counts as one fail, and a crit counts as two.
+  - **Healing:** any healing brings you back up with that much HP, and your death saves reset.
+  - **Stable:** you stay unconscious at 0 HP but stop making death saves. After 1d4 hours you wake with 1 HP. Taking damage while stable starts the death saves again.
+  - **Helping a dying ally:** take the Help action and make an INT check. Pass, and their next death save has advantage. The Healer feat skips the INT check.
+  - **Stabilising:** using a healing kit on a dying ally (your action) makes them stable.
+  - **Temp HP** is lost first; you only go down when your real HP reaches 0.
+
+Some races, classes and subclasses change these rules (the Monk's Divine Protection, or the Lost, who make no death saves). Their own rule wins.
+
+| **Draft, waiting for the DM's sign-off:** this whole page is new wording, built from what the classes and feats already say about death saves (11 to pass, help needing an INT roll, healing kits). |
+
+## Resting
+
+  - **Short rest:** 4 or more hours of rest. Roll your hit die and heal that much (the highest of your classes' hit dice), and per-rest uses come back. Your sheet does this for you.
+  - **Long rest:** 8 or more hours of protected rest. You return to full HP, your armour's temp HP comes back, every use comes back (per rest, per long rest and per day), and you lose one level of exhaustion.
+  - **One long rest a day:** you only get a long rest's benefits once in any 24 hours.
+  - **Interrupted:** an hour or more of fighting or hard work ends the rest; start again.
+  - **Per combat** uses come back when the fight ends.
+
+| **Draft, waiting for the DM's sign-off:** what a long rest restores and the once-a-day limit are new wording. Short rests work as the sheet already does them. |
+
+## Light and vision
+
+  - **Bright light:** daylight, or close to a torch or lantern. Everyone sees normally.
+  - **Dim light:** dusk, moonlight, or the outer ring of a light. Anything in dim light counts as **Hidden** to those without darksight.
+  - **Darkness:** without darksight or a light, you can't see into it. Anything in darkness is out of sight, PER rolls that rely on sight have disadvantage, and you attack it as if it were **Hidden**.
+  - **Darksight:** races that have it say how far (30, 60 or 120 ft). Within that range you see darkness as dim light and dim light as bright.
+  - **Lights:** each gives bright light, then the same again of dim light beyond it.
+
+| Light | Bright | Dim beyond |
+| **Candle** | 5 ft | 5 ft |
+| **Oil lamp** | 15 ft | 15 ft |
+| **Torch** | 20 ft | 20 ft |
+| **Campfire** | 20 ft | 20 ft |
+| **Lantern** | 30 ft | 30 ft |
+| **Bullseye lantern** | 60 ft | 60 ft |
+
+The battle map uses the same lights and darksight when the DM switches on walls and sight.
+
+| **Draft, waiting for the DM's sign-off:** dim light and darkness are new wording. The lights match the battle map. |
+
+## Travel
+
+| Pace | A day on foot | While travelling |
+| **Slow** | 18 miles | You can move stealthily and forage. |
+| **Normal** | 24 miles | |
+| **Fast** | 30 miles | Disadvantage on PER rolls to notice things. |
+
+  - **A day's travel** is about 8 hours. Pushing on longer risks a level of exhaustion (the DM says when).
+  - **Mounts:** a horse covers half as much again (×1.5). A cart or wagon goes no faster than on foot.
+  - **Rough country** (forest, hills, swamp, snow) halves the distance.
+  - **On the map:** measure a route on an Atlas map, then use the pace to work out the days. The DM moves the calendar on when the party arrives.
+
+| **Draft, waiting for the DM's sign-off:** the pace numbers are new. |
 
 # Levelling
 

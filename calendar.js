@@ -103,6 +103,8 @@ window.HandbookCalendar = function (H) {
     const r = await sb().from('campaign_calendar').upsert(row);
     if (r.error) { lastErr = missing(r.error) ? SETUP : friendly(r.error); await load(c, true); return false; }
     lastErr = '';
+    // the market (market.js) moves its towns on and restocks kept shops when the date changes
+    try { window.dispatchEvent(new CustomEvent('hb-calendar', { detail: { campaign: c, day: row.day } })); } catch (e) { /* older browsers */ }
     return true;
   }
   // move the date on (or back), with a line in the log; travel also says where the party is now

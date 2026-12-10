@@ -285,6 +285,7 @@
     const Lg = A.H.Legend;
     const legCtx = { ch: A.cur.id, canEdit: !!(ed && A.cur.id), imp: d.imp, fx: d.legend };
     const items = c.items.filter(it => it.name.trim());
+    const enchLine = it => (A.cur && A.cur.id && window.hbEnchant ? window.hbEnchant.textFor(A.cur.id, it) : '');   // enchant.js
     const slotOf = it => { const g = A.gearOf(it); return g && g.kind === 'armour' ? g.slot : g && g.kind === 'weapon' ? 'hand' : null; };
     // things that are neither gear nor legendary (rope, rations) sit in a plain list under the cards
     const isGear = it => { const g = A.gearOf(it); return !!it.leg || !!(g && g.kind !== 'ammo'); };
@@ -317,6 +318,7 @@
           act),
         line ? el('p', { class: 'cx-item-line' }, line) : null,
         it.notes ? el('p', { class: 'cx-item-line' }, it.notes) : null,
+        enchLine(it) ? el('p', { class: 'cx-item-line en-badge' }, enchLine(it)) : null,
         it.leg && Lg ? el('div', { class: 'cx-item-leg' }, Lg.invBadge(it, legCtx),
           el('button', { class: 'mini', 'aria-expanded': String(S.card === it.leg), onclick: () => { S.card = S.card === it.leg ? '' : it.leg; A.render(); } }, S.card === it.leg ? 'Hide its card' : 'Its card')) : null,
         label && prev ? el('div', { class: 'cx-item-prev' }, el('span', { class: 'cx-prev-k' }, label), deltaEl(A, prev)) : null,
@@ -341,7 +343,7 @@
       el('h3', { class: 'cc-h3' }, `In the pack · ${pack.length}`),
       pack.length ? el('div', { class: 'cx-items' }, ...pack.map(card)) : el('p', { class: 'hint' }, 'No spare weapons or armour.'),
       other.length ? [el('h3', { class: 'cc-h3' }, `Everything else · ${other.length}`),
-        el('ul', { class: 'cx-other' }, ...other.map(it => el('li', {}, el('span', {}, it.name), it.qty > 1 ? el('span', { class: 'qty' }, `× ${it.qty}`) : null, it.notes ? el('span', { class: 'nt' }, it.notes) : null)))] : null,
+        el('ul', { class: 'cx-other' }, ...other.map(it => el('li', {}, el('span', {}, it.name), it.qty > 1 ? el('span', { class: 'qty' }, `× ${it.qty}`) : null, it.notes ? el('span', { class: 'nt' }, it.notes) : null, enchLine(it) ? el('span', { class: 'nt en-badge' }, enchLine(it)) : null)))] : null,
     ]);
   }
 

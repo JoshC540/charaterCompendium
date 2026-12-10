@@ -189,6 +189,91 @@ window.HandbookEditor = function (H) {
     item: n => JSON.stringify({ id: n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), name: n, cat: 'gear', cp: 100, kg: 1 }, null, 2),
   };
 
+  /* ---------- the wording check (B14): undefined terms and vague phrases ---------- */
+  // each rule: what to look for, and what to write instead. `skip` leaves out matches that are already right
+  const WORDING = [
+    { id: 'stat', label: 'Stats in small letters', say: 'Write the stat in capitals: “DEX save”, “WIS check”.',
+      re: /\b(?:str|dex|int|wis|per|cha|strength|dexterity|intelligence|wisdom|perception|charisma) (?:saves?|checks?|rolls?)\b/gi, skip: m => /^(?:STR|DEX|INT|WIS|PER|CHA) /.test(m) },
+    { id: 'hp', label: '“hp” in small letters', say: 'Write HP.', re: /\bhp\b/gi, skip: m => m === 'HP' },
+    { id: 'dnd', label: 'Points to D&D', say: 'State the handbook’s own rule (Core rules or Rules of play).', re: /\bas in (?:D&D|the core rules|5e)\b/gi },
+    { id: 'dndword', label: 'D&D words with no rule here', say: 'The handbook has no such rule: use its own words (a daily spell use, a tier, Defence, a save against your stat, binding with I.M.P.).',
+      re: /\bspell slots?\b|\bspell levels?\b|\bsaving throws?\b|\barmou?r class\b|\bDC ?\d*\b|\bproficien(?:cy|t)\b|\bcantrips?\b|\battun(?:e|ed|ement)\b|\bability scores?\b/gi },
+    { id: 'metres', label: 'Metres', say: 'Distances are in feet (1 m is about 3 ft).', re: /\b\d+(?:\.\d+)?\s?m\b(?![\w'’])/g },
+    { id: 'dmgout', label: '“Damage out” and “damage in”', say: 'Clearer as “the damage you deal” and “the damage you take”.', re: /\bdamage out\b|\bdamage in\b(?=[ ,.]+(?:is|are|halved|doubled|tripled|quartered)\b|[.,])|\bdamage received\b/gi },
+    { id: 'fight', label: '“Per fight”', say: 'Use the keyword: “per combat”.', re: /\b(?:per|once a|twice a|times a|each) fight\b/gi },
+    { id: 'vague', label: 'No number given', say: 'Give a number: turns, minutes, feet or uses.', re: /\b(?:a few|a while|for a time|a short time|briefly|some time)\b/gi },
+    { id: 'difficulty', label: '“Difficulty”', say: 'Saves are against the roller’s own stat: say how much harder, as −N to the roll.', re: /\bdifficulty\b/gi },
+    { id: 'cool', label: '“Rule of cool”', say: 'Say what happens, or that the DM decides.', re: /\brule of cool\b/gi },
+  ];
+  function wordingHits(text) {
+    const out = [];
+    const t = String(text || '').replace(/<!--[\s\S]*?-->/g, '').replace(/^[a-z][a-z ]{0,20}:.*$/gm, '');   // not the key: value lines (hp: 10)
+    for (const w of WORDING) {
+      for (const m of t.matchAll(w.re)) {
+        if (w.skip && w.skip(m[0])) continue;
+        const a = Math.max(0, m.index - 40), b = Math.min(t.length, m.index + m[0].length + 40);
+        out.push({ w, text: m[0], near: (a ? '…' : '') + t.slice(a, b).replace(/\s+/g, ' ').trim() + (b < t.length ? '…' : '') });
+      }
+    }
+    return out;
+  }
+  // every entry of the handbook that can be edited here, as [key, text]
+  function allEntries() {
+    const out = [];
+    for (const kind of ['race', 'class', 'subclass', 'adv', 'spell']) {
+      const lines = applyText(kind, RAW[kind] || '').split(/\r?\n/);
+      for (const g of index(lines)) for (const e of g.entries) {
+        if (kind === 'spell') {
+          for (let i = e.start + 1; i < e.end; i++) { const m = lines[i].match(/^\s*[-*]\s+([^|]+?)\s*\|/); if (m) out.push([{ file: kind, grp: g.title, head: e.title, line: m[1] }, lines[i]]); }
+        } else out.push([{ file: kind, grp: g.title, head: e.title }, lines.slice(e.start, e.end).join('\n')]);
+      }
+    }
+    return out;
+  }
+  const DRAFT_RE = /^\|\s*\*\*Draft[^|\n]*\|\s*$/m;
+  let WCHECK = null;   // { rules: [{ w, rows: [{ k, near }] }], drafts: [{ k, text }] } once worked out
+  function runCheck() {
+    const by = new Map(WORDING.map(w => [w.id, { w, rows: [] }]));
+    const drafts = [];
+    for (const [k, text] of allEntries()) {
+      for (const h of wordingHits(k.file === 'spell' ? text : text.replace(/^## .+\n?/, ''))) by.get(h.w.id).rows.push({ k, near: h.near });
+      if (k.file !== 'spell' && DRAFT_RE.test(text)) drafts.push({ k, text });
+    }
+    WCHECK = { rules: [...by.values()].filter(r => r.rows.length), drafts };
+  }
+  const where = k => `${k.file === 'spell' ? k.line : k.head}${k.grp ? ' · ' + k.grp : ''}`;
+  function checkView(ctx, redraw) {
+    const openBtn = k => el('button', { class: 'mini', onclick: () => { P.draft = null; ctx.go({ ed: encode(k) }); } }, 'Open');
+    const approve = d => el('button', { class: 'mini', title: 'Takes the Draft note out, as an edit you can undo', onclick: async ev => {
+      if (!ev.currentTarget.dataset.sure) { ev.currentTarget.dataset.sure = '1'; ev.currentTarget.textContent = 'Approve and take the note out?'; return; }
+      const body = tidy(d.text.split('\n').filter(l => !/^\|\s*\*\*Draft/.test(l)).join('\n').replace(/\n{3,}/g, '\n\n'));
+      const m = await save(d.k, body); if (m) { P.msg = m; redraw(); } else reloadTo('#tab=edit'); } }, 'Approve');
+    return [
+      el('h2', { class: 'section-head' }, 'Drafts waiting for sign-off'),
+      !WCHECK ? el('p', {}, el('button', { class: 'btn small', onclick: () => { runCheck(); redraw(); } }, 'Find drafts and check the wording')) : null,
+      WCHECK ? (WCHECK.drafts.length ? el('div', { class: 'ed-list ed-drafts' }, el('ul', {}, ...WCHECK.drafts.map(d => el('li', {},
+        el('span', { class: 'ed-what' }, where(d.k), el('span', { class: 'bs-fine' }, ' · ' + plainDraft(d.text))), openBtn(d.k), approve(d)))))
+        : el('p', { class: 'd-note' }, 'No rules or class guides are marked Draft.')) : null,
+      el('h2', { class: 'section-head' }, 'Wording check'),
+      el('p', {}, 'Phrases the rules don’t define, or that leave a number out, across races, classes, subclasses, rules and spells. Nothing is changed: open an entry to fix it.'),
+      WCHECK ? (WCHECK.rules.length ? el('div', { class: 'ed-check' }, ...WCHECK.rules.map(r => el('details', { class: 'ed-rule' },
+        el('summary', {}, el('strong', {}, r.w.label), ` · ${r.rows.length}`, el('span', { class: 'bs-fine' }, ' · ' + r.w.say)),
+        el('ul', {}, ...r.rows.slice(0, 200).map(x => el('li', {}, el('span', { class: 'ed-what' }, el('strong', {}, where(x.k)), el('span', { class: 'bs-fine ed-near' }, x.near)), openBtn(x.k))),
+          r.rows.length > 200 ? el('li', { class: 'bs-fine' }, `and ${r.rows.length - 200} more`) : null))))
+        : el('p', { class: 'd-note' }, 'Nothing to flag.')) : null,
+      WCHECK ? el('p', {}, el('button', { class: 'mini', onclick: () => { runCheck(); redraw(); } }, 'Check again')) : null,
+    ];
+  }
+  const plainDraft = t => ((t.match(DRAFT_RE) || [''])[0]).replace(/^\|\s*|\s*\|$/g, '').replace(/\*\*/g, '').slice(0, 160);
+  // under the editor's preview: what the check finds in the text being written
+  function wordingNote(text) {
+    const hits = wordingHits(String(text).replace(/^## .+\n?/, ''));
+    if (!hits.length) return el('div', { class: 'ed-warn', hidden: true });
+    const seen = new Map(); for (const h of hits) if (!seen.has(h.w.id)) seen.set(h.w.id, { w: h.w, eg: [] }); for (const h of hits) { const x = seen.get(h.w.id); if (x.eg.length < 3 && !x.eg.includes(h.text)) x.eg.push(h.text); }
+    return el('div', { class: 'ed-warn', role: 'note' }, el('strong', {}, 'Wording check'),
+      el('ul', {}, ...[...seen.values()].map(x => el('li', {}, `“${x.eg.join('”, “')}”: ${x.w.say}`))));
+  }
+
   /* ---------- the page (DM: Edit content) ---------- */
   const P = { draft: null, draftFor: '', msg: '', busy: false, add: { kind: 'race', grp: '', tier: 1, name: '' }, preview: true };
   function groupsOf(kind) {
@@ -240,6 +325,7 @@ window.HandbookEditor = function (H) {
       EDITS.length ? el('p', {}, 'Download the edited files and put them in content/ in the repo (replacing the old ones). Once they’re live, ', el('strong', {}, 'Clear the edits'), ' so they aren’t laid over the files twice.') : null,
       EDITS.length ? el('div', { class: 'ed-dl' }, ...byFile.map(([f]) => el('button', { class: 'btn small', onclick: () => download(f) }, `Download ${KINDS[f].file.replace('content/', '')}`)),
         el('button', { class: 'mini danger', onclick: async ev => { if (!ev.currentTarget.dataset.sure) { ev.currentTarget.dataset.sure = '1'; ev.currentTarget.textContent = 'Clear every edit? (Download first)'; return; } const r = await sb().from('content_edits').delete().neq('file', ''); if (r.error) { P.msg = friendly(r.error); redraw(); } else reloadTo('#tab=edit'); } }, 'Clear the edits')) : null,
+      ...checkView(ctx, redraw),
       P.msg ? el('p', { class: 'notes-msg', role: 'status' }, P.msg) : null,
     ];
   }
@@ -258,7 +344,7 @@ window.HandbookEditor = function (H) {
     const label = `${KINDS[k.file].label}${k.grp ? ` · ${k.grp}` : ''}${k.file === 'spell' ? `, ${k.head}` : ''}`;
     if (P.draft === null) return [el('p', { class: 'd-note' }, 'Opening…')];
     const ta = el('textarea', { class: 'ed-text', spellcheck: 'true', 'aria-label': 'The entry, as it is in the file', rows: Math.min(40, Math.max(k.file === 'spell' ? 3 : 14, P.draft.split('\n').length + 2)),
-      oninput: e => { P.draft = e.target.value; const pv = box.querySelector('.ed-preview'); if (pv) pv.replaceWith(preview(k, P.draft)); } }, P.draft);
+      oninput: e => { P.draft = e.target.value; const pv = box.querySelector('.ed-preview'); if (pv) pv.replaceWith(preview(k, P.draft)); const wn = box.querySelector('.ed-warn'); if (wn && k.file !== 'item') wn.replaceWith(wordingNote(P.draft)); } }, P.draft);
     const err = el('p', { class: 'notes-msg ed-msg', role: 'status' }, P.msg);
     const doSave = async () => {
       const bad = check(k, P.draft); if (bad) { err.textContent = bad; return; }
@@ -277,6 +363,7 @@ window.HandbookEditor = function (H) {
         : k.file === 'item' ? 'The item as JSON, as in items.json. Keep its "id".'
         : 'As in the file: the ## heading, then "key: value" lines, a blank line, and the text. ### starts a trait, feat or ability. **bold** and *italic* work.'),
       el('div', { class: 'ed-split' }, ta, k.file === 'item' ? null : preview(k, P.draft)),
+      k.file === 'item' ? null : wordingNote(P.draft),
       el('div', { class: 'ed-btns' },
         el('button', { class: 'btn small primary', onclick: doSave }, 'Save for everyone'),
         el('button', { class: 'btn small', onclick: () => ctx.go({ ed: '' }) }, 'Cancel'),
@@ -293,5 +380,5 @@ window.HandbookEditor = function (H) {
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  return { load, apply, items, keyFor, encode, page, count: () => EDITS.length, edited: i => { const k = keyFor(i); return !!(k && editOf(k)); } };
+  return { load, apply, items, keyFor, encode, page, wordingHits, count: () => EDITS.length, edited: i => { const k = keyFor(i); return !!(k && editOf(k)); } };
 };

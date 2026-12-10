@@ -1,0 +1,59 @@
+/* The market (market.js) on the Shops page, haggling on a shop, and enchantments in the crafting estimate (craft.js). */
+.mk-towns { margin-top: 28px; }
+.mk-sec { margin: 0 0 26px; }
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin: 8px 0; }
+.mk-f { display: flex; flex-direction: column; gap: 4px; }
+.mk-f .k, .mk-slide .k { font-family: var(--head); font-size: .82rem; color: var(--ink-2); }
+.mk-f input[type=text], .mk-f input[type=search], .mk-f input[type=number] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); min-height: 36px; }
+.mk-f input[type=range], .mk-slide input[type=range] { width: 100%; accent-color: var(--gold); }
+.mk-events { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; margin: 8px 0 10px; }
+.mk-ev { display: flex; align-items: baseline; gap: 4px; padding: 4px 0; cursor: pointer; }
+.mk-ev.on { font-weight: 600; }
+.mk-ev .meta, .mk-table .meta, .mk-preview .meta, .mk-slide .meta, .mk-chip .meta { font-weight: 400; color: var(--ink-2); font-size: .9em; }
+.mk-sliders { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; background: var(--surface); }
+.mk-sliders > summary { cursor: pointer; font-family: var(--head); padding: 6px 0; min-height: 32px; }
+.mk-slide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 18px; padding-bottom: 8px; }
+.mk-slide { display: flex; flex-direction: column; gap: 2px; }
+.mk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.mk-chip { font: inherit; font-size: .92rem; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 4px 12px; min-height: 32px; cursor: pointer; }
+.mk-chip.ex { border-color: var(--race); color: var(--race); font-weight: 600; }
+.mk-chip.im { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.mk-table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.mk-table th, .mk-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.mk-table th { font-family: var(--head); font-size: .8rem; color: var(--ink-2); font-weight: 600; }
+.mk-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mk-table .nm { font-weight: 600; }
+.mk-table .tb-badge { margin-left: 6px; }
+.mk-st { font-size: .85rem; white-space: nowrap; }
+.mk-st.s3 { color: var(--race); }
+.mk-st.s2 { color: var(--gold-text); }
+.mk-st.s1 { color: var(--spell); }
+.mk-st.s0 { color: var(--accent); }
+.mk-preview { border: 1px solid var(--gold-soft); border-radius: var(--radius); padding: 12px 14px; margin: 12px 0; background: var(--surface); }
+.mk-preview h3 { margin: 0; font-family: var(--head); }
+.mk-preview .meta { margin: 2px 0; }
+.mk-quirk { font-style: italic; margin: 4px 0 10px; }
+.mk-sec h3 { font-family: var(--head); font-size: 1rem; margin: 18px 0 6px; }
+
+/* haggling on a shop */
+.tb-haggle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 12px; padding: 8px 12px; border: 1px dashed var(--gold-soft); border-radius: var(--radius); }
+.tb-haggle label { display: flex; align-items: center; gap: 6px; }
+.tb-haggle input.num { width: 4.5em; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); min-height: 32px; }
+.tb-haggle.done { border-style: solid; font-style: italic; color: var(--ink-2); }
+
+@media (max-width: 640px) {
+  .mk-table { font-size: .9rem; }
+  .mk-table th, .mk-table td { padding: 6px 4px; }
+}
+
+/* enchantments in the crafting estimate (craft.js) */
+.cf-ench-one { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px dashed var(--gold-soft); }
+.cf-row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.cf-row2 + .cf-row2 { grid-template-columns: 1fr 1fr; }
+.cf-ench input[type=text], .cf-ench input[type=number] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); min-height: 36px; min-width: 0; }
+.cf-ench .btn { align-self: flex-start; }
+.cf-limits > summary { cursor: pointer; font-family: var(--head); font-size: .9rem; min-height: 32px; }
+.cf-lim-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; margin: 8px 0; }
+.cf-lim-row label { display: flex; align-items: center; gap: 6px; font-size: .92rem; }
+.cf-lim-row input { width: 4em; }
+@media (max-width: 640px) { .cf-row2 + .cf-row2 { grid-template-columns: 1fr; } }

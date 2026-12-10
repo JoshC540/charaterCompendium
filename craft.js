@@ -1,20 +1,21 @@
 /* Crafting: an estimate of what it costs to have an item made, or to make it yourself, and what it's worth.
    A simpler, player-facing version of the Market Price Ledger's commission calculator, using the same item list,
    recipes and maths, priced for an ordinary market (your DM may adjust prices for the town you're in).
-   No enchantments here: ask the DM. */
+   Enchantments and stored spells follow the ledger too: each uses a reagent of its tier; a hired enchanter adds a fee,
+   while a party member pays only the reagent and spends casts one tier higher, within the daily casting limits. */
 window.HandbookCraft = function (H) {
   'use strict';
   const { el, state, render } = H;
 
   let data = null, loading = false, failed = false;
-  const S = { item: 'longsword', q: 2, mats: {}, artisan: '', qty: 1, rent: true, tools: {}, rank: 1 };
+  const S = { item: 'longsword', q: 2, mats: {}, artisan: '', qty: 1, rent: true, tools: {}, rank: 1, ench: [], spell: { name: '', tier: 0, kind: 'single', n: 3, own: false }, limits: [0, 10, 6, 3, 2, 1] };
   try { Object.assign(S, JSON.parse(localStorage.getItem('hb-craft') || '{}')); } catch (e) { /* defaults */ }
   // a shared estimate: #tab=craft&cf=... sets the choices (and is then kept like your own)
   try {
     const cf = new URLSearchParams(location.hash.slice(1)).get('cf');
     if (cf) {
       const j = JSON.parse(cf);
-      Object.assign(S, { item: String(j.i || S.item), q: +j.q || S.q, qty: +j.n || 1, mats: j.m || {}, rent: !!j.r, tools: j.t || {}, artisan: j.a || '', rank: +j.k || 1 });
+      Object.assign(S, { item: String(j.i || S.item), q: +j.q || S.q, qty: +j.n || 1, mats: j.m || {}, rent: !!j.r, tools: j.t || {}, artisan: j.a || '', rank: +j.k || 1, ench: Array.isArray(j.e) ? j.e : [], spell: j.s && typeof j.s === 'object' ? j.s : S.spell });
       try { localStorage.setItem('hb-craft', JSON.stringify(S)); } catch (e) { /* this visit only */ }
       const h = new URLSearchParams(location.hash.slice(1)); h.delete('cf');   // so a reload keeps your own changes
       history.replaceState(null, '', `${location.pathname}${location.search}#${h.toString()}`);
@@ -23,6 +24,10 @@ window.HandbookCraft = function (H) {
   if (typeof S.artisan !== 'string') S.artisan = '';          // older saves kept a yes/no here
   if (!S.tools || typeof S.tools !== 'object') S.tools = {};
   S.rank = Math.max(1, Math.min(5, +S.rank || 1));
+  if (!Array.isArray(S.ench)) S.ench = [];
+  S.ench = S.ench.filter(e => e && typeof e === 'object').slice(0, 4);
+  if (!S.spell || typeof S.spell !== 'object') S.spell = { name: '', tier: 0, kind: 'single', n: 3, own: false };
+  if (!Array.isArray(S.limits) || S.limits.length !== 6) S.limits = [0, 10, 6, 3, 2, 1];
   const save = () => { try { localStorage.setItem('hb-craft', JSON.stringify(S)); } catch (e) { /* this visit only */ } };
 
   // the ledger's constants (Market Price Ledger, crafting tab)
@@ -56,6 +61,62 @@ window.HandbookCraft = function (H) {
     : c === 'wood' ? (BOWYER.test(itemId) ? ['Fletching & Bowyery', "Woodcarver's tools"] : ['Woodworking', "Carpenter's tools"])
     : c === 'leather' ? ['Leatherworking', "Leatherworker's tools"] : ['Textiles', "Weaver's tools"];
   const HIRE_SHARE = 0.1;   // hiring tools: about a tenth of their price a week
+
+  /* Enchantments (the ledger's): price and working days per tier, how it works, extra enchantments on one item, slots by
+     quality (plus one for a few magic metals and woods), and materials that make enchanting easier or harder. */
+  const ENCH_TIERS = [
+    { n: 'minor', cp: 50000, d: 3 }, { n: 'lesser', cp: 150000, d: 7 }, { n: 'greater', cp: 500000, d: 14 },
+    { n: 'major', cp: 2000000, d: 30 }, { n: 'superior', cp: 10000000, d: 90 }, { n: 'heroic', cp: 50000000, d: 180 },
+    { n: 'mythic', cp: 200000000, d: 270 }, { n: 'legendary', cp: 1000000000, d: 540 }, { n: 'divine', cp: 5000000000, d: 1000 }];
+  const PLAYER_MAX_TIER = 6;   // players reach tier 6 spells for now; tiers 7–9 need an NPC, divine or found source
+  const REAG_CP = [15000, 45000, 150000, 600000, 3000000, 15000000, 60000000, 300000000, 1500000000];
+  const REAG_NAME = ['Basic', 'Refined', 'Potent', 'Greater', 'Superior', 'Heroic', 'Mythic', 'Legendary', 'Divine'];
+  const ENCH_KINDS = [
+    { id: 'perm', n: 'Permanent (always on)', m: 1, t: 1 }, { id: 'recharge', n: 'Rechargeable (uses per day or rest)', m: 0.6, t: 0.8 },
+    { id: 'charges', n: 'Limited charges (no recharge)', m: null, t: 0.5 }, { id: 'single', n: 'Single use', m: 0.1, t: 0.25 }];
+  const ENCH_STACK = [1, 1.5, 2, 3];
+  const SLOTS_Q = [0, 0, 1, 1, 2, 2, 3, 4];
+  const ENCH_SLOT = new Set(['Orichalcum', 'Runeforged Steel', 'Mageweave', 'Witchwood', 'Eternium']);
+  const ENCH_AFF = { Orichalcum: 0.75, 'Runeforged Steel': 0.75, Mageweave: 0.8, Witchwood: 0.8, Witchiron: 0.85, Aeltherion: 0.85, Electrum: 0.9, Celestium: 0.9, Luminite: 0.9, Eternium: 0.9,
+    Voidsteel: 2, Voidroot: 2, Oblivionite: 3, Duskiron: 1.5, 'Nethercore Metal': 1.5, 'Cold iron': 1.5 };
+  // stored spells in a spell vessel: price and days per spell tier, how it's cast, and the highest tier each quality holds
+  const SPELL_TIERS = [{ cp: 10000, d: 1 }, { cp: 40000, d: 2 }, { cp: 150000, d: 4 }, { cp: 600000, d: 7 }, { cp: 2500000, d: 14 }, { cp: 10000000, d: 30 },
+    { cp: 50000000, d: 60 }, { cp: 250000000, d: 120 }, { cp: 1000000000, d: 240 }];
+  const SPELL_KINDS = [{ id: 'single', n: 'Single use', t: 0.3 }, { id: 'charges', n: 'Charges, no recharge', t: 0.6 }, { id: 'daily', n: 'Uses per day', t: 1 }, { id: 'will', n: 'At will', t: 1.5 }];
+  const VESSEL_MAXT = [-1, 0, 1, 2, 3, 5, 7, 8];
+  const spellMult = sp => { const n = Math.max(1, sp.n | 0 || 1); return sp.kind === 'charges' ? Math.min(0.6, 0.08 * n) : sp.kind === 'daily' ? Math.min(1, 0.35 + 0.15 * (n - 1)) : sp.kind === 'will' ? 1 : 0.1; };
+  const spellKindText = sp => { const n = Math.max(1, sp.n | 0 || 1); return sp.kind === 'charges' ? `${n} charge${n === 1 ? '' : 's'}` : sp.kind === 'daily' ? `${n} use${n === 1 ? '' : 's'} a day` : sp.kind === 'will' ? 'at will' : 'single use'; };
+  const enchKind = e => ENCH_KINDS.find(k => k.id === e.kind) || ENCH_KINDS[0];
+  function enchMult(e) { const k = enchKind(e); let m = k.id === 'charges' ? Math.min(0.6, 0.08 * Math.max(1, e.charges | 0 || 1)) : k.m; if (e.cond) m *= 0.6; if (e.draw) m *= 0.7; return { m, k }; }
+  /* each enchantment (or the stored spell): the hired enchanter's fee, the reagent, the days, and for a party member
+     the casts (tier N uses tier N+1 casts) spread over the daily limit */
+  function enchantsOf(o, base, mats) {
+    const limits = Array.isArray(o.limits) && o.limits.length === 6 ? o.limits : [0, 10, 6, 3, 2, 1];
+    const aff = mats.reduce((a, x) => a * (ENCH_AFF[matName(x.m)] || 1), 1);
+    const party = (ti, d, k) => { const casts = Math.max(1, Math.ceil(d * k.t)), lim = limits[ti + 1] | 0, days = lim > 0 ? Math.max(1, Math.ceil(casts / lim)) : 1; return { casts, tier: ti + 2, lim, days }; };
+    let list;
+    if (base.vessel) {
+      const sp = o.spell || {}, mx = VESSEL_MAXT[o.q];
+      if (mx < 0 || !String(sp.name || '').trim()) return { list: [], aff };
+      const ti = Math.max(0, Math.min(8, sp.tier | 0)), T = SPELL_TIERS[ti], k = SPELL_KINDS.find(x => x.id === sp.kind) || SPELL_KINDS[0];
+      const own = !!sp.own && ti + 1 < PLAYER_MAX_TIER;
+      list = [{ spell: true, ti, name: sp.name, label: `tier ${ti + 1} spell, ${spellKindText(sp)}`, fee: T.cp * spellMult(sp) * aff, reagent: REAG_CP[ti],
+        own, ownAsked: !!sp.own, party: own ? party(ti, T.d, k) : null, days: T.d * k.t, over: ti > mx, beyond: ti >= PLAYER_MAX_TIER }];
+    } else {
+      list = (o.ench || []).map(e => {
+        const ti = Math.max(0, Math.min(8, e.tier | 0)), t = ENCH_TIERS[ti], mm = enchMult(e);
+        const own = !!e.own && ti + 1 < PLAYER_MAX_TIER;
+        const tags = [mm.k.id === 'charges' ? `${Math.max(1, e.charges | 0 || 1)} charges` : mm.k.n.split(' (')[0].toLowerCase()];
+        if (e.cond) tags.push('only in certain conditions'); if (e.draw) tags.push('with a drawback');
+        return { ti, name: e.name || '', label: `tier ${ti + 1} ${t.n}, ${tags.join(', ')}`, fee: Math.max(0, t.cp - REAG_CP[ti]) * mm.m, reagent: REAG_CP[ti], own, ownAsked: !!e.own, party: own ? party(ti, t.d, mm.k) : null, days: t.d * mm.k.t, beyond: ti >= PLAYER_MAX_TIER };
+      });
+      // the dearest first: each extra enchantment on one item costs more (×1.5, ×2, ×3)
+      list.sort((a, b) => b.fee - a.fee);
+      list.forEach((x, i) => { x.stack = ENCH_STACK[Math.min(i, ENCH_STACK.length - 1)]; x.fee *= x.stack * aff; });
+    }
+    return { list, aff };
+  }
+  const slotsOf = (o, mats) => SLOTS_Q[o.q] + (mats.some(x => ENCH_SLOT.has(matName(x.m))) ? 1 : 0);
 
   function load() {
     if (loading || data) return;
@@ -145,7 +206,12 @@ window.HandbookCraft = function (H) {
     const feeTotal = fees.reduce((a, f) => a + f.cost, 0);
     const skilledFees = fees.filter(f => f.skilled).reduce((a, f) => a + f.cost, 0);
     const ownFees = fees.reduce((a, f) => a + (f.own ? f.own.cost : 0), 0);
-    const commission = matTotal + work + feeTotal;
+    // enchantments: the commission pays the enchanter's fee and the reagent; the value counts a hired enchanter's price
+    const E = enchantsOf(o, base, mats);
+    const enchCommission = E.list.reduce((a, x) => a + x.fee + x.reagent, 0);
+    const enchOwn = E.list.reduce((a, x) => a + (x.own ? x.reagent : x.fee + x.reagent), 0);
+    const enchDays = E.list.reduce((a, x) => a + x.days, 0), enchOwnDays = E.list.reduce((a, x) => a + (x.own ? x.party.days : x.days), 0);
+    const commission = matTotal + work + feeTotal + enchCommission;
     // the workplace: a forge by the day (or passes), a workshop by the week
     const place = rec.metal ? { what: 'forge', item: D.byName.get('Forge rental (day)'), per: 1 }
       : { what: 'workshop', item: D.byName.get('Workshop rental (week)'), per: 7 };
@@ -159,9 +225,9 @@ window.HandbookCraft = function (H) {
       return { ...s, how, hireWeek, cost: how === 'buy' ? s.tool.cp : how === 'hire' ? hireWeek * weeks : 0 };
     });
     const toolTotal = tools.reduce((a, t) => a + t.cost, 0);
-    const own = ownMats * n + ownFees + rent + toolTotal;
+    const own = ownMats * n + ownFees + rent + toolTotal + enchOwn * n;
     const kept = tools.reduce((a, t) => a + (t.how === 'buy' ? t.cost : 0), 0);   // bought tools are yours to keep
-    const sells = MAT_SHARE * (matTotal + feeTotal - skilledFees) + WORK_SHARE[rank] * (work + skilledFees);
+    const sells = MAT_SHARE * (matTotal + feeTotal - skilledFees + enchCommission) + WORK_SHARE[rank] * (work + skilledFees);
     // the rules: exotic metals are Grandmaster Smithing, ironwood and living wood Grandmaster Woodworking
     const warn = [];
     for (const x of mats) if (x.m.tier >= 3 && rank < 4) {
@@ -169,13 +235,14 @@ window.HandbookCraft = function (H) {
       if (sk === 'Smithing') warn.push(`Working ${matName(x.m)} needs Grandmaster Smithing.`);
       else if (sk === 'Woodworking') warn.push(`Working ${matName(x.m)} needs Grandmaster Woodworking.`);
     }
-    return { base, q, mats, work, diff, fees, feeTotal, ownFees, matTotal, ownMats, commission, own, days, myDays, allDays, weeks, n, place, placeStay, rent,
+    return { base, q, mats, work, diff, fees, feeTotal, ownFees, matTotal, ownMats, commission, own, days: days + enchDays, myDays: myDays + enchOwnDays, allDays: allDays + enchOwnDays * n, weeks, n, place, placeStay, rent,
+      ench: E.list, aff: E.aff, slots: slotsOf(o, mats), enchCommission, enchOwn,
       tools, toolTotal, kept, skills, art, rank, warn, value: commission, sells,
       kg: Math.max(kgTot, base.wt || 0), shelf: base.cp, notes };
   }
 
   function shareLink(btn) {
-    const cf = JSON.stringify({ i: S.item, q: S.q, n: S.qty || 1, m: S.mats, r: S.rent ? 1 : 0, t: S.tools, a: S.artisan || '', k: S.rank });
+    const cf = JSON.stringify({ i: S.item, q: S.q, n: S.qty || 1, m: S.mats, r: S.rent ? 1 : 0, t: S.tools, a: S.artisan || '', k: S.rank, e: S.ench, s: S.spell });
     const url = `${location.origin}${location.pathname}#tab=craft&cf=${encodeURIComponent(cf)}`;
     const ok = () => { btn.textContent = 'Link copied'; setTimeout(() => { btn.textContent = 'Copy a link to this estimate'; }, 1500); };
     try { navigator.clipboard.writeText(url).then(ok, () => window.prompt('Copy this link', url)); } catch (e) { window.prompt('Copy this link', url); }
@@ -250,6 +317,58 @@ window.HandbookCraft = function (H) {
       ...r.tools.map(toolRow),
       artisan);
 
+    // enchantments (or, for a spell vessel, the stored spell)
+    const enchBox = (() => {
+      const tierOpts = cur => ENCH_TIERS.map((t, i) => el('option', { value: String(i), selected: i === (cur | 0) }, `Tier ${i + 1} · ${t.n}${i >= PLAYER_MAX_TIER ? ' (beyond players)' : ''}`));
+      const upd = (e, patch) => { Object.assign(e, patch); save(); render(); };
+      const ownNote = x => x && x.ownAsked && !x.own ? el('p', { class: 'notice cf-warn' }, `A party member would need tier ${x.ti + 2} casts, which players can’t reach yet, so this is priced as a hired enchanter.`) : null;
+      const limitsBox = () => el('details', { class: 'cf-limits' }, el('summary', {}, 'Daily casting limits'),
+        el('div', { class: 'cf-lim-row' }, ...[1, 2, 3, 4, 5, 6].map(n => el('label', {}, `Tier ${n}`, el('input', { type: 'number', min: '0', max: '99', value: String(S.limits[n - 1] | 0), 'aria-label': `Tier ${n} casts a day`, onchange: e => { S.limits[n - 1] = Math.max(0, Math.min(99, parseInt(e.target.value, 10) || 0)); save(); render(); } })))),
+        el('p', { class: 'cf-hint' }, 'From the subclass rules: tier 1 has no limit (0 here), then 10, 6, 3, 2 and 1 a day. Druids get 9 and 5 at tiers 2 and 3. A tier N enchantment uses tier N+1 casts and one reagent of tier N.'));
+      if (r.base.vessel) {
+        const sp = S.spell, mx = VESSEL_MAXT[S.q], counted = sp.kind === 'charges' || sp.kind === 'daily', x = r.ench[0];
+        return el('fieldset', { class: 'cf-own cf-ench' }, el('legend', {}, 'Stored spell'),
+          mx < 0 ? el('p', { class: 'cf-hint' }, 'A broken vessel can’t hold a spell.') : [
+            el('p', { class: 'cf-hint' }, `${r.q.name} vessels hold spells up to tier ${mx + 1}.`),
+            el('div', { class: 'cf-field' }, el('label', { for: 'cf-sp-name' }, 'Spell'), el('input', { type: 'text', id: 'cf-sp-name', maxlength: '40', placeholder: 'e.g. Fireball', value: sp.name || '', onchange: e => upd(sp, { name: e.target.value.trim() }) })),
+            el('div', { class: 'cf-row2' },
+              el('select', { class: 'select', 'aria-label': 'Spell tier', onchange: e => upd(sp, { tier: +e.target.value }) }, ...SPELL_TIERS.map((t, i) => el('option', { value: String(i), selected: i === (sp.tier | 0) }, `Tier ${i + 1} spell${i >= PLAYER_MAX_TIER ? ' (beyond players)' : ''}`))),
+              el('select', { class: 'select', 'aria-label': 'How it’s cast', onchange: e => upd(sp, { kind: e.target.value }) }, ...SPELL_KINDS.map(k => el('option', { value: k.id, selected: k.id === sp.kind }, k.n)))),
+            counted ? el('label', { class: 'cf-field cf-qty' }, el('span', { class: 'cf-lbl' }, sp.kind === 'charges' ? 'Charges' : 'Uses a day'), el('input', { type: 'number', min: '1', max: sp.kind === 'charges' ? '50' : '10', value: String(sp.n || 3), onchange: e => upd(sp, { n: Math.max(1, parseInt(e.target.value, 10) || 1) }) })) : null,
+            el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!sp.own, onchange: e => upd(sp, { own: e.target.checked }) }), ` A party caster casts it in (tier ${(sp.tier | 0) + 2} casts and a reagent)`),
+            (sp.tier | 0) > mx ? el('p', { class: 'notice cf-warn' }, `Raise the quality to store a tier ${(sp.tier | 0) + 1} spell.`) : null,
+            ownNote(x), sp.own ? limitsBox() : null]);
+      }
+      const free = r.slots - S.ench.length;
+      return el('fieldset', { class: 'cf-own cf-ench' }, el('legend', {}, 'Enchantments'),
+        el('p', { class: 'cf-hint' }, r.slots ? `${r.q.name} work holds ${plural(r.slots, 'enchantment')}${r.slots > SLOTS_Q[S.q] ? ', one more for its material' : ''}. Each needs a reagent of its tier.` : `${r.q.name} work can’t hold an enchantment. Good quality and up can.`),
+        ...S.ench.map((e, i) => {
+          const x = r.ench.find(y => y.name === (e.name || '') && y.ti === (e.tier | 0)) || null;
+          return el('div', { class: 'cf-ench-one' },
+            el('div', { class: 'cf-row2' },
+              el('input', { type: 'text', maxlength: '40', placeholder: 'Name, e.g. Keen Edge', value: e.name || '', 'aria-label': `Enchantment ${i + 1} name`, onchange: ev => upd(e, { name: ev.target.value.trim() }) }),
+              el('button', { type: 'button', class: 'mini danger', onclick: () => { S.ench.splice(i, 1); save(); render(); } }, 'Remove')),
+            el('div', { class: 'cf-row2' },
+              el('select', { class: 'select', 'aria-label': `Enchantment ${i + 1} tier`, onchange: ev => upd(e, { tier: +ev.target.value }) }, ...tierOpts(e.tier)),
+              el('select', { class: 'select', 'aria-label': `Enchantment ${i + 1}: how it works`, onchange: ev => upd(e, { kind: ev.target.value }) }, ...ENCH_KINDS.map(k => el('option', { value: k.id, selected: k.id === (e.kind || 'perm') }, k.n)))),
+            e.kind === 'charges' ? el('label', { class: 'cf-field cf-qty' }, el('span', { class: 'cf-lbl' }, 'Charges'), el('input', { type: 'number', min: '1', max: '50', value: String(e.charges || 3), onchange: ev => upd(e, { charges: Math.max(1, parseInt(ev.target.value, 10) || 1) }) })) : null,
+            el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!e.cond, onchange: ev => upd(e, { cond: ev.target.checked }) }), ' Only works in certain conditions (−40%)'),
+            el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!e.draw, onchange: ev => upd(e, { draw: ev.target.checked }) }), ' Has a drawback (−30%)'),
+            el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !!e.own, onchange: ev => upd(e, { own: ev.target.checked }) }), ` A party member enchants it (tier ${(e.tier | 0) + 2} casts and a reagent)`),
+            ownNote(x));
+        }),
+        el('button', { type: 'button', class: 'btn small', disabled: free <= 0, onclick: () => { S.ench.push({ name: '', tier: 0, kind: 'perm' }); save(); render(); } }, free > 0 ? '+ Add an enchantment' : 'No free slots'),
+        S.ench.some(e => e.own) ? limitsBox() : null,
+        r.aff !== 1 && S.ench.length ? el('p', { class: 'cf-hint' }, `Its materials make enchanting ${r.aff < 1 ? 'easier' : 'harder'}: ×${r.aff.toFixed(2)} on the enchanter’s fees.`) : null);
+    })();
+    // the enchantment lines in each table
+    const reagentOf = x => `${REAG_NAME[x.ti]} enchanting reagent`;
+    const enchRows = mine => r.ench.flatMap(x => {
+      const nm = x.spell ? `${x.name || 'Stored spell'} (${x.label})` : `${x.name || 'Enchantment'} (${x.label}${x.stack > 1 ? `, extra ×${x.stack}` : ''})`;
+      if (mine && x.own) return [row('Reagent', `${reagentOf(x)} for ${x.name || 'the enchantment'}; you spend ${plural(x.party.casts, `tier ${x.party.tier} cast`)}${x.party.lim ? ` at ${x.party.lim} a day, ${when(x.party.days)}` : ''}`, x.reagent * n)];
+      return [row(x.spell ? 'Storing the spell' : 'Enchanter’s fee', nm, x.fee * n), row('Reagent', reagentOf(x), x.reagent * n)];
+    });
+
     const form = el('section', { class: 'cf-form' },
       el('div', { class: 'cf-field' }, el('label', { for: 'cf-item' }, 'Item'), itemSel),
       ...D.materialOrder.filter(c => rec[c]).map(matSel),
@@ -260,7 +379,7 @@ window.HandbookCraft = function (H) {
         el('p', { class: 'cf-hint' }, r.q.note)),
       el('label', { class: 'cf-field cf-qty' }, el('span', { class: 'cf-lbl' }, 'How many'),
         el('input', { type: 'number', min: '1', max: '100', step: '1', inputmode: 'numeric', value: String(S.qty || 1), onchange: e => set({ qty: Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 1)) }) })),
-      own);
+      own, enchBox);
 
     const fancy = r.mats.filter(x => x.m.id !== D.standardMaterials[x.c]).map(x => matName(x.m));
     const title = `${r.q.name} ${r.base.name.charAt(0).toLowerCase()}${r.base.name.slice(1)}${fancy.length ? ` (${fancy.join(', ')})` : ''}`;
@@ -285,6 +404,7 @@ window.HandbookCraft = function (H) {
           ...r.mats.map(x => row(D.materialLabels[x.c], `${matName(x.m)}, ${x.kg} kg`, x.cost * n)),
           row('Workmanship', `${r.q.name} ×${r.q.mult.toLocaleString('en-GB')}${r.diff > 1 ? `, difficult material ×${r.diff}` : ''}`, r.work * n),
           ...r.fees.map(f => row('Special work', f.daily ? `${f.name}, ${when(r.days)}` : f.name, f.cost * n)),
+          ...enchRows(false),
           el('tr', { class: 'tot' }, el('td', {}, 'Estimated total'), el('td', { class: 'num' }, coins(r.commission * n))))))),
       el('h3', { class: 'cf-h' }, 'Making it yourself'),
       el('div', { class: 'prose' }, el('div', { class: 'table-wrap' }, el('table', { class: 'cf-table cf-own-t' },
@@ -294,15 +414,17 @@ window.HandbookCraft = function (H) {
             : row('Special work', f.daily ? `${f.name.replace(/ \(day\)$/, '')}, ${f.own.label}` : f.name, f.own.cost)),
           r.rent ? row(`${r.place.what} rent`, r.placeStay.label, r.rent) : null,
           ...r.tools.filter(t => t.cost).map(t => row(t.tool.name, t.how === 'buy' ? 'bought, yours to keep' : `hired, ${plural(r.weeks, 'week')}`, t.cost)),
+          ...enchRows(true),
           el('tr', { class: 'tot' }, el('td', {}, 'Estimated total'), el('td', { class: 'num' }, coins(r.own))))))),
       el('p', { class: 'cf-note' }, `There are no wages, since you do the work, but you need the skill${S.rent ? '' : ` and your own ${r.place.what}`}. `, profit >= 0
           ? `Made and sold to a merchant, ${n > 1 ? 'they’d' : 'it’d'} make about ${coins(profit)}${r.kept ? ', not counting the tools you keep' : ''}.`
           : `Made and sold to a merchant, ${n > 1 ? 'they’d' : 'it’d'} lose about ${coins(-profit)}${r.kept ? ', not counting the tools you keep' : ''}.`),
       r.notes.length ? el('div', { class: 'cf-notes' }, el('h3', {}, 'About the materials'), ...r.notes.map(([nm, t]) => el('p', {}, el('strong', {}, nm + '. '), t))) : null,
-      el('p', { class: 'cf-fine' }, `An ordinary ${r.base.name.toLowerCase()} off the shelf: about ${coins(r.shelf)}. Prices are for an ordinary market; your DM may adjust them for the town. Hired tools are about a tenth of their price a week. Anything paid by the day can be paid with a week pass (5 days’ price) or a 30-day pass (18 days’ price), whichever is cheaper. A merchant pays about ${Math.round(MAT_SHARE * 100)}% of what the materials are worth, and ${WORK_SHARE.slice(1).map((x, i) => `${Math.round(x * 100)}%`).join(', ').replace(/, ([^,]*)$/, ' or $1')} of the workmanship from a Trained to a Legendary maker. Enchantments aren’t included: ask your DM.`));
+      el('p', { class: 'cf-fine' }, `An ordinary ${r.base.name.toLowerCase()} off the shelf: about ${coins(r.shelf)}. Prices are for an ordinary market; your DM may adjust them for the town. Hired tools are about a tenth of their price a week. Anything paid by the day can be paid with a week pass (5 days’ price) or a 30-day pass (18 days’ price), whichever is cheaper. A merchant pays about ${Math.round(MAT_SHARE * 100)}% of what the materials and enchantments are worth, and ${WORK_SHARE.slice(1).map((x, i) => `${Math.round(x * 100)}%`).join(', ').replace(/, ([^,]*)$/, ' or $1')} of the workmanship from a Trained to a Legendary maker. An enchanted item is worth the same whoever enchanted it. Reagents are at ordinary market prices: Basic 1.5 gp up to Divine 1,500 pp.`));
     box.replaceChildren(el('div', { class: 'cf' },
       el('p', { class: 'd-note cf-intro' }, 'Pick an item, its materials and the quality you want, for an estimate of what it costs to have it made or to make it yourself, and what it’s worth.'),
-      el('div', { class: 'cf-grid' }, form, res)));
+      el('div', { class: 'cf-grid' }, form, res),
+      Enchant ? Enchant.box() : null));
     document.title = 'Crafting · Player’s Handbook';
   }
 
@@ -310,6 +432,10 @@ window.HandbookCraft = function (H) {
      mats: { metal: id, … }, qty, rank (1–5), rent, tools: { skill: 'have' | 'hire' | 'buy' }, artisan: skill }.
      Returns the estimate (own: what making it costs in copper, allDays: how long, items it needs…), or null until the
      item list has loaded. */
+  // the enchanting table (enchant.js): the runes game; also gives the sheet its enchantment lines (window.hbEnchant)
+  const Enchant = window.HandbookEnchant ? window.HandbookEnchant({ el, render, Notes: H.Notes, Creator: H.Creator, coins }) : null;
+  if (Enchant) window.hbEnchant = Enchant;
+
   const api = {
     ready: () => { if (!data) load(); return !!data; },
     data: () => data,

@@ -419,7 +419,7 @@ window.HandbookSession = function (H) {
 
   /* ---------- backup ---------- */
   const TABLES = ['profiles', 'campaigns', 'campaign_members', 'sessions', 'notes', 'characters', 'character_play', 'money_tx', 'money_requests', 'money_votes', 'atlas', 'atlas_dm', 'atlas_pins', 'dm_store',
-    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
+    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'market_towns', 'shop_haggle', 'item_enchants', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
     'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access',
     'fight_view', 'companions', 'campaign_calendar', 'calendar_events', 'atlas_scale', 'made_monsters', 'quests', 'quest_secrets', 'heroes', 'sounds', 'campaign_discord', 'push_subs', 'app_config', 'content_edits',
     'faction_standing', 'standing_log', 'guild_members', 'downtime_breaks', 'downtime_plans', 'legend_sets', 'legend_items'];

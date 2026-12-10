@@ -4385,3 +4385,13 @@ main:focus { outline: none; }
   #print-root .lg-card .prose, #print-root .lg-card .prose p, #print-root .lg-card .prose li { font-size: 1em; line-height: 1.35; max-width: none; }
   #print-root .lg-card .prose p { margin: 2px 0; }
 }
+/* Edit content: drafts waiting for sign-off and the wording check (B14) */
+.ed-check { display: grid; gap: .4rem; }
+.ed-rule > summary { cursor: pointer; padding: .3rem 0; }
+.ed-rule ul { list-style: none; padding: 0 0 0 .8rem; margin: .2rem 0 .6rem; display: grid; gap: .35rem; }
+.ed-rule li { display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: center; }
+.ed-near { display: block; }
+.ed-warn { margin: .6rem 0; padding: .5rem .8rem; border-left: 3px solid var(--gold, #b8892b); background: color-mix(in srgb, var(--gold, #b8892b) 10%, transparent); border-radius: 4px; }
+.ed-warn ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+/* Class guides (M24): the guide box on a class page */
+.class-guide { border: 1px solid var(--line, #c9b48a); border-radius: 8px; padding: .3rem 1rem .5rem; background: color-mix(in srgb, var(--gold, #b8892b) 6%, transparent); }

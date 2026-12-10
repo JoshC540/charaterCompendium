@@ -7,6 +7,21 @@
 
 # 2026
 
+## 10 Dec 2026
+
+- **How rolls work:** "stats are roll-under" → one rule stated once: roll a d20 and get your number or more, with a table for every kind of roll and worked examples
+- **Advantage and bonus actions:** "as in the core rules" and "as in D&D" → the handbook's own rules
+- **Rules of play:** — → a new chapter: your turn and its actions, initiative, dodging and disengaging, ranges and cover, dropping to 0 HP and death saves, resting, light and vision, and travel
+- **Dodging:** — → a dodge is your reaction when you're hit: pass and you take no damage, fail and you take double; area attacks can't be dodged
+- **Crits:** double damage → the damage dice are doubled, flat bonuses aren't
+- **Keywords:** Stats and terms → Keywords, one list of every word the rules use, from Action to Stacks; underlined words across the handbook open them
+- **Wording:** "dex save", "wisdom check", "hp" → DEX save, WIS check, HP, everywhere
+- **Classes:** — → every class page has a guide: its role, how it plays, a complexity from 1 to 3, races that suit it, and sample builds at levels 1 and 20; filter the classes by complexity, and see it when you pick a class
+- **Enchanting:** "ask your DM" → the enchanting table under Crafting: draw runes, write the enchantment from them, and spin the Wheel of Fate; if it binds, it goes on the item for your DM to approve, and if it fades the reagent is spent
+- **Crafting estimate:** no enchantments → add enchantments or a stored spell, with the reagent each needs (Basic 1.5 gp up to Divine 1,500 pp) and the enchanter's fee, or the casts if someone in the party enchants it
+- **Haggling:** — → once a week at each shop, roll CHA to haggle: a great roll takes up to 20% off that shop's prices for the week, a bad one adds up to 20%
+- **Shops:** — → shops in a town restock every Cemesday
+
 <!-- HIDDEN until the new look and layout are announced: delete this line and the HIDDEN-ends line below to show these notes
 ## 9 Dec 2026
 

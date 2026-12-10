@@ -255,6 +255,7 @@ html[data-ui="new"] .badge {
   font: 700 12px/1.4 var(--ui); letter-spacing: .01em; text-transform: none; border: 0; border-radius: 999px; padding: 2px 9px;
   color: var(--c, var(--ink-2)); background: color-mix(in srgb, var(--c, var(--ink-3)) 13%, var(--surface));
 }
+html[data-ui="new"] .badge.prime { --c: var(--ink-2); }   /* the look's gold is too pale for small text */
 html[data-ui="new"] .empty::before { content: ""; display: block; width: 32px; height: 3px; margin: 0 auto 14px; border-radius: 3px; background: var(--accent); }
 html[data-ui="new"] .empty strong { font: 700 17px var(--ui); letter-spacing: 0; }
 html[data-ui="new"] .notice, html[data-ui="new"] .callout, html[data-ui="new"] .shared {

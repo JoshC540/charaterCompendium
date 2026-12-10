@@ -1802,6 +1802,7 @@
 
     function stat(k, v) { return el('div', { class: 'stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, String(v))); }
 
+    const CX_WORD = { 1: 'Simple', 2: 'Moderate', 3: 'Involved' };   // a class's complexity (classes.md), shown beside its name
     function classSection(c, d) {
       const cats = {};
       for (const k of classes()) (cats[k.category] = cats[k.category] || []).push(k);
@@ -1818,13 +1819,14 @@
             field(slot.i ? 'Class' : 'Starting class', el('select', {
               class: 'select', onchange: e => setSlotClass(slot.i, e.target.value),
             }, el('option', { value: '' }, '— choose a class —'),
-              ...Object.entries(cats).map(([cat, ks]) => el('optgroup', { label: cat }, ...ks.map(k => el('option', { value: k.id, selected: k.id === slot.classId, disabled: k.id !== slot.classId && fullyTaken(k) }, k.name)))))),
+              ...Object.entries(cats).map(([cat, ks]) => el('optgroup', { label: cat }, ...ks.map(k => el('option', { value: k.id, selected: k.id === slot.classId, disabled: k.id !== slot.classId && fullyTaken(k) }, k.name + (CX_WORD[k.meta.complexity] ? ` · ${CX_WORD[k.meta.complexity]}` : ''))))))),
             slot.cls && groupsOf(slot.cls).length > 1 ? field('Path', el('select', {
               class: 'select', onchange: e => setSlotGroup(slot.i, e.target.value),
             }, el('option', { value: '' }, '— choose one —'), ...groupsOf(slot.cls).map(g => el('option', { value: g.key, selected: g.key === slot.groupKey, disabled: other.includes(g.key) }, g.title)))) : null)),
           slot.cls ? el('div', { class: 'stats' },
             stat('HP', slot.cls.meta.hp ? (slot.i ? `+${slot.cls.meta.hp}` : slot.cls.meta.hp) : '—'), stat('Hit die', slot.cls.meta['hit die'] || '—'), slot.cls.meta.defence ? stat('Defence', slot.cls.meta.defence) : null,
-            stat('Weapons', slot.cls.meta.weapons || '—'), slot.cls.meta.trait ? stat('Trait', slot.cls.meta.trait) : null) : null,
+            stat('Weapons', slot.cls.meta.weapons || '—'), slot.cls.meta.trait ? stat('Trait', slot.cls.meta.trait) : null,
+            slot.cls.meta.role ? stat('Role', slot.cls.meta.role) : null, CX_WORD[slot.cls.meta.complexity] ? stat('Complexity', `${slot.cls.meta.complexity} of 3, ${CX_WORD[slot.cls.meta.complexity].toLowerCase()}`) : null) : null,
           slot.cls ? el('button', { class: 'mini', onclick: () => go({ tab: 'class', sel: slot.cls.id }, true) }, `Open the ${slot.cls.name} page →`) : null));
       }
       const firstReady = d.slots[0].g;
@@ -2930,6 +2932,7 @@
             fightable ? el('select', { class: 'select cc-q', 'aria-label': `Quality of ${it.name || 'this item'}`, onchange: e => { if (e.target.value === 'Normal') delete it.q; else it.q = e.target.value; changed(); render(); } },
               ...QUALS.map(q => el('option', { value: q, selected: (it.q || 'Normal') === q }, q + (qualShift(q) ? ` (+${qualShift(q)})` : '')))) : null,
             it.leg && H.Legend ? H.Legend.invBadge(it, legCtx) : null,
+            cur && cur.id && window.hbEnchant ? window.hbEnchant.invBadge(cur.id, it) : null,
             it.leg && H.Legend ? el('button', { class: 'mini', 'aria-expanded': String(legOpen === it.id), onclick: () => { legOpen = legOpen === it.id ? '' : it.id; render(); } }, legOpen === it.id ? 'Hide its card' : 'Its card') : null,
             it.leg ? null : el('button', { class: 'mini', 'aria-expanded': String(gearEdit === it.id), onclick: () => { gearEdit = gearEdit === it.id ? '' : it.id; render(); } }, fightable ? 'Fighting numbers' : 'Use as a weapon or armour')),
           gearEdit === it.id && !it.leg ? editor(it) : null,
@@ -3267,10 +3270,11 @@
         ...d.dGiven.map(x => ({ name: `${x.name} (drawback${x.spBack && x.sp ? `, ${x.sp} SP back` : ''}, from the DM)`, text: [plain(x.text), x.note].filter(Boolean).join(' ') })),
         ...d.qSel.map(x => ({ name: `${x.name} (quirk${x.given ? ', from the DM' : ''})`, text: `${x.gain}; ${x.cost}` }))] });
       const inv = c.items.filter(x => x.name.trim());
+      const enchId = cur && cur.data === c ? cur.id : null;   // enchantments on the items (enchant.js)
       if (inv.length) {
         const sorted = [...inv.filter(x => x.on), ...inv.filter(x => !x.on)];
         out.blocks.push({ h: 'Inventory', grid: [['Item', 'Qty', 'Notes'], ...sorted.map(x => [x.name.trim() + (x.q && x.q !== 'Normal' ? ` (${x.q})` : '') + (x.on ? ' (equipped)' : ''), String(x.qty),
-          [gearLine(gearOf(x), x), x.notes.trim()].filter(Boolean).join(' · ')])] });
+          [gearLine(gearOf(x), x), x.notes.trim(), enchId && window.hbEnchant ? window.hbEnchant.textFor(enchId, x) : ''].filter(Boolean).join(' · ')])] });
       }
       if (c.gear) out.blocks.push({ h: 'Starting gear', text: c.gear });
       if (c.equipment) out.blocks.push({ h: 'Equipment', text: c.equipment });
@@ -3539,6 +3543,10 @@
       },
       // the signed-in player's own saved characters, for the home page (null until the list has loaded)
       mine: () => { if (!list) { refreshList().then(() => { if (state.tab === 'all') render(); }); return null; } return user() ? list.filter(r => r.owner_id === user().id) : []; },
+      // a character's final stats (STR … CHA and the combat stats; null when not rolled), for haggling and enchanting
+      statsOf: data => {
+        try { const d = derived(normalize(JSON.parse(JSON.stringify(data || {})))); return Object.fromEntries(d.stats.map(s => [s.k, s.final])); } catch (e) { return {}; }
+      },
       // what the balance lab needs: HP, level, combat stats (null when not rolled yet) and class defence
       fightStats: data => {
         try {

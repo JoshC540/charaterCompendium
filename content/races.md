@@ -36,9 +36,9 @@ You are able to do one of the following three things:
 **Unlock:** Reach the age of 60 and have 30 years adventuring experience.
 
 You are able to do one of the following three things:
-- Improve all stats by 2 (lowest stat that can be created by this is 2); your max hp is reduced by 1/4
+- Improve all stats by 2 (lowest stat that can be created by this is 2); your max HP is reduced by 1/4
 - Advanced Weapon Training: you gain double advantage with a weapon type of your choice, and your min damage with that weapon type is its max damage
-- Gain a class and 4 sp, or gain 8 sp; your max hp is reduced by 1/2
+- Gain a class and 4 sp, or gain 8 sp; your max HP is reduced by 1/2
 
 ## Dwarf
 hp: 10
@@ -83,9 +83,9 @@ You may learn 3 tier one spells of your choice; you may cast each once a day.
 You gain access to three more T1 spells and one T2 spell, and you may cast them all twice a day.
 
 ### Feat 4: Elven Grace
-**Unlock:** Either pass 25 charisma checks or cast 25 spells — the unlock depends on which occurs first.
+**Unlock:** Either pass 25 CHA checks or cast 25 spells — the unlock depends on which occurs first.
 
-Your charisma or wisdom rolls become immune to disadvantage.
+Your charisma or WIS rolls become immune to disadvantage.
 
 ## Half-elf
 hp: 4
@@ -95,21 +95,21 @@ languages: Common, Elvish
 Half-elves are the children of elves and humans. They are not accepted by high elves, but the wood elves are okay with them. Half-elves find there is no place for them in the majority of high elf settlements, which limits their access to tomes of magic and knowledge. This treatment has left them used to being bullied and marginalised.
 
 ### Thick Skin
-Half-elves are immune to enemy charisma rolls if the enemy is humanoid in appearance.
+Half-elves are immune to enemy CHA rolls if the enemy is humanoid in appearance.
 
 ### Exile's Path
-Reroll a wisdom save versus an enchantment or mind-affecting spell once per day.
+Reroll a WIS save versus an enchantment or mind-affecting spell once per day.
 
 ### Feat 3: Strong Willed
-**Unlock:** Resist 10 spells or 10 charisma rolls. The first completed determines the ability unlocked.
+**Unlock:** Resist 10 spells or 10 CHA rolls. The first completed determines the ability unlocked.
 
-- **Charisma:** if you roll less than 10 on a charisma save you may reroll it once with advantage.
-- **Wisdom:** if you roll less than 10 on a wisdom save you may reroll it once with advantage.
+- **Charisma:** if you roll less than 10 on a CHA save you may reroll it once with advantage.
+- **Wisdom:** if you roll less than 10 on a WIS save you may reroll it once with advantage.
 
 ### Feat 4: Outcast No Longer
 **Unlock:** No longer view yourself as an outcast/exile — for example by becoming a folk hero, business owner, etc.
 
-When you provide the help action, the target gets double advantage. Additionally you gain a +5 bonus to your charisma rolls against humanoid creatures.
+When you provide the help action, the target gets double advantage. Additionally you gain a +5 bonus to your CHA rolls against humanoid creatures.
 
 ## Orc
 hp: 8
@@ -165,7 +165,7 @@ languages: Common, Orcish (with a few minor changes)
 Goblins are skilled thieves and take what they want. Goblins live in the shadows of cities and towns, striking in the cover of night.
 
 ### Thief of the Night
-Grants the goblin +3 on all stealth and dex rolls at night.
+Grants the goblin +3 on all stealth and DEX rolls at night.
 
 ### Trip
 Put a larger foe off-balance, granting disadvantage on dodge rolls for 1d4 turns. If they fail a dodge roll, they become prone.
@@ -248,7 +248,7 @@ Once per round, when you are affected by a negative status effect, automatically
 ### Feat 4: Grow Back Stronger
 **Unlock:** Regenerate a limb at least 5 times.
 
-When you regrow a limb lost in combat, you gain +5 to your max hp and can improve a stat by 1. Stats cannot improve past 11 using this feat.
+When you regrow a limb lost in combat, you gain +5 to your max HP and can improve a stat by 1. Stats cannot improve past 11 using this feat.
 
 ## Dragonkin
 hp: 7
@@ -271,7 +271,7 @@ You temporarily gain hard scales coating your entire body, granting full immunit
 ### Feat 4: Draconic Roar
 **Unlock:** Befriend a wild dragon.
 
-All creatures that hear this roar must make a wisdom check or run in fear for a turn. The roar also acts as a call for aid to other draconic creatures.
+All creatures that hear this roar must make a WIS check or run in fear for a turn. The roar also acts as a call for aid to other draconic creatures.
 
 ## Ratmen
 hp: 2
@@ -338,7 +338,7 @@ As an action once per day, transform your body into stone: +4 on saving throws a
 ### Feat 3: Body of Stone
 **Unlock:** Use Heart of Stone to evade 1 critical hit and 3 status effects.
 
-Heart of Stone is now permanently active, and your hp total is doubled. You can activate Heart of Stone to gain 1d20 temp hp twice a day instead.
+Heart of Stone is now permanently active, and your HP total is doubled. You can activate Heart of Stone to gain 1d20 temp HP twice a day instead.
 
 ### Feat 4: Whirlwind
 **Unlock:** Pass an attack roll with each arm in one turn, three times (additional disadvantage per arm beyond what you can normally do).
@@ -354,7 +354,7 @@ darksight: 60 ft
 The "lost" are what happens when an individual is slain but their soul refuses to pass into the next realm.
 
 ### Gravebound
-The lost cannot make death saves, but can exist at zero hp as long as they pass a save each turn; the save's difficulty increases each turn. When they fail, their soul slips into the afterlife.
+The lost cannot make death saves, but can exist at zero HP as long as they pass a save each turn; the save's difficulty increases each turn. When they fail, their soul slips into the afterlife.
 
 ### Already Half-way Dead
 You gain immunity to necrotic damage.
@@ -362,7 +362,7 @@ You gain immunity to necrotic damage.
 ### Feat 3: Truly Dead
 **Unlock:** Spend 5 turns in death saves.
 
-You are considered undead. You no longer roll any checks whilst in death saves. Your hp can go into the negatives; at the end of combat your max hp is reduced by your negative hp value divided by two.
+You are considered undead. You no longer roll any checks whilst in death saves. Your HP can go into the negatives; at the end of combat your max HP is reduced by your negative HP value divided by two.
 
 ### Feat 4: Haunted / At Peace
 **Unlock:** Abandon or complete the goal that kept you around.
@@ -381,7 +381,7 @@ Slimefolk are sentient pools of slime that elect to take the form of humanoids. 
 You can move through a space as narrow as 1 inch without squeezing. You leave behind any items you are carrying, and any equipment you are proficient with merges into your form until you exit the space.
 
 ### Oozey Self
-When struck with a weapon or object, you may make a strength check to partially absorb it, pinning it in place. With an object pinned in you, you may take an action to fully absorb it, and can then attempt to consume it.
+When struck with a weapon or object, you may make a STR check to partially absorb it, pinning it in place. With an object pinned in you, you may take an action to fully absorb it, and can then attempt to consume it.
 
 ### Feat 3: Absorb Memories
 **Unlock:** Be in the presence of a creature dying while under the effects of a charm or similar spell.
@@ -391,7 +391,7 @@ Wrap yourself around a creature up to medium size; after 2 hours you see flashes
 ### Feat 4: Blob
 **Unlock:** Have part of you cut off, either during a full moon or in the presence of a caster capable of animating it.
 
-Sacrifice 1d4 hp to create a mini you, 1–2 ft tall, capable of performing a single basic task before reabsorbing into you.
+Sacrifice 1d4 HP to create a mini you, 1–2 ft tall, capable of performing a single basic task before reabsorbing into you.
 
 ## Forsaken
 hp: 6
@@ -400,10 +400,10 @@ imp: 3
 The forsaken are an ancient race who deemed themselves better than the gods they served. The gods punished them for their foolishness, cursing them to suffer for all eternity and never hear the gods again. The gods use them as a reminder to those who think themselves above the gods. Forsaken are very rare to meet, as they hide from the world, fearful of how they will be treated.
 
 ### Unable to Die
-Upon taking lethal damage, you come back to life in 1d10 days with your max hp reduced by 1d6. All pain is continuous and no healing spell can remove it. Once your max hp hits 0 or below, or at 10 deaths, you are transformed into a sentient statue, still feeling everything. Upon each revival you must pass a wisdom save against a stack of madness.
+Upon taking lethal damage, you come back to life in 1d10 days with your max HP reduced by 1d6. All pain is continuous and no healing spell can remove it. Once your max HP hits 0 or below, or at 10 deaths, you are transformed into a sentient statue, still feeling everything. Upon each revival you must pass a WIS save against a stack of madness.
 
 ### Bestow Pain
-Make a target feel your pain for 1d3 turns, 5 times a day — they suffer all the pain you feel, continuously. If you have triggered Unable to Die before, the target must make a wisdom save each turn or be afflicted with madness. The target must make a strength check to act through the pain.
+Make a target feel your pain for 1d3 turns, 5 times a day — they suffer all the pain you feel, continuously. If you have triggered Unable to Die before, the target must make a WIS save each turn or be afflicted with madness. The target must make a STR check to act through the pain.
 
 ### Feat 3: Sacrifice for the Gods / Hunted by the Gods
 **Unlock:** Attract the attention of a god.
@@ -440,7 +440,7 @@ You sprout a pair of wings — either physical, or celestial and only visible wh
 ### Feat 4: Celestial Halo
 **Unlock:** Slay a greater demon, dealing at least 50% of the damage.
 
-You gain a halo of pure celestial energy and are now considered a celestial. Twice a day you may channel it to either heal all allies within 1 km to full hp, or deal 22d2 damage to 1d4 enemies within sight.
+You gain a halo of pure celestial energy and are now considered a celestial. Twice a day you may channel it to either heal all allies within 1 km to full HP, or deal 22d2 damage to 1d4 enemies within sight.
 
 ## Wood Elf
 hp: 6
@@ -453,12 +453,12 @@ Wood elves seek unity with nature and live peaceful lives protecting the forests
 Enables the elves to see at night, through a system similar to heat vision.
 
 ### Attuned to the Wild
-When you are in your selected terrain type (chosen at character creation, e.g. forest or another common terrain) you gain +4 on perception checks and have advantage on travelling/tracking in that terrain.
+When you are in your selected terrain type (chosen at character creation, e.g. forest or another common terrain) you gain +4 on PER checks and have advantage on travelling/tracking in that terrain.
 
 ### Feat 3: Hermit
 **Unlock:** Avoid spending more than 3 total weeks in non-natural environments.
 
-Attuned to the Wild now applies to all terrain types. You have disadvantage on charisma checks but gain advantage in two stats of your choosing.
+Attuned to the Wild now applies to all terrain types. You have disadvantage on CHA checks but gain advantage in two stats of your choosing.
 
 ### Feat 4: Wild Hunt Master
 **Unlock:** Participate in a successful wild hunt.
@@ -470,17 +470,17 @@ languages: Common, Floral
 
 The first dryads were created long ago when the forests felt threatened by unnatural forces. Treekin were created at the same time, as bulky enforcers. The two forms can become one another — dryads by growing into treekin, treekin by shedding their heavier shells.
 
-### Dryad (5 hp, I.M.P. 2)
+### Dryad (5 HP, I.M.P. 2)
 Slim and agile, with skin made of bark, well suited to working within the forests they were made to protect. It is uncommon to see dryads outside the forests they were spawned in. Dryads can be created by forests in need, or by treekin shedding their heavy shells to become more nimble. To transform into a treekin without external factors, you must spend three months rooted in the woods, and the woods must be free from corruption.
 
-- **Woodland Armour:** your bark skin makes you more resistant to most damage. You gain 10 temp hp, which replenishes on a long rest. It also grants advantage on all things stealth-related in forests/woods, or in urban environments with green areas.
+- **Woodland Armour:** your bark skin makes you more resistant to most damage. You gain 10 temp HP, which replenishes on a long rest. It also grants advantage on all things stealth-related in forests/woods, or in urban environments with green areas.
 - **Defender of the Forests:** nature itself will attempt to protect and sustain you. In the forest, the forest alerts you to any dangers near you. You may root yourself in place, healing 1d4 a turn until you choose to unroot or enter death saves, but you take double damage from fire.
 
-### Treekin (8 hp, I.M.P. 2)
+### Treekin (8 HP, I.M.P. 2)
 Larger than dryads, with heavier bark skin and club-like arms that act as natural weapons. Treekin are also created by forests to go and create new forests. It is rumoured that treekin can become, or stem from, ents, but this has never been confirmed. To transform into a dryad without external factors, take an action to abandon your heavier armour, which roots itself to serve as a safe place for forest creatures or as the catalyst for a new forest.
 
-- **Woodland Armour:** you gain 30 temp hp, which replenishes on a long rest, and club-like arms that deal 1d6 damage with a 50% chance to stun.
-- **Defender of the Forests:** in the forest, the forest grants you 10 additional temp hp and thorns grow on you to help protect you. You may root yourself in place, healing 1d8 a turn until you choose to unroot or enter death saves, but you take double damage from fire.
+- **Woodland Armour:** you gain 30 temp HP, which replenishes on a long rest, and club-like arms that deal 1d6 damage with a 50% chance to stun.
+- **Defender of the Forests:** in the forest, the forest grants you 10 additional temp HP and thorns grow on you to help protect you. You may root yourself in place, healing 1d8 a turn until you choose to unroot or enter death saves, but you take double damage from fire.
 
 ### Feat 3: Ent and Sapling Forms
 **Unlock:** Become a treekin from a dryad 3 times.
@@ -506,7 +506,7 @@ Pick another race: take trait 1 or 2 of that race.
 As a bonus action, bite and drain the blood from a target, dealing 1d4 damage and healing twice the damage dealt.
 
 ### Feat 3: Power from Blood
-**Unlock:** Heal 40 hp from Blood Drain.
+**Unlock:** Heal 40 HP from Blood Drain.
 
 When you Blood Drain, you gain a racial trait from the target that lasts 1d3 turns, and the drain deals an additional d4 damage. However, if you haven't drained in the last 12 hours, bright lights become harsh on your eyes, and 24 hours without it causes sensitivity to the sun.
 
@@ -522,22 +522,22 @@ imp: 3
 These people are the offspring of survivors of encounters with sirens. How that occurred is still often debated, but siren blood is strong: any offspring of a siren spawn is always another siren spawn, no matter how many generations ago it happened.
 
 ### Charming Looks
-You look more attractive than the average person, though this only applies to individuals who would find your gender attractive in the first place. You have advantage on charisma checks against them.
+You look more attractive than the average person, though this only applies to individuals who would find your gender attractive in the first place. You have advantage on CHA checks against them.
 
 ### Siren's Song
 - **Out of combat:** draws a random number of individuals towards you as your song calls to their innermost desires.
-- **In combat:** as a bonus action, all who hear the song must make a wisdom save or be stunned for a turn.
+- **In combat:** as a bonus action, all who hear the song must make a WIS save or be stunned for a turn.
 
 ### Feat 3: Siren's Grace
-**Unlock:** Pass 10 charisma checks with Charming Looks.
+**Unlock:** Pass 10 CHA checks with Charming Looks.
 
-You may make dex checks outside of combat based on your charisma stat. You also gain an additional advantage on all charisma checks.
+You may make DEX checks outside of combat based on your charisma stat. You also gain an additional advantage on all CHA checks.
 
 ### Feat 4: Song of Demise
 **Unlock:** Slay a foe affected by Siren's Song.
 
 - **Out of combat:** all who hear this song feel an urge to flee wherever they are.
-- **In combat:** all who hear this song make a wisdom save; on a fail they die in 1d5 turns.
+- **In combat:** all who hear this song make a WIS save; on a fail they die in 1d5 turns.
 
 ## Gnome (Dark Variant)
 hp: 2
@@ -569,7 +569,7 @@ imp: 3
 All Ashen can trace their lineage, through immense effort, back to one of five Ashen men believed to be among the first of their kind; details on these men are vague at best. Born with a taste of a phoenix's power, the Ashen are harder than average to kill.
 
 ### Healing Flames
-As a bonus action, ignite a target in healing flames. The flames prevent the target being affected by status effects and heal 1d2 hp a turn. You can only maintain them on one target at a time, and they end if you are downed or struck with a weapon.
+As a bonus action, ignite a target in healing flames. The flames prevent the target being affected by status effects and heal 1d2 HP a turn. You can only maintain them on one target at a time, and they end if you are downed or struck with a weapon.
 
 ### Rebirth
 As a bonus action, mark a target; if they die within the next 24 hours they are revived. Only one target may be marked at a time, and once triggered this trait cannot be used again until you are revived yourself.
@@ -577,7 +577,7 @@ As a bonus action, mark a target; if they die within the next 24 hours they are 
 ### Feat 3: Ashes to Ashes
 **Unlock:** Revive yourself or a target thanks to Rebirth.
 
-When you drop to 0 hp, you become ashes. These ashes can revive you by a number of methods, one of which is exposure to more powerful healing flames found in some temples or structures of note.
+When you drop to 0 HP, you become ashes. These ashes can revive you by a number of methods, one of which is exposure to more powerful healing flames found in some temples or structures of note.
 
 ### Feat 4: Dust to Dust
 **Unlock:** Be revived from ash form.
@@ -619,10 +619,10 @@ Mosskin are the ancient grove's answer to neglect. When a sacred woodland goes t
 Unlike towering ents or nimble dryads, Mosskin are the humble, enduring caretakers of the wild — patient, practical and stubborn as old roots. They nurture the forest, tending saplings, redirecting streams and singing low, rumbling songs that encourage growth. Their fingers can split into fibrous tendrils to test the soil, and their breath carries the spores of beneficial fungi.
 
 ### Photosynthesis
-Heal 1 HP/hour in sunlight (+9 hp if in a wood/forest).
+Heal 1 HP/hour in sunlight (+9 HP if in a wood/forest).
 
 ### Entangling Growth
-As an action, cause vines to sprout from your arms (grapple with a +2 strength roll).
+As an action, cause vines to sprout from your arms (grapple with a +2 STR roll).
 
 ### Feat 3: Symbiotic Spores
 **Unlock:** Spend 7 consecutive days in the same forest.
@@ -632,7 +632,7 @@ Release pollen that confuses foes (WIS save or attack the nearest creature).
 ### Feat 4: Elder Bark
 **Unlock:** Defend a sacred tree from destruction.
 
-Gain +20 natural temp hp, +10 hp and resistance to physical damage.
+Gain +20 natural temp HP, +10 HP and resistance to physical damage.
 
 ## Tideborn
 hp: 5
@@ -670,15 +670,15 @@ Dreamstriders are born when a pregnant mother experiences a vision so powerful i
 As they grow, Dreamstriders develop an innate connection to the Dreaming — the vast, borderless realm where all sleeping minds wander. Their bodies flicker at the edges, as if not fully anchored to reality, and their voices carry faint echoes of distant whispers. The oldest learn to pull threads of dream-stuff into the waking world, weaving temporary marvels from pure imagination.
 
 ### Lucid Step
-Once per short rest, phase through a solid object (up to 5 ft thick) as if it were a fleeting dream. When sleeping you may enter any other sleeping creature's dream; they make a wisdom roll if they wish to resist.
+Once per short rest, phase through a solid object (up to 5 ft thick) as if it were a fleeting dream. When sleeping you may enter any other sleeping creature's dream; they make a WIS roll if they wish to resist.
 
 ### Sleep Touch
-As an action, force a creature to make a wisdom roll or fall into a trance for 1d4 rounds (unconscious if already sleeping).
+As an action, force a creature to make a WIS roll or fall into a trance for 1d4 rounds (unconscious if already sleeping).
 
 ### Feat 3: Nightmare Weaver
 **Unlock:** Enter the dreams of 3 different creatures.
 
-Inflict a creature's worst fear as an illusion within their dream (wisdom roll or lose control of their dream for 1d4 turns), letting you manipulate the dream to your preference.
+Inflict a creature's worst fear as an illusion within their dream (WIS roll or lose control of their dream for 1d4 turns), letting you manipulate the dream to your preference.
 
 ### Feat 4: Reality Shift
 **Unlock:** Survive an encounter with a Dream Eater (a spectral predator).
@@ -703,7 +703,7 @@ Once per combat, move double your speed in a straight line. Every space you pass
 ### Feat 3: Molten Core
 **Unlock:** Absorb the heat of a major fire (e.g. a forge, wildfire or dragon's breath). You must make a check to do so and may keep attempting until you succeed.
 
-As an action, superheat your body: +20 temp hp and 1d6 fire damage on hits for 3 turns. Usable 1/day. You also gain +10 max hp as your skin hardens further.
+As an action, superheat your body: +20 temp HP and 1d6 fire damage on hits for 3 turns. Usable 1/day. You also gain +10 max HP as your skin hardens further.
 
 ### Feat 4: Volcanic Wrath
 **Unlock:** Survive being submerged in lava for 1 minute (or equivalent).
@@ -720,7 +720,7 @@ Husklings are what remains when a spellcaster dies mid-ritual — their souls to
 They are walking paradoxes: brittle as ancient parchment yet radiating enough magic to make stones float; devoid of memory, yet their bones remember every spell they ever cast; unable to eat, yet constantly "drinking" ambient magic to sustain themselves.
 
 ### Brittle Frame
-Critical hits against you deal triple damage, and hp gain from level ups is limited to +2. Once per turn you may mitigate any single source of damage as the magic within protects you.
+Critical hits against you deal triple damage, and HP gain from level ups is limited to +2. Once per turn you may mitigate any single source of damage as the magic within protects you.
 
 ### Overcharge
 Sacrifice 1 HP per tier to cast any spell you know without expending a slot (max once per turn). This cost is quintupled if you do not have the Brittle Frame trait. Healing spells cast on you this way deal damage instead of healing.
@@ -731,7 +731,7 @@ Sacrifice 1 HP per tier to cast any spell you know without expending a slot (max
 On death, explode for 3d8 force damage in a 10 ft radius.
 
 ### Feat 4: Soul Pyre
-**Unlock:** Cast a spell at 0 HP — you must drop to 0 hp due to casting it.
+**Unlock:** Cast a spell at 0 HP — you must drop to 0 HP due to casting it.
 
 Your spells ignore resistance and treat immunity as resistance.
 
@@ -773,12 +773,12 @@ Their blood is like liquid mercury that thickens in warmth and thins in cold; th
 Unarmed strikes deal 1d6 slashing + 1d4 cold damage.
 
 ### Winter's Endurance
-Ignore extreme cold; recover 1 HP/hour in blizzards (+1 hp per level, up to a max of 10).
+Ignore extreme cold; recover 1 HP/hour in blizzards (+1 HP per level, up to a max of 10).
 
 ### Feat 3: Permafrost
 **Unlock:** Kill a foe while both you and they are at 1 HP.
 
-On a crit, freeze a foe solid (paralysed 1 turn, strength save to resist).
+On a crit, freeze a foe solid (paralysed 1 turn, STR save to resist).
 
 ### Feat 4: Glacial Avatar
 **Unlock:** Survive a yeti's embrace or attack.
@@ -796,7 +796,7 @@ Hollow Veils are not born — they are what remains when light is stolen. When a
 Unlike mere undead or shadow creatures, Hollow Veils are absence given will — the silence between heartbeats, the blind spot in a predator's vision, the moment a candle gutters out.
 
 ### Lightdrinker
-As a bonus action, heal 1d4 HP when extinguishing a light source. Consuming magical light gives bonus max hp, and consuming an everfire grants massive buffs. Consuming magical light requires the caster to fail a wisdom roll.
+As a bonus action, heal 1d4 HP when extinguishing a light source. Consuming magical light gives bonus max HP, and consuming an everfire grants massive buffs. Consuming magical light requires the caster to fail a WIS roll.
 
 ### Shadowstride
 Teleport 15 ft between areas of dim light/darkness (3/day).
@@ -834,7 +834,7 @@ Launch spines at up to 5 targets for 3d6 each (DEX save for half). 1/day.
 ### Feat 4: Elder Form
 **Unlock:** Survive being felled like a tree — reduced to 0 HP, you regrow instead of being revived. You will need a druid or other forest dweller to facilitate this.
 
-Permanently gain +50 max hp, +25 temp hp and +1d6 melee damage.
+Permanently gain +50 max HP, +25 temp HP and +1d6 melee damage.
 
 ## Luminkin
 hp: 3
@@ -885,7 +885,7 @@ Double your size for 3 turns (+2 Strength, +2 Dex, +2 Melee, attacks deal 1d8).
 ### Feat 4: Living Monolith
 **Unlock:** Meditate atop a mountain for a week.
 
-Your skin hardens to granite (1/day): +30 temp hp, but speed is halved until you rest.
+Your skin hardens to granite (1/day): +30 temp HP, but speed is halved until you rest.
 
 ## Tideripples
 hp: 4
@@ -970,7 +970,7 @@ languages: Common, Floral (a language of rustling leaves)
 Bloomsprites emerge from the first bud that opens after a century-old tree's death, their tiny forms (no taller than a human hand) bursting forth in a shower of pollen. Their petal-hair changes with the seasons — cherry blossom in spring, fiery maple in autumn — and their wooden skin gleams like polished rosewood. They are nature's jewellers, crafting dewdrop amulets that never evaporate, acorn cups that refill with honey at dawn, and thorn rings that bloom for worthy hearts.
 
 ### Photosynthetic
-Heal 1 HP/hour in sunlight (+1 hp per level, max +20 hp/hr).
+Heal 1 HP/hour in sunlight (+1 HP per level, max +20 HP/hr).
 
 ### Pollen Kiss
 As an action, blow enchanted pollen to charm a beast or plant for 1d4 turns (WIS save negates).
@@ -1021,7 +1021,7 @@ Duskpaws are living manifestations of twilight — creatures born in the breath 
 They are the silent watchers of thresholds — guardians of crossroads, bridges and cave mouths where the boundaries between realms grow thin. Many believe them to be spirits, for they leave no tracks when they choose not to.
 
 ### Prowler's Grace
-Advantage on dex and dodge checks at dawn/dusk, and you heal equal to your hp dice at dawn and dusk.
+Advantage on dex and dodge checks at dawn/dusk, and you heal equal to your HP dice at dawn and dusk.
 
 ### Moonbite
 Your unarmed strikes deal 1d6 slashing + 1d4 radiant at night.
@@ -1117,7 +1117,7 @@ languages: Common, Primal
 Gorgonbloods are the reluctant inheritors of an ancient curse — descendants of those who survived a medusa's gaze but were forever changed. Their hair writhes with 3–7 small serpents that never sleep, marble veins spread across their skin when angry or afraid, and their tears crystallise into tiny stone shards. Legend says the first was born when a warrior struck a killing blow against a medusa, whose dying breath whispered: *"You will carry my sight forever."*
 
 ### Stoneglare
-As an action, force a foe to make a strength save or be slowed (speed halved, 1d4 turns).
+As an action, force a foe to make a STR save or be slowed (speed halved, 1d4 turns).
 
 ### Serpent's Mercy
 Your snakes can administer a healing or a paralysing venom (1/day each, +1 use per 5 levels). Heals 1d4.
@@ -1245,7 +1245,7 @@ They are physically imposing in an angular, badly-jointed way, standing a little
 
 You have already cocooned once. Choose the form your larval years shaped, at character creation:
 
-- **Force** — heavy carapace. +10 max hp, unarmed strikes deal 2d4, and you cannot be disarmed.
+- **Force** — heavy carapace. +10 max HP, unarmed strikes deal 2d4, and you cannot be disarmed.
 - **Cunning** — patterned wings. Once per combat, become invisible until you attack or are attacked.
 - **Care** — scent glands. As an action, steady all allies within 20ft, removing fear and granting advantage on their next saving throw. 3/day.
 
@@ -1290,7 +1290,7 @@ Gain +1 to all rolls for every ally within 15ft of you, to a maximum of +4. If y
 ### Feat 4: Bay
 **Unlock:** Lose a packmate and choose to continue with the pack rather than pursue.
 
-Once per combat, sound. Every ally who hears it immediately moves up to their full speed toward you without using their action, and all of you gain a minimum hit value of 8 until the end of your next turn. If any ally is at 0 hp when you sound, they stabilise automatically.
+Once per combat, sound. Every ally who hears it immediately moves up to their full speed toward you without using their action, and all of you gain a minimum hit value of 8 until the end of your next turn. If any ally is at 0 HP when you sound, they stabilise automatically.
 
 ## Hibernal
 hp: 10
@@ -1315,7 +1315,7 @@ You cannot be moved, grappled or knocked prone by anything smaller than you. You
 ### Feat 3: Rouse
 **Unlock:** Wake mid-hibernation to defend the hall, and survive it.
 
-You may enter a waking version of the deep sleep for a single turn, taking no action. On your next turn, you gain 2d6 temp hp and may spend up to three Stored dice at once. Usable once per combat.
+You may enter a waking version of the deep sleep for a single turn, taking no action. On your next turn, you gain 2d6 temp HP and may spend up to three Stored dice at once. Usable once per combat.
 
 ### Feat 4: The Long Year
 **Unlock:** Give your entire Stored pool away to another creature in a single act.
@@ -1336,7 +1336,7 @@ They are patient in a way that reads as menacing and is mostly just how you end 
 
 ### The Lure
 
-As an action, unhood your light. All creatures within 30ft who can see it must make a wisdom roll or move toward you on their next turn and be unable to target anyone else while doing so. You may maintain it, but you may take no other action while it burns.
+As an action, unhood your light. All creatures within 30ft who can see it must make a WIS roll or move toward you on their next turn and be unable to target anyone else while doing so. You may maintain it, but you may take no other action while it burns.
 
 ### Pressure-Born
 
@@ -1345,7 +1345,7 @@ You are immune to cold and to crushing damage of any kind, and you can see perfe
 ### Feat 3: Swallow
 **Unlock:** Take a creature larger than you, alone, using the Lure.
 
-Your bite deals 2d6 and, on a creature at or below half hp that is your size or smaller, you may attempt to swallow them whole. A swallowed creature takes 1d6 per turn and must break out with a strength roll. You may hold one at a time and it is very obvious that you are doing so.
+Your bite deals 2d6 and, on a creature at or below half HP that is your size or smaller, you may attempt to swallow them whole. A swallowed creature takes 1d6 per turn and must break out with a STR roll. You may hold one at a time and it is very obvious that you are doing so.
 
 ### Feat 4: Silent Light
 **Unlock:** Extinguish your lure and hunt blind for a full month.
@@ -2187,4 +2187,4 @@ They are patient beyond the point where patience is a virtue. A Prime who has de
 Longer and thinner than their kin, with no lure filament at all — the brow is smooth. Their mouth does not close even slightly.
 
 ### Set a Light
-You may place a lure at any location you have physically stood. It persists indefinitely, requires no attention, and emits no visible source. Any creature that comes within 30ft of one must make a wisdom roll or begin travelling toward it, and will not be able to explain why. You know the position and status of every light you have ever set, and you may see and speak through any of them.
+You may place a lure at any location you have physically stood. It persists indefinitely, requires no attention, and emits no visible source. Any creature that comes within 30ft of one must make a WIS roll or begin travelling toward it, and will not be able to explain why. You know the position and status of every light you have ever set, and you may see and speak through any of them.

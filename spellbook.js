@@ -231,33 +231,45 @@ window.HandbookSpellbook = function (H) {
     { t: 'Inscribe', re: [/\bInscribe[sd]?\b/], at: { group: 'Runesmith', find: '**Inscribe.**' }, scope: ['Runesmith'] },
     // the core rules
     { t: 'Hard control', re: [/\bhard[- ]control/i], at: { statusRules: true } },
-    { t: 'Advantage and disadvantage', re: [/\b(?:dis)?advantage\b/i], at: { adv: 'Bonuses and penalties', find: '**Advantage** and **disadvantage**' } },
-    { t: 'Improving a stat', re: [/\bimprov(?:e|es|ed|ing) (?:\w+ |one |two |a )?stats? by \d\b/i, /\bworsen(?:s|ed)? (?:\w+ |one |two |a )?stats? by \d\b/i], at: { adv: 'Bonuses and penalties', find: '**Improve a stat by 1**' } },
-    { t: '+X and −X', re: [/[+−-]\d+ (?:to|on) (?:its |their |your |all |the |his |her )?(?:next )?(?:rolls?|attacks?|saves?|dodge|defence|checks?)\b/i], at: { adv: 'Bonuses and penalties', find: '**+X to a roll**' } },
+    { t: 'Advantage and disadvantage', re: [/\b(?:dis)?advantage\b/i], at: { adv: 'How rolls work', find: '**Advantage** and **disadvantage**' } },
+    { t: 'Improving a stat', re: [/\bimprov(?:e|es|ed|ing) (?:\w+ |one |two |a )?stats? by \d\b/i, /\bworsen(?:s|ed)? (?:\w+ |one |two |a )?stats? by \d\b/i], at: { adv: 'How rolls work', find: '**Improve a stat by 1**' } },
+    { t: '+X and −X', re: [/[+−-]\d+ (?:to|on) (?:its |their |your |all |the |his |her )?(?:next )?(?:rolls?|attacks?|saves?|dodge|defence|checks?)\b/i], at: { adv: 'How rolls work', find: '**+X to a roll**' } },
     { t: 'Min hit', re: [/\bMin hit\b/i], at: { adv: 'Attacks and armour', find: '**Min hit**' } },
     { t: 'Defence', re: [/\bDefence\b/i], at: { adv: 'Attacks and armour', find: '**Defence** comes' } },
     { t: 'Temp HP', re: [/\btemp(?:orary)? HP\b/i], at: { adv: 'Attacks and armour', find: '**Temp HP:**' } },
-    { t: 'Save', re: [/\b(?:STR|DEX|INT|WIS|PER|CHA|strength|dexterity|intelligence|wisdom|perception|charisma) saves?\b/i, /\bsaves?\b(?= against| at | to resist)/i], at: { adv: 'Stats and terms', find: '**Save:**' } },
-    { t: 'Stats', re: [/\b(?:STR|DEX|INT|WIS|PER|CHA)\b/], at: { adv: 'Stats and terms', find: '**Stats:**' } },
-    { t: 'Combat stats', re: [/\b(?:Dodge|Disengage)\b/, /\bCasting (?:rolls?|stat)\b/, /\b(?:to|on|for) dodge\b/i, /\bdodge rolls?\b/i], at: { adv: 'Stats and terms', find: '**Combat stats:**' } },
-    { t: 'Reaction', re: [/\breactions?\b/i], at: { adv: 'Stats and terms', find: '**Reaction:**' } },
-    { t: 'Per rest', re: [/\bper (?:short |long )?rest\b/i, /\bper (?:day|session|arc)\b/i, /\b\d+\/(?:day|rest|long rest)\b/i], at: { adv: 'Stats and terms', find: '**Per rest:**' } },
-    { t: 'Arc', re: [/\b(?:story )?Arcs?\b/], at: { adv: 'Stats and terms', find: '**Arc:**' } },
-    { t: 'I.M.P.', re: [/\bI\.M\.P\.?/], at: { adv: 'Stats and terms', find: '**I.M.P.' } },
+    { t: 'Save', re: [/\b(?:STR|DEX|INT|WIS|PER|CHA|strength|dexterity|intelligence|wisdom|perception|charisma) saves?\b/i, /\bsaves?\b(?= against| at | to resist)/i], at: { adv: 'Keywords', find: '**Save:**' } },
+    { t: 'Stats', re: [/\b(?:STR|DEX|INT|WIS|PER|CHA)\b/], at: { adv: 'Keywords', find: '**Stats:**' } },
+    { t: 'Combat stats', re: [/\b(?:Dodge|Disengage)\b/, /\bCasting (?:rolls?|stat)\b/, /\b(?:to|on|for) dodge\b/i, /\bdodge rolls?\b/i], at: { adv: 'Keywords', find: '**Combat stats:**' } },
+    { t: 'Reaction', re: [/\breactions?\b/i], at: { adv: 'Keywords', find: '**Reaction:**' } },
+    { t: 'Per rest', re: [/\bper (?:short |long )?rest\b/i, /\bper (?:day|session|arc|combat|fight)\b/i, /\b\d+\/(?:day|rest|long rest)\b/i], at: { adv: 'Keywords', find: '**Per rest:**' } },
+    { t: 'Arc', re: [/\b(?:story )?Arcs?\b/], at: { adv: 'Keywords', find: '**Arc:**' } },
+    { t: 'I.M.P.', re: [/\bI\.M\.P\.?/], at: { adv: 'Keywords', find: '**I.M.P.' } },
     { t: 'Renown', re: [/\bRenown\b/], at: { adv: 'Renown', find: 'Renown is your standing' } },
   ];
   // class traits ("### Hail of Arrows" in a class) are terms too, wherever they're named
-  const TRAIT_SKIP = new Set(['Creation', 'Core Summoner Rules']);
-  // anything else listed under the core rules' Stats and terms becomes a term automatically, so a definition added
+  const TRAIT_SKIP = new Set(['Creation', 'Core Summoner Rules', 'Guide']);
+  // anything else listed under the core rules' Keywords becomes a term automatically, so a definition added
   // there ("- **Bonus action:** …") is explained across the site without touching this file
-  // other ways the rules write the same Stats and terms entry
+  // other ways the rules write the same Keywords entry
   const CORE_ALIAS = {
     'AoE': [/\barea of effect\b/i], 'Resistance': [/\bresist(?:ance|ances|ant)\b/i], 'Immunity': [/\bimmun(?:e|ity|ities)\b/i],
     'Crit': [/\bcrit(?:s|ical|ically|ted)?\b/i], 'Invisible': [/\binvisib(?:le|ility)\b/i], 'Concentration': [/\bconcentrat(?:e|es|ing|ion)\b/i],
     'Hidden': [/\b(?:is|are|be|being|become|becomes|while|stay|stays|remain|remains|from|as) hidden\b/i, /\bhid(?:es|ing)\b/i, /\bhide\b/i], 'Bonus action': [/\bbonus actions?\b/i],
+    'Check': [/\b(?:STR|DEX|INT|WIS|PER|CHA|strength|dexterity|intelligence|wisdom|perception|charisma) checks?\b/i],
+    'Action': [/\b(?:attack|dash|disengage|dodge|help|hide) actions?\b/i, /\b(?:as an|uses? (?:your|an|its|their)|takes? (?:an|your|their|its)) action\b/i],
+    'Round': [/\b(?:per|each|every|once a|this|next|that) round\b/i],
+    'Speed': [/\b(?:your|its|their|half (?:your|its|their)|double (?:your|its|their)) speed\b/i],
+    'Feet and metres': [/\b\d+\s?m\b(?![\w'’])/],
+    'Down': [/\b(?:drops?|dropped|falls?|fell|reduced|goes|go) to 0 (?:HP|hp|hit points)\b/i, /\bat 0 (?:HP|hp|hit points)\b/i],
+    'Stacks': [/\bstacks?\b/i],
+    'Damage out': [/\bdamage in\b(?=[ ,.]+(?:is|are|halved|doubled|tripled|quartered)\b|[.,])/i],
+    'Auto-pass': [/\bauto[- ]?(?:pass|fail|crit)(?:es|s)?\b/i],
+    'Hit die': [/\bhit dice\b/i],
+    'Opportunity attack': [/\battacks? of opportunity\b/i],
+    'Darksight': [/\bdark ?sight\b/i],
   };
   // entries whose plain name is too common a word on its own: only the forms above count
-  const CORE_ONLY_ALIAS = new Set(['Hidden']);
+  const CORE_ONLY_ALIAS = new Set(['Hidden', 'Check', 'Action', 'Round', 'Speed', 'Feet and metres', 'Down', 'Stacks', 'Next to']);
   const CORE_DONE = new Set(['Stats', 'Combat stats', 'Save', 'Reaction', 'Per rest', 'Arc', 'I.M.P. (Innate Magical Potential)']);
   let TERMS = null;
   const cleanQuote = s => plain(s).replace(/^Feat — [^.]+\.\s*/, '').trim();
@@ -314,13 +326,13 @@ window.HandbookSpellbook = function (H) {
         list.push({ t: name, re: [new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)], quote, from: `Class: ${c.name} (class trait)`, open: c.id });
       }
     }
-    const terms = DB.items.find(i => i.type === 'adv' && i.chapter === 'Core rules' && i.name === 'Stats and terms');
+    const terms = DB.items.find(i => i.type === 'adv' && i.chapter === 'Core rules' && i.name === 'Keywords');
     for (const m of String((terms && terms.body) || '').matchAll(/^\s*- \*\*([^*]+?):?\*\*:?\s*(.+)$/gm)) {
       const name = m[1].replace(/:$/, '').trim();
       if (CORE_DONE.has(name) || named.has(name)) continue;
       named.add(name);
       const word = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[- ]');
-      list.push({ t: name, re: [...(CORE_ONLY_ALIAS.has(name) ? [] : [new RegExp(`\\b${word}(?:s|es)?\\b`, 'i')]), ...(CORE_ALIAS[name] || [])], quote: plain(m[2]), from: 'Core rules · Stats and terms', open: terms.id });
+      list.push({ t: name, re: [...(CORE_ONLY_ALIAS.has(name) ? [] : [new RegExp(`\\b${word}(?:s|es)?\\b`, 'i')]), ...(CORE_ALIAS[name] || [])], quote: plain(m[2]), from: 'Core rules · Keywords', open: terms.id });
     }
     const S = H.statuses && H.statuses();
     for (const s of (S && S.statuses) || []) {

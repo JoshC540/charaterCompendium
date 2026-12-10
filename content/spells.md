@@ -34,7 +34,7 @@
 - Clear Smoke | | Mage (Air) – Smoke; Mage (Fire) – Smoke | Allows a target to see through smoke.
 - Poison Bolt | 1d2 dmg / 2d2 poison | Mage (Air) – Plague | Strike a foe with a chance to poison.
 - Bless with Filth | | Mage (Air) – Plague | Target's weapon will inflict poison for the next two turns.
-- Spasm | | Mage (Air) – Plague | Target makes a strength save to keep their held item.
+- Spasm | | Mage (Air) – Plague | Target makes a STR save to keep their held item.
 - Lesser Calming Breeze | Heal 1d2 (1d2 targets) | Mage (Air) – Gentle Breeze | Create a small gust of wind healing 1d2 people.
 - Uplifting Touch | | Mage (Air) – Gentle Breeze | Grant a target advantage on dodge rolls for one turn.
 - Block Projectile | | Mage (Air) – Gentle Breeze | Block the next projectile targeting you with a sharp gust of wind.
@@ -58,13 +58,13 @@
 - Cure | | Mage (Air) – Plague | Cure a target of a disease.
 - Spores | | Mage (Air) – Plague | Release a cloud of poisonous spores.
 - Calming Breeze | Heal 1d4 (1d4 targets) | Mage (Air) – Gentle Breeze | Create a gust of wind healing 1d4 people for 1d4 HP.
-- Wind Slap | | Mage (Air) – Gentle Breeze | Target must pass a strength roll to keep hold of their held item.
-- Resonance | 2d8 / 3d8 objects | Mage (Air) – Echo | Find a thing's pitch. A creature takes 2d8 thunder and makes a strength save or is deafened; an object takes 3d8, and non-magical glass, pottery or brittle stone shatters outright.
+- Wind Slap | | Mage (Air) – Gentle Breeze | Target must pass a STR roll to keep hold of their held item.
+- Resonance | 2d8 / 3d8 objects | Mage (Air) – Echo | Find a thing's pitch. A creature takes 2d8 thunder and makes a STR save or is deafened; an object takes 3d8, and non-magical glass, pottery or brittle stone shatters outright.
 - Hush | | Mage (Air) – Echo | Drop a 15 ft sphere of total silence for 1d4+1 turns. Nothing inside makes a sound, and spells needing spoken words can't be cast in it.
 
 ## Tier 3
 - Summon Air Elemental | | | Summons an air elemental bound to your will.
-- Tornado Orb | 1d20 contact / 1d6 per turn | | Toss an orb of unstable air magic. Lingers for 1d3 turns; small and medium creatures must make a strength check to stay standing.
+- Tornado Orb | 1d20 contact / 1d6 per turn | | Toss an orb of unstable air magic. Lingers for 1d3 turns; small and medium creatures must make a STR check to stay standing.
 - Windy Gate | | | Open a gateway to the Plain of Gusts.
 - Tailwind | | Mage (Air) | Change the direction of the wind to a direction of your choice.
 - Sand Wall | | Mage (Air) – Sand; Mage (Earth) – Sand | Create a wall of sand up to 10 ft tall and 25 ft wide.
@@ -82,7 +82,7 @@
 
 ## Tier 4
 - Scimitar of Sand | 1d6 per hit | Mage (Air) – Sand; Mage (Earth) – Sand | Summon a sand sword that deals 1d6 damage and lasts 1d3 turns.
-- Sand Decoy | | Mage (Air) – Sand; Mage (Earth) – Sand | Create a decoy of sand. Enemies must pass a perception or intelligence check to realise it is a decoy.
+- Sand Decoy | | Mage (Air) – Sand; Mage (Earth) – Sand | Create a decoy of sand. Enemies must pass a perception or INT check to realise it is a decoy.
 - Sand to Water | | Mage (Air) – Sand; Mage (Earth) – Sand | Turn sand in a container to water.
 - Endure | | Mage (Air) – Cold | Coat a target in ice for one turn, preventing movement but also preventing them from being downed.
 - Frozen Steps | | Mage (Air) – Cold | Allow a target's steps to freeze the ground beneath them.
@@ -98,11 +98,11 @@
 - Wind Shell | | Mage (Air) – Gentle Breeze | A target is immune to all projectiles for a single turn.
 - Dead Air | | Mage (Air) – Echo | For 3 turns, a 30 ft silence moves with you. Enemy casters inside can't use spells needing spoken words, but you and your allies can still hear you speak.
 - Reverberate | | Mage (Air) – Echo | The next spell cast within 30 ft of you this turn — friend or foe — goes off again at the start of your next turn, with the same targets and the same effect.
-- Thunderclap | 6d8 (20 ft) | Mage (Air) – Echo | Clap the air flat. Everything within 20 ft takes 6d8 thunder and makes a strength save or is stunned for a turn and deafened for 1d4 turns.
+- Thunderclap | 6d8 (20 ft) | Mage (Air) – Echo | Clap the air flat. Everything within 20 ft takes 6d8 thunder and makes a STR save or is stunned for a turn and deafened for 1d4 turns.
 
 ## Tier 5
 - Antifire Sphere | | Mage (Air) – Sand; Mage (Earth) – Sand | Create an area around you and your party that prevents fire and fire damage.
-- Choking Sands | | Mage (Air) – Sand; Mage (Earth) – Sand | Bury a target in sand, suffocating them. Strength roll to escape.
+- Choking Sands | | Mage (Air) – Sand; Mage (Earth) – Sand | Bury a target in sand, suffocating them. STR roll to escape.
 - Snow Golem | | Mage (Air) – Cold | Summon a snow golem.
 - Ice Armour | 1d50 temp HP | Mage (Air) – Cold | Target gains 1d50 temporary HP.
 - Smoke Figure | | Mage (Air) – Smoke; Mage (Fire) – Smoke | Create a humanoid-looking smoke creature capable of taking actions and passing through small openings. It dies upon taking any damage or after one day.
@@ -110,8 +110,8 @@
 - Mass Cure | | Mage (Air) – Plague | Cure 1d20 people of diseases.
 - Slippy Doom | | Mage (Air) – Plague | Your target's weapon inflicts the Slippy Doom effect — struck foes bleed uncontrollably and are stunned on each hit.
 - Increased Speed | | Mage (Air) – Gentle Breeze | Target may take an additional action each turn while you focus on this spell.
-- Soothing Winds | | Mage (Air) – Gentle Breeze | All targets hit must make a wisdom save to prevent them from wanting to leave combat.
-- Voice Theft | | Mage (Air) – Echo | Take a creature's voice for an hour (strength save). It can make no sound, and you can speak in its voice perfectly. On a pass, it loses its voice until the end of its next turn.
+- Soothing Winds | | Mage (Air) – Gentle Breeze | All targets hit must make a WIS save to prevent them from wanting to leave combat.
+- Voice Theft | | Mage (Air) – Echo | Take a creature's voice for an hour (STR save). It can make no sound, and you can speak in its voice perfectly. On a pass, it loses its voice until the end of its next turn.
 - Harmonic Collapse | 3d12 per turn | Mage (Air) – Echo | Set a target ringing. It takes 3d12 thunder at the start of each of its next three turns, and on the third anything non-magical within 20 ft of it cracks and falls apart.
 
 ## Tier 6
@@ -119,7 +119,7 @@
 - Blizzard | 1d20 + 1d4/turn / 1d2 freeze | Mage (Air) – Cold | Create blizzards around you. All targets inside take damage at the start and per turn, with a 1d2 chance to freeze.
 - Crippling Smoke | 1d20 | Mage (Air) – Smoke; Mage (Fire) – Smoke | Create a cloud of debilitating smoke covering up to 10 enemies. Creatures inside take damage, and all their attacks for 1d4 + 4 turns are made with disadvantage.
 - Great Plague | | Mage (Air) – Plague | Unleash a plague upon 1d100 targets. The disease and its effects are randomly chosen.
-- Winds of Peace | | Mage (Air) – Gentle Breeze | All combatants make a wisdom save. On a fail they fall asleep and are healed to full HP. On a pass they are not put to sleep and receive no healing.
+- Winds of Peace | | Mage (Air) – Gentle Breeze | All combatants make a WIS save. On a fail they fall asleep and are healed to full HP. On a pass they are not put to sleep and receive no healing.
 - The Last Silence | 8d10 on release | Mage (Air) – Echo | For 1d4+1 turns, nothing makes a sound within 60 ft except you. No spoken spells, no shouted orders, no reactions from enemies who can't hear each other, and you choose who hears you. When it ends, every sound it held comes back at once: 8d10 thunder to every enemy still inside.
 
 # Angelic Magic
@@ -128,7 +128,7 @@
 - Manifested Armament | 1d8 melee / 1d6 ranged (celestial) | | You conjure a weapon of celestial energy. Counts as magical for overcoming resistance.
 - Eternal Ledger | | | You summon a divine tome and quill that records any spoken words you dictate. Records persist across all future summonings and cannot be destroyed by mortal means.
 - Judgment Strike | 1d8 celestial | | A righteous strike that cannot be dodged, though certain creatures may be immune.
-- Divine Mandate | | | A target must make a wisdom save or feel compelled to follow a minor request, believing it to be righteous and just.
+- Divine Mandate | | | A target must make a WIS save or feel compelled to follow a minor request, believing it to be righteous and just.
 - Divine Inspiration | | | Remove doubts and fears from a target's mind, willing them to voice their true potential for one minute.
 - Guiding Light | +1 | Warlock (Celestial) | Create a mote of light that follows you, granting allies near it +1 to their rolls.
 - Mend | Heal 1d4 | Warlock (Celestial) | Heal a target.
@@ -163,7 +163,7 @@
 - Pass it on (Bonus Action) |  | Warlock (Celestial) – Courage | Move all Resolve Stacks from one ally to up to two others.
 - Second helping |  | Warlock (Celestial) – Abundance | An ally gains advantage on their next roll and 1 Plenty Stack.
 - Harvest feast | Heal 1d6 | Warlock (Celestial) – Abundance | For 2 turns an ally heals 1d6 at the end of each turn and gains 1 Plenty Stack.
-- Lay it down |  | Warlock (Celestial) – Peace | A marked target makes a wisdom save or sheathes its weapon until it is struck.
+- Lay it down |  | Warlock (Celestial) – Peace | A marked target makes a WIS save or sheathes its weapon until it is struck.
 - Stalemate |  | Warlock (Celestial) – Peace | For 2 turns, any marked creature that deals damage takes the same amount itself.
 - Cut loose |  | Warlock (Celestial) – Freedom | Mark a target. Whenever anything it holds or binds is freed, gain 1 Chain Link (once per turn).
 - Jailbreak |  | Warlock (Celestial) – Freedom | A restrained, grappled or caged creature in sight makes an escape attempt with advantage. If it escapes, gain 2 Chain Links.
@@ -175,7 +175,7 @@
 ## Tier 3
 - Binding Light | 1d12 celestial | | A beam of pure celestial energy immobilises the target for 1d12 turns as if bound by divine chains.
 - Wings of Judgment | 1d8 radiant each | | Summon 1d6 ethereal wings that hover around you for 1 hour (8 turns in combat). Each can strike for 1d8 radiant damage or block one attack before dissipating.
-- Prophetic Vision | | | Enter a target's dreams. On a failed wisdom save you can influence their subconscious toward divine insight. You cannot speak to them directly.
+- Prophetic Vision | | | Enter a target's dreams. On a failed WIS save you can influence their subconscious toward divine insight. You cannot speak to them directly.
 - Aegis | Absorbs 20 | Warlock (Celestial) | Grant an ally a shield that absorbs 20 damage for 1d4 turns.
 - Shoulder to shoulder |  | Warlock (Celestial) – Courage | Give 2 Resolve Stacks to every ally within 10m.
 - Steel spine | 4d6 radiant | Warlock (Celestial) – Courage | An ally with 3+ Resolve deals 4d6 radiant on their next hit and cannot be moved until their next turn.
@@ -215,7 +215,7 @@
 - Heartstart |  | Warlock (Celestial) – Courage | An ally at 0 HP stands back up with HP equal to 10 times their Resolve Stacks.
 - Horn of plenty | Heal 2d6 | Warlock (Celestial) – Abundance | Consume every Plenty Stack on every ally. Heal 2d6 per stack consumed, shared out as you choose.
 - Abundance Incarnate |  | Warlock (Celestial) – Abundance | For 2 turns: All allies gain 1 Plenty Stack per turn · You heal 1d6 whenever a Plenty Stack is applied.
-- Armistice |  | Warlock (Celestial) – Peace | All combatants make a wisdom save; those who fail cannot attack for 1d3 turns. An ally attacking ends it.
+- Armistice |  | Warlock (Celestial) – Peace | All combatants make a WIS save; those who fail cannot attack for 1d3 turns. An ally attacking ends it.
 - Field of accord |  | Warlock (Celestial) – Peace | For 3 turns, creatures within 10m cannot be reduced below 1 HP. Each creature that surrenders refreshes one of your spell slots.
 - Spirit of freedom |  | Warlock (Celestial) – Freedom | For 1d4 turns you and your allies act with advantage on all saves and cannot be stopped from moving or acting by any non-boss effect.
 - Shatter dominion |  | Warlock (Celestial) – Freedom | End a boss's control or aura effect for 1d3 turns and free anything it controlled.
@@ -225,9 +225,9 @@
 - Grant | | Warlock (Celestial) – Ascension | Give an ally one of your accumulated boons permanently. You lose it, keep the cost, and do not go down a Rung.
 
 ## Tier 6
-- The Sun Stands With Us |  | Warlock (Celestial) – Courage | For 2 turns: All allies gain 2 Resolve Stacks at the start of their turn · Unbroken allies heal 2d6 at the start of their turn · Resolve Stacks cannot be removed · Undead and fiends that see the light take 5d10 and flee on a failed wisdom save.
+- The Sun Stands With Us |  | Warlock (Celestial) – Courage | For 2 turns: All allies gain 2 Resolve Stacks at the start of their turn · Unbroken allies heal 2d6 at the start of their turn · Resolve Stacks cannot be removed · Undead and fiends that see the light take 5d10 and flee on a failed WIS save.
 - Land of Plenty |  | Warlock (Celestial) – Abundance | For 3 turns: Healing on allies is doubled · All allies gain 2 Plenty Stacks per turn · Allies at max stacks cannot be reduced below 1 HP by non-boss damage · When it ends, the ground stays fertile for a year and a day.
-- Ascension: Peace Unbound |  | Warlock (Celestial) – Peace | For 2 turns: No damage of any kind can be dealt within 40m of you · Truce marks apply automatically to anyone who tries · Every marked creature must pass a wisdom save or lay down its arms for the encounter. When it ends you drop to 1 HP and cannot be healed until the end of your next turn.
+- Ascension: Peace Unbound |  | Warlock (Celestial) – Peace | For 2 turns: No damage of any kind can be dealt within 40m of you · Truce marks apply automatically to anyone who tries · Every marked creature must pass a WIS save or lay down its arms for the encounter. When it ends you drop to 1 HP and cannot be healed until the end of your next turn.
 - No Gods, No Masters |  | Warlock (Celestial) – Freedom | Break every binding, control effect and summon contract on the field, free all controlled creatures, and grant the party a full extra turn before the enemy may act. Gain a Chain Link for each thing freed.
 - The Long Vigil |  | Warlock (Celestial) – Undeath | For 5 turns: No ally can permanently die; any ally reduced to 0 rises at the start of their next turn with 1d20 HP · A Wisp rises from every death, with no cap. When it ends, every Wisp passes on together, each healing 2d6 to everyone within 2m.
 - Apotheosis | | Warlock (Celestial) – Ascension | The last step. For the remainder of the encounter you act as something no longer mortal — you cannot fail a roll, cannot die, and reshape the immediate world by intent alone. When it ends, Rung +3. If this takes you to 10 or beyond, the character ascends immediately, mid-scene, and the party watches it happen.
@@ -236,7 +236,7 @@
 
 ## Tier 1
 - Glimpse of Insight | | | A party member may reroll one ability check, attack roll or saving throw within the next minute.
-- Disorienting Spark | 1d4 psychic | | Force a target to make a wisdom save or suffer minor confusion (disadvantage on their next attack).
+- Disorienting Spark | 1d4 psychic | | Force a target to make a WIS save or suffer minor confusion (disadvantage on their next attack).
 - Manalight | | | Create a floating orb of light for 10 minutes. Provides dim light in a 20 ft radius but fades if touched.
 - Bewilder | | | Confuse one target for 1 turn if they fail a wisdom saving throw.
 - Minor Healing Vision | Heal 1d4 | | Glimpse the correct treatment path to heal yourself or an ally. Does not work on unconscious targets.
@@ -253,12 +253,12 @@
 - There |  | Seer – Guided Strikes | An ally's next shot curves around one corner or piece of cover to reach a target you can see.
 - Tell |  | Seer – Guided Strikes | Learn the one move a target always makes before its biggest attack. The first time it makes it this fight, any ally may react to interrupt it.
 - Feigned fumble |  | Seer – Trickster | Bait a reaction from a foe, then exploit it for advantage on your next roll.
-- I knew you'd say that |  | Seer – Trickster | Answer a question before it is asked. The asker must pass a wisdom save or forget what they meant to ask.
+- I knew you'd say that |  | Seer – Trickster | Answer a question before it is asked. The asker must pass a WIS save or forget what they meant to ask.
 - Planted coin |  | Seer – Trickster | Find on you right now a small mundane item you will need in the next hour. You put it there yesterday.
 - Hunch for a friend |  | Seer – Path of Guidance | Give an ally a one-word feeling about a choice ("left", "wait", "no"). If they follow it, the roll that follows has advantage.
 - Light the way |  | Seer – Path of Guidance | Reveal the safest immediate course of action to the party.
 - Not today |  | Seer – Path of Guidance | Tell an ally they will not die today. Until dawn, the first death save they fail passes instead.
-- Already Seen | | Seer – Fixed Point | Name an action a creature is about to take. On a wisdom save failure, they take it, whether they intended to or not.
+- Already Seen | | Seer – Fixed Point | Name an action a creature is about to take. On a WIS save failure, they take it, whether they intended to or not.
 - No Surprise | | Seer – Fixed Point | You cannot be surprised, ambushed or caught flat-footed. Ever.
 - Small Certainty | | Seer – Fixed Point | Declare a minor detail of the scene true — a door unlocked, a guard asleep, a rope where you need one. Once per rest.
 
@@ -294,14 +294,14 @@
 - Perfect timing |  | Seer – Guided Strikes | An ally takes an extra attack this turn at full damage.
 - Fault line |  | Seer – Guided Strikes | Mark a crack in a target's armour or a wall. Every hit on that spot adds 1d8; the third hit breaks it (armour gives no defence, a wall gets a hole).
 - Foreseen escape |  | Seer – Trickster | Vanish from a tight spot you "saw coming", reappearing at a safe point within 60ft.
-- Self-fulfilling prophecy |  | Seer – Trickster | Tell a target its fortune. On a failed wisdom save it believes it, and the DM must give the fortune a real chance to come true.
+- Self-fulfilling prophecy |  | Seer – Trickster | Tell a target its fortune. On a failed WIS save it believes it, and the DM must give the fortune a real chance to come true.
 - Right place, right time |  | Seer – Path of Guidance | Move a willing ally to the ideal position; they gain advantage there.
 - Letter to yourself |  | Seer – Path of Guidance | An ally writes a short note to their future self. At any moment in the next week they may open it, and the DM reveals one useful sentence their past self somehow knew.
 - Cannot Be Otherwise | | Seer – Fixed Point | For 3 turns, one named ally cannot fail a roll, cannot be killed, and cannot deviate from a course you announce for them. They do not get a say.
 - Unpick | | Seer – Fixed Point | Undo the last action taken by any creature, including yourself. It did not happen and nobody but you remembers it.
 
 ## Tier 4
-- Trial of memory |  | Seer – Past Regrets | Force a target to relive its worst regret. On a failed wisdom save it is incapacitated by grief for 1d3 turns, and you see the regret too.
+- Trial of memory |  | Seer – Past Regrets | Force a target to relive its worst regret. On a failed WIS save it is incapacitated by grief for 1d3 turns, and you see the regret too.
 - As it was |  | Seer – Past Regrets | Return an object or room to how it stood at a moment within the last year for an hour: a broken door whole, a burnt letter readable, a scrubbed floor bloody again.
 - Witness stand |  | Seer – Past Regrets | Call the echo of anyone who was present when something happened here. It answers truthfully about what it saw, only what it saw, and does not know it is dead.
 - Dominoes |  | Seer – Future Mistakes | Predict in plain words what a non-boss does on its next turn ("he runs for the door"). If you are right, every ally gets a free attack on it as it does it.
@@ -322,7 +322,7 @@
 
 ## Tier 5
 - Rewind |  | Seer – Past Regrets | Undo the last full round of combat (DM discretion), keeping your own knowledge of it. Once per session.
-- The ledger |  | Seer – Past Regrets | A target hears every wrong it has done read aloud in its own voice. It takes −5 to all rolls for 1d4 turns (wisdom save halves), and everyone listening learns one of the wrongs.
+- The ledger |  | Seer – Past Regrets | A target hears every wrong it has done read aloud in its own voice. It takes −5 to all rolls for 1d4 turns (WIS save halves), and everyone listening learns one of the wrongs.
 - Inevitable |  | Seer – Future Mistakes | Declare a non-boss enemy's next action will fail; it does.
 - Avert |  | Seer – Future Mistakes | Once per session, prevent a single catastrophe (a death, a collapse, a betrayal) by having seen it coming.
 - Flawless assault |  | Seer – Guided Strikes | For 1d3 turns the party cannot miss non-boss enemies and crits on 18+.
@@ -373,15 +373,15 @@
 - Read the Pulse | | Hemomancer – Exsanguine | Know a creature's exact HP, maximum, bleeding status, and how much life it has left in it.
 
 ## Tier 2
-- Hemorrhage | 1d6 + 5 bleed | | Up to 1d4 foes within reach begin bleeding violently, each taking 1d6 and 5 stacks of bleed. A strength roll halves the bleed.
-- Blood Puppet | | | You seize the blood in a creature's limbs. On a failed wisdom roll they fall under your control for 1d3 turns, though you cannot make them directly harm themselves.
+- Hemorrhage | 1d6 + 5 bleed | | Up to 1d4 foes within reach begin bleeding violently, each taking 1d6 and 5 stacks of bleed. A STR roll halves the bleed.
+- Blood Puppet | | | You seize the blood in a creature's limbs. On a failed WIS roll they fall under your control for 1d3 turns, though you cannot make them directly harm themselves.
 - Sanguine Leech | 1d12 / heal half | | You drain a foe's blood into your own veins, dealing 1d12 and healing yourself for half the damage dealt.
 - Boiling Blood | 1d8 | | A target's blood heats in their veins. They take 1d8 and have disadvantage on their next attack as the fever grips them.
 - Blood Read | | Hemomancer | Touch fresh blood to learn the creature's species, health and last strong emotion.
 - Crimson Key | | Hemomancer | Use a drop of your blood to seal or open a blood-warded lock or pact.
 - Blood lance | 2d8 piercing | Hemomancer – Bloodspiller | 2d8 piercing; overpay to pierce a second target behind the first.
 - Clotburst |  | Hemomancer – Bloodspiller | Detonate a target's bleed for twice their current stacks as instant damage.
-- Grasping clot |  | Hemomancer – Gorecrafter | Hands of blood hold a target (strength save) for 1d3 turns.
+- Grasping clot |  | Hemomancer – Gorecrafter | Hands of blood hold a target (STR save) for 1d3 turns.
 - Red thread |  | Hemomancer – Gorecrafter | Draw a thread of blood between two points up to 60ft apart. It holds one person's weight and dissolves at dawn.
 - Crimson bond |  | Hemomancer – Bloodbinder | Link a foe to an ally; for 1d3 turns, damage the foe takes also heals the ally for half.
 - Blood oath |  | Hemomancer – Bloodbinder | Two willing creatures mix blood. For a month, if either harms the other, both take the damage.
@@ -395,7 +395,7 @@
 ## Tier 3
 - Crimson Storm | 1d20 + 2 per bleed stack | | Every wounded creature you can see erupts (you may exempt allies), taking 1d20 plus 2 per bleed stack currently on them.
 - Blood Golem | 1d8 per strike | | You spill a measure of your own blood and shape it into a servant with its own stat block. It lasts 1 hour out of combat or 8 turns in combat.
-- Exsanguinate | 3d20 + 10 bleed | | You try to tear all the blood from a single creature at once. They make a strength roll at disadvantage or take 3d20 and gain 10 stacks of bleed; on a success they still take 1d20 and gain 10 stacks of bleed.
+- Exsanguinate | 3d20 + 10 bleed | | You try to tear all the blood from a single creature at once. They make a STR roll at disadvantage or take 3d20 and gain 10 stacks of bleed; on a success they still take 1d20 and gain 10 stacks of bleed.
 - Blood Pact | | Hemomancer | Form a minor pact sealed in blood; both parties feel it the moment it is broken.
 - Arterial lash |  | Hemomancer – Bloodspiller | 3d8 to one target; if it drops them below half, their bleed doubles.
 - Writing on the wall | 2d8 | Hemomancer – Bloodspiller | Paint one word in your blood on a surface. The next creature other than you to read it takes 2d8 and 2 stacks of bleed. It lasts until washed off.
@@ -412,9 +412,9 @@
 
 ## Tier 4
 - Rain of red |  | Hemomancer – Bloodspiller | 3d8 in a 15ft radius; bleed applies to all hit.
-- Boiling blood | 2d6 | Hemomancer – Bloodspiller | A target's blood boils for 2d6 a turn over 1d3 turns (strength save halves), and it cannot be healed while it lasts.
+- Boiling blood | 2d6 | Hemomancer – Bloodspiller | A target's blood boils for 2d6 a turn over 1d3 turns (STR save halves), and it cannot be healed while it lasts.
 - Crimson nova |  | Hemomancer – Bloodspiller | Deal damage equal to the HP you spend this turn (max 30) to all enemies within 10ft.
-- Sanguine cage |  | Hemomancer – Gorecrafter | Encase a target: immune to damage but unable to act for 1 turn, or held if unwilling (strength save).
+- Sanguine cage |  | Hemomancer – Gorecrafter | Encase a target: immune to damage but unable to act for 1 turn, or held if unwilling (STR save).
 - Gore lash | 2d6 | Hemomancer – Gorecrafter | Whips of blood strike all enemies in 15ft for 2d6 and drag them 5ft toward you.
 - Scab bridge |  | Hemomancer – Gorecrafter | Pour blood across a gap up to 30ft wide. It scabs into a walkable bridge for an hour, and it bleeds if cut, so you know if anyone tampers with it.
 - Vital anchor |  | Hemomancer – Bloodbinder | Tether an ally; the first time they would die this combat they drop to 1 HP and you take the overflow.
@@ -432,7 +432,7 @@
 
 ## Tier 5
 - Red tide | 2d8 | Hemomancer – Bloodspiller | Spill your blood in a 20ft line. For 1d4 turns it runs uphill toward the nearest enemy, dragging every enemy it touches 10ft toward you and dealing 2d8 each turn.
-- Bloodburst execution |  | Hemomancer – Bloodspiller | A non-boss below 30% HP makes a strength save or its blood erupts and kills it (5d10 to others within 5ft if it does).
+- Bloodburst execution |  | Hemomancer – Bloodspiller | A non-boss below 30% HP makes a STR save or its blood erupts and kills it (5d10 to others within 5ft if it does).
 - Red chapel |  | Hemomancer – Gorecrafter | Raise a sealed blood shelter for up to 8 people that lasts the night. It is warm and weatherproof, and anything that touches the outside wakes you.
 - Coagulant tomb | 2d6 | Hemomancer – Gorecrafter | Bury a target in setting blood (no save the first time) for 1d3 turns, 2d6 a turn.
 - Crimson communion |  | Hemomancer – Bloodbinder | Redistribute all current HP evenly among the party; the dying are stabilised in the process.
@@ -446,7 +446,7 @@
 
 ## Tier 6
 - Exsanguination | 6d10 | Hemomancer – Bloodspiller | Rip the blood from a target for 6d10; you heal any overkill, and the spray bleeds everything within 10ft.
-- Tide of blood | 2d8 | Hemomancer – Gorecrafter | Flood a 40ft area for 1d4 turns; enemies are swept and pinned (strength save, 2d8 a turn), allies may surf it to reposition, and you may raise one gore construct each turn for free.
+- Tide of blood | 2d8 | Hemomancer – Gorecrafter | Flood a 40ft area for 1d4 turns; enemies are swept and pinned (STR save, 2d8 a turn), allies may surf it to reposition, and you may raise one gore construct each turn for free.
 - One blood |  | Hemomancer – Bloodbinder | For 1d4 turns the linked party shares a single HP pool; damage and healing apply to the whole, and no member can be individually downed while the pool holds.
 - Apotheosis of scars |  | Hemomancer – The Scarred | Open every scar at once, all bonuses doubled, for 1d4 turns, and gain 50 temp HP. Afterwards you fall to 1 HP.
 - Blood glutton |  | Hemomancer – Sanguivore | Tear the blood from every bloodied enemy in 20ft (4d8 each), healing you for half of it all; overkill becomes temp HP, and any enemy killed restores an ally to full.
@@ -552,7 +552,7 @@
 # Dawn Magic
 
 ## Tier 1
-- Charm | | | Charm an enemy for a single turn if they fail a wisdom check.
+- Charm | | | Charm an enemy for a single turn if they fail a WIS check.
 - Fortify | 1d8 temp HP | | Give an ally temporary HP.
 - Lesser Heal | Heal 1d4 | | Heal yourself or an ally.
 - Protective Ward | | | Block the next attack against a member of the party.
@@ -582,16 +582,16 @@
 ## Tier 2
 - Smite | 1d12 | | Deal damage to an enemy; increased based on how many of your party are downed or dead.
 - Healing Words | Heal 1d8 | | Heal an ally.
-- Radiant Flash | | | Blind 1d6 enemies if they fail a wisdom check.
+- Radiant Flash | | | Blind 1d6 enemies if they fail a WIS check.
 - Refresh | | | Take 10 × (number of uses today) damage to refresh an ally's spells for the day.
 - Reduction | | Cleric (Dawn) | The next attack made by a target will either deal double damage or 1 damage.
 - Imbue Magic (Armour) | | Cleric (Dawn) | Make a target's minimum hit value 1d6 + 6.
-- Speak the Truth | | Cleric (Dawn) – Order | On a failed wisdom save, a target takes 1 damage whenever they lie to you. Lasts 1d6 turns.
+- Speak the Truth | | Cleric (Dawn) – Order | On a failed WIS save, a target takes 1 damage whenever they lie to you. Lasts 1d6 turns.
 - Locate Safety | | Cleric (Dawn) – Order; Cleric (Dawn) – Life; Cleric (Dawn) – Pain; Cleric (Dawn) – Warp | A pixie-like creature of divine energy guides you to the nearest church, monastery or safe house of your chosen god/pantheon.
 - Greater Orb of Divine Light | | Cleric (Dawn) – Life | Create an orb of pure divine light that marks traps and dispels weak illusions.
 - Enhanced Pain | | Cleric (Dawn) – Pain | A target receives twice the amount of any status effect applied to them for 1d4 turns.
 - Blood Dagger | | Cleric (Dawn) – Suffering | Take 1d6 damage and summon a blade that deals that much damage on each hit.
-- Bloody Chains | | Cleric (Dawn) – Suffering | Take 5 damage and create chains of your blood to restrain targets (strength check).
+- Bloody Chains | | Cleric (Dawn) – Suffering | Take 5 damage and create chains of your blood to restrain targets (STR check).
 - Hide | | Cleric (Dawn) – Warp | Makes the caster invisible for 1d10 turns or until you make an attack.
 - Sentence | | Cleric (Dawn) – Judgement | Impose a restriction on a guilty target — may not lie, may not flee, may not strike first. Breaking it deals 4d8 radiant.
 - The Innocent Stand | | Cleric (Dawn) – Judgement | A creature you have judged innocent gains immunity to one damage type of your choice and cannot be reduced below 1 HP for 3 turns.
@@ -604,7 +604,7 @@
 - Counterspell (T3) | | Cleric (Dawn) – Order | Counterspell spells up to tier 3. Cannot be upcast.
 - Truth Circle | | Cleric (Dawn) – Order | All targets within 5 ft of you cannot lie for 1d3 turns.
 - Barrier | 25 temp HP | Cleric (Dawn) – Life | Grant all allies 25 temporary HP.
-- Bestow Wisdom | | Cleric (Dawn) – Life | A target gains advantage on wisdom saves for 1d3 turns.
+- Bestow Wisdom | | Cleric (Dawn) – Life | A target gains advantage on WIS saves for 1d3 turns.
 - God's Weapon | 1d20 + 1 per status (radiant) | Cleric (Dawn) – Pain | Summon a divine weapon that deals 1d20 + 1 damage per status effect on the target. Pure radiant damage; lasts 1d6 turns.
 - Vampiric Touch | 1d12 / heal half | Cleric (Dawn) – Pain | Touch a target, dealing damage and healing for half the damage done.
 - Cloud of Daggers | 1d4 per turn (AoE) | Cleric (Dawn) – Suffering | Surround yourself in ethereal blades, dealing damage to all nearby entities. Lasts 1d4 turns.
@@ -615,20 +615,20 @@
 - Recuse | | Cleric (Dawn) – Judgement | Remove yourself from a verdict. All effects of your judgements on a chosen creature end, and you may re-judge them freely without penalty.
 
 ## Tier 4
-- Step Aside | | Cleric (Dawn) – Order | On a failed wisdom roll, a target is forced to move in a direction of your choice for 1d4 turns.
+- Step Aside | | Cleric (Dawn) – Order | On a failed WIS roll, a target is forced to move in a direction of your choice for 1d4 turns.
 - Lesser Banishing | | Cleric (Dawn) – Order | Force an entity below 25 HP to return to its home plane. Resisted on a disadvantage wisdom saving throw.
-- Halt | | Cleric (Dawn) – Order | 1d3 targets, on a failed wisdom save, must roll a d2 each turn — on a 2 they are forced to hold their action. Lasts 1d4 turns.
+- Halt | | Cleric (Dawn) – Order | 1d3 targets, on a failed WIS save, must roll a d2 each turn — on a 2 they are forced to hold their action. Lasts 1d4 turns.
 - Mass Healing | Heal 1d50 (all allies) | Cleric (Dawn) – Life | Heal all allies.
 - Mass Debuff Cure | | Cleric (Dawn) – Life | Remove one debuff from 1d6 targets.
 - Restore Limb | | Cleric (Dawn) – Life | Heal a target's limb, restoring it to full healthy function.
-- Divine Shackles | | Cleric (Dawn) – Pain | On a failed wisdom roll, a target cannot move their limbs until they take 25 damage or 1d6 turns pass.
+- Divine Shackles | | Cleric (Dawn) – Pain | On a failed WIS roll, a target cannot move their limbs until they take 25 damage or 1d6 turns pass.
 - Infect Wounds | 1d4 poison stacks | Cleric (Dawn) – Pain | Inflict 1d4 stacks of poison on a damaged target (1d3 damage per stack per turn).
 - Bloodletting | 1d2 bleed stacks | Cleric (Dawn) – Pain | Inflict 1d2 stacks of bleeding on a damaged target (1d4 damage per stack per turn).
 - Curse | | Cleric (Dawn) – Suffering | Take 10 damage and apply a curse onto a target.
 - Blood Sword | | Cleric (Dawn) – Suffering | Take 1d12 damage and summon a blade that deals that much damage on each hit.
 - All Will Suffer | | Cleric (Dawn) – Suffering | Deal damage equal to your missing health to all combatants.
 - Summon Creature | | Cleric (Dawn) – Warp | Open a warp gate to a random dimension — a random creature appears near you.
-- Mind Wipe | | Cleric (Dawn) – Warp | A target must pass a wisdom or intelligence check. On a fail their mind is wiped for 1d4 turns, leaving only basic survival instincts.
+- Mind Wipe | | Cleric (Dawn) – Warp | A target must pass a wisdom or INT check. On a fail their mind is wiped for 1d4 turns, leaving only basic survival instincts.
 - Private Space | | Cleric (Dawn) – Warp | Create a dome up to 20 m in radius. The barrier appears dark and foggy, blocking vision, teleportation, gateways and sound.
 - Verdict | | Cleric (Dawn) – Judgement | A single guilty target takes 8d10 radiant, cannot be healed for 3 turns, and loses one ability of your choice for the encounter.
 - Restitution | | Cleric (Dawn) – Judgement | Force a guilty creature to undo something. Damage they dealt is healed, an object they broke is whole, an oath they broke is restored — at the cost of their own HP.
@@ -639,7 +639,7 @@
 - God's Bulwark | | Cleric (Dawn) – Order | Once per session, increase your HP max by 1d4, or an ally of the same faith's by 1d2.
 - Spirit Mark | | Cleric (Dawn) – Life; Cleric (Dawn) – Pain; Cleric (Dawn) – Suffering | Select a target. The next time they reach 0 HP they are left at 1 HP instead, and the mark is removed.
 - Guardian of Faith | | Cleric (Dawn) – Life | Summon a divine protector that will protect the cleric at any cost, but will not attack those not targeting the cleric.
-- Heaven's Flames | 3d8 fire + 5 fire stacks | Cleric (Dawn) – Pain | A target must make a dex save. On a fail they take fire damage and receive 5 stacks of fire (2 damage per stack per turn).
+- Heaven's Flames | 3d8 fire + 5 fire stacks | Cleric (Dawn) – Pain | A target must make a DEX save. On a fail they take fire damage and receive 5 stacks of fire (2 damage per stack per turn).
 - Bliss Through Pain | | Cleric (Dawn) – Suffering | Convert all negative status effects on a target to regeneration, healing 4 HP per turn per stack.
 - Projectile Storage | | Cleric (Dawn) – Warp | For the next 1d6 turns, capture any projectiles targeting you, then release them at a selected target. Ends early if you release them.
 - Warp Gate | | Cleric (Dawn) – Warp | Create a temporary gateway to any location you have visited. Lasts 3 turns and allows 1d6 + 1 people to use it.
@@ -651,17 +651,17 @@
 - Revivification | | Cleric (Dawn) – Life | Bring back a target who died within the past 5 minutes. Costs a gem worth 50 gp or 5 permanent HP (halved if the target shares your faith).
 - Life Is Pain | | Cleric (Dawn) – Pain | For the next 1d10 turns, all allies heal for the value of the weapon they were struck with (e.g. a 1d6 weapon heals 1d6 at the end of your turn).
 - Pain Is Empowering | | Cleric (Dawn) – Suffering | For the next 3 turns all your spells are twice as effective, but all damage against you is +5 and doubled.
-- Disintegrate | 8d8 | Cleric (Dawn) – Warp | On a failed dex save the target takes 8d8 damage. If this reduces them to 0 HP they are disintegrated.
+- Disintegrate | 8d8 | Cleric (Dawn) – Warp | On a failed DEX save the target takes 8d8 damage. If this reduces them to 0 HP they are disintegrated.
 - The Ledger Closed | | Cleric (Dawn) – Judgement | Judge everything present at once, allies included. Every creature in sight is weighed by your own standard, and each receives what that standard demands — the guilty struck down outright, the innocent restored to full, the ambiguous left standing and changed. You are weighed last, and you do not get to exempt yourself.
 
 # Dusk Magic
 
 ## Tier 1
-- Calm the Weary | | | Soothe an enemy's aggression. They must make a wisdom save or be pacified (cannot take offensive actions) for one turn.
+- Calm the Weary | | | Soothe an enemy's aggression. They must make a WIS save or be pacified (cannot take offensive actions) for one turn.
 - Twilight Blessing | 1d8 temp HP | | Grant an ally temporary HP, shrouding them in divine dusklight that glows gently until depleted.
 - Mercy's Touch | Heal 1d4 | | Heal an ally and remove minor ailments like poison or fatigue.
-- Veil of Shadows | | | Bless an ally with a cloak of divine night, giving them advantage on their next dexterity roll.
-- Guiding Star | | | Summon a small orb of twilight that follows you or an ally, providing soft light and granting +1 to wisdom and perception checks.
+- Veil of Shadows | | | Bless an ally with a cloak of divine night, giving them advantage on their next DEX roll.
+- Guiding Star | | | Summon a small orb of twilight that follows you or an ally, providing soft light and granting +1 to wisdom and PER checks.
 - Imbue Shadow (Weapon) | | Cleric (Dusk) | Bonus action. Make a target's weapon deal necrotic damage.
 - Last Rites | | Cleric (Dusk) | Ask your god/pantheon to ease a dying creature's passing, or briefly stir a corpse to answer for the dead.
 - Gloom | | Cleric (Dusk) | Dim the light in an area, granting concealment to those within it.
@@ -671,14 +671,14 @@
 - Death mask |  | Cleric (Dusk) – Necromancy | Press your hand to a corpse's face. For one hour you wear its face and voice. You gain none of its memories.
 - Borrowed hand |  | Cleric (Dusk) – Necromancy | A dead hand crawls off to do one job for you: carry a key, pull a lever, hold a torch, lift a purse using your dex. Lasts 10 minutes.
 - Last moments |  | Cleric (Dusk) – Necromancy | A corpse stands and silently acts out the final ten seconds of its life, then falls. It cannot speak or be questioned.
-- Five more minutes |  | Cleric (Dusk) – Bliss | A sleeping creature will not wake for an hour to anything short of damage. Cast on someone awake and bored, such as a guard on watch, they doze off unless they pass a wisdom save.
+- Five more minutes |  | Cleric (Dusk) – Bliss | A sleeping creature will not wake for an hour to anything short of damage. Cast on someone awake and bored, such as a guard on watch, they doze off unless they pass a WIS save.
 - Numb |  | Cleric (Dusk) – Bliss | For an hour the target feels no pain. They ignore wound penalties and cannot be broken by torture, but they no longer notice being hurt: the DM tracks their HP in secret.
-- Comfort food |  | Cleric (Dusk) – Bliss | Bless a meal. Those who eat it together cannot raise a hand against each other until dawn. An unwilling diner who knows what it is gets a wisdom save.
-- Teeth |  | Cleric (Dusk) – Nightmares | A target feels its teeth coming loose. On a failed wisdom save it cannot speak clearly for a turn: no orders, no spoken spells.
-- Under the bed |  | Cleric (Dusk) – Nightmares | Something now lives in a dark space you choose: under a bed, in a cupboard, down a well. Nothing is there, but nobody who knows the space will reach into it without passing a wisdom save. Lasts until daylight touches it.
+- Comfort food |  | Cleric (Dusk) – Bliss | Bless a meal. Those who eat it together cannot raise a hand against each other until dawn. An unwilling diner who knows what it is gets a WIS save.
+- Teeth |  | Cleric (Dusk) – Nightmares | A target feels its teeth coming loose. On a failed WIS save it cannot speak clearly for a turn: no orders, no spoken spells.
+- Under the bed |  | Cleric (Dusk) – Nightmares | Something now lives in a dark space you choose: under a bed, in a cupboard, down a well. Nothing is there, but nobody who knows the space will reach into it without passing a WIS save. Lasts until daylight touches it.
 - Falling |  | Cleric (Dusk) – Nightmares | For a blink the target is certain it is falling. It drops prone and loses its reaction.
-- Hush |  | Cleric (Dusk) – Null | One thing you can see makes no sound for 10 minutes: a bell, a door, a pair of boots, a scream. On an unwilling creature's voice it lasts one turn and allows a wisdom save.
-- Forget-me |  | Cleric (Dusk) – Null | A creature makes a wisdom save. On a fail, once you leave its sight it remembers what happened but not what you looked like.
+- Hush |  | Cleric (Dusk) – Null | One thing you can see makes no sound for 10 minutes: a bell, a door, a pair of boots, a scream. On an unwilling creature's voice it lasts one turn and allows a WIS save.
+- Forget-me |  | Cleric (Dusk) – Null | A creature makes a WIS save. On a fail, once you leave its sight it remembers what happened but not what you looked like.
 - Clean hands |  | Cleric (Dusk) – Null | Wipe the residue of a spell from a place, object or person. Detection finds no sign that magic was ever used there.
 - Dimming | | Cleric (Dusk) – Eclipse | A creature loses all light sources, darkvision and magical sight for 3 turns.
 - Borrowed Grace | | Cleric (Dusk) – Eclipse | Steal an active buff from any creature and hold it for yourself for 1d4 turns.
@@ -687,18 +687,18 @@
 ## Tier 2
 - Night's Embrace | | | Infuse an ally with divine protection, halving the next instance of damage they take.
 - Soul's Rest | Heal 1d8 | | Heal an ally; if unconscious they regain consciousness immediately.
-- Duskflare | | | Emit a radiant burst of fading light, forcing 1d6 enemies to make a wisdom save or become disoriented (disadvantage on attacks) for one turn.
+- Duskflare | | | Emit a radiant burst of fading light, forcing 1d6 enemies to make a WIS save or become disoriented (disadvantage on attacks) for one turn.
 - Final Prayer | | | Sacrifice 10 HP to allow an ally to regain one expended spell slot of 3rd level or lower.
 - Toll | | Cleric (Dusk) | The next attack against a target either deals double damage or heals them to full (1d2 to see which).
 - Imbue Shadow (Armour) | | Cleric (Dusk) | Bonus action. Make a target's min hit value 1d6 + 6, wreathed in shadow.
 - Borrowed luck |  | Cleric (Dusk) – Chaos | A roll you just failed passes instead. The DM takes a marker and may turn any one of your passes later this session into a fail.
 - Odd one out |  | Cleric (Dusk) – Chaos | Every creature within 20ft, you included, rolls 1d6. Until your next turn nobody can target the lowest roller, and the highest roller is the only creature anyone may target. Ties reroll.
 - Night shift |  | Cleric (Dusk) – Necromancy | Raise a corpse to work, not fight, until dawn: dig, row, carry or stand watch. On watch it screams once if anything approaches.
-- Rigor |  | Cleric (Dusk) – Necromancy | A target makes a strength save or one limb of your choice locks stiff for 1d3 turns. An arm drops what it holds; a leg cannot move. Cast on an undead, it mends 1d10 instead.
-- Sweet nothing |  | Cleric (Dusk) – Bliss | Whisper to a target. They hear what they most want to hear, in the voice they most want to hear it from, and lose their action smiling unless they pass a wisdom save. Either way you learn whose voice it was.
+- Rigor |  | Cleric (Dusk) – Necromancy | A target makes a STR save or one limb of your choice locks stiff for 1d3 turns. An arm drops what it holds; a leg cannot move. Cast on an undead, it mends 1d10 instead.
+- Sweet nothing |  | Cleric (Dusk) – Bliss | Whisper to a target. They hear what they most want to hear, in the voice they most want to hear it from, and lose their action smiling unless they pass a WIS save. Either way you learn whose voice it was.
 - Happy place | Heal 2d8 | Cleric (Dusk) – Bliss | An ally vanishes into their fondest memory until their next turn. They cannot act or be targeted, and return healed 2d8 with fear removed.
 - Eat the dream |  | Cleric (Dusk) – Nightmares | Touch a sleeper and eat their nightmare. They wake rested; you gain 1d10 temp HP and learn what they fear most.
-- Unprepared |  | Cleric (Dusk) – Nightmares | A target becomes sure it has forgotten something vital. On a failed wisdom save it spends its action checking its gear. Out of combat it turns around and goes back for it.
+- Unprepared |  | Cleric (Dusk) – Nightmares | A target becomes sure it has forgotten something vital. On a failed WIS save it spends its action checking its gear. Out of combat it turns around and goes back for it.
 - Pocket (Reaction) |  | Cleric (Dusk) – Null | Catch a spell of tier 2 or lower as it is cast and keep it in the hollow of your hand until dawn. You hold one at a time and may throw it as your own.
 - Lighten |  | Cleric (Dusk) – Null | Take the weight out of an object for an hour: a portcullis, a chest, a boulder. Anyone can lift it. When the hour ends the weight returns all at once.
 - Invert | | Cleric (Dusk) – Eclipse | The next healing effect cast within your range deals its value as damage to the recipient instead.
@@ -712,12 +712,12 @@
 - Entropy bolt | 2d8 | Cleric (Dusk) – Chaos | Before you roll 2d8 damage, the target calls odd or even. If they call the total correctly, you take the damage instead.
 - Unlucky heirloom |  | Cleric (Dusk) – Chaos | You curse an object you are holding for a month. Whoever carries it fails the first roll they make each day. The curse moves on only when the object is accepted as a gift.
 - Second opinion |  | Cleric (Dusk) – Necromancy | Take a corpse's head. For a day it talks, keeps what it knew and one skill it had in life, and you roll that skill as it did. It has opinions and does not have to like you.
-- Shallow grave |  | Cleric (Dusk) – Necromancy | The ground opens under a target and closes at the waist. They make a strength save each turn to climb out and sink deeper on each fail. On the third fail only the head shows and they cannot act until dug out.
-- Slumber party |  | Cleric (Dusk) – Bliss | 1d3 targets make a wisdom save or fall asleep until damaged. They share one dream; you choose its subject and may walk in and speak with them.
+- Shallow grave |  | Cleric (Dusk) – Necromancy | The ground opens under a target and closes at the waist. They make a STR save each turn to climb out and sink deeper on each fail. On the third fail only the head shows and they cannot act until dug out.
+- Slumber party |  | Cleric (Dusk) – Bliss | 1d3 targets make a WIS save or fall asleep until damaged. They share one dream; you choose its subject and may walk in and speak with them.
 - Euphoria |  | Cleric (Dusk) – Bliss | The first roll an ally fails this turn passes instead. Next turn they do nothing but grin.
 - Manifest dread | 2d6 psychic | Cleric (Dusk) – Nightmares | Summon a phantasm of what a foe fears. It attacks them for 2d6 psychic and only they can see it; to everyone else they are fighting empty air.
-- Sleep paralysis |  | Cleric (Dusk) – Nightmares | A target makes a wisdom save or cannot move or speak for 1d3 turns while fully aware. Each hit it takes allows a new save.
-- Subtract |  | Cleric (Dusk) – Null | Take one thing from a target for 1d3 turns unless it passes a wisdom save: its shadow (it cannot hide), its voice (it cannot speak or cast aloud), its scent (it cannot be tracked) or its balance (it falls prone if it moves more than 5ft).
+- Sleep paralysis |  | Cleric (Dusk) – Nightmares | A target makes a WIS save or cannot move or speak for 1d3 turns while fully aware. Each hit it takes allows a new save.
+- Subtract |  | Cleric (Dusk) – Null | Take one thing from a target for 1d3 turns unless it passes a WIS save: its shadow (it cannot hide), its voice (it cannot speak or cast aloud), its scent (it cannot be tracked) or its balance (it falls prone if it moves more than 5ft).
 - Sever (Reaction/Bonus Action) |  | Cleric (Dusk) – Null | End one ongoing magical effect on a target or ally.
 - Occlusion | | Cleric (Dusk) – Eclipse | For 3 turns no divine, radiant or holy effect functions in 20m. Yours included.
 - Shadow of the Faithful | | Cleric (Dusk) – Eclipse | Copy any divine spell you have witnessed this encounter and cast it once, at your own tier.
@@ -729,14 +729,14 @@
 - Skeleton key | 2d6 | Cleric (Dusk) – Necromancy | Pull the skeleton out of a creature that is dead or on death saves. It fights for you this combat (20 HP, deals 2d6). A creature on death saves dies, and what is left behind cannot be raised or revived by anyone.
 - Stand-in (Reaction) |  | Cleric (Dusk) – Necromancy | When you would be hit, swap places with one of your minions within 30ft. It takes the hit. If the hit would have dropped you to 0, the minion is destroyed.
 - Wake |  | Cleric (Dusk) – Necromancy | Hold a wake over someone who died today. Everyone who shares food or drink beside the body gains one thing the dead had for a day: a language, a skill, or 1d12 temp HP. The body cannot be raised afterwards.
-- Last orders |  | Cleric (Dusk) – Bliss | Every creature within 30ft, allies included, makes a wisdom save or puts their weapon away and spends the round sharing whatever food or drink is to hand. Anyone who attacks during that round takes disadvantage for the rest of the fight.
+- Last orders |  | Cleric (Dusk) – Bliss | Every creature within 30ft, allies included, makes a WIS save or puts their weapon away and spends the round sharing whatever food or drink is to hand. Anyone who attacks during that round takes disadvantage for the rest of the fight.
 - Cradle | Heal 4d4 | Cleric (Dusk) – Bliss | Heal all allies 4d4 and end fear, charm and madness on them. They cannot remember what frightened them.
-- Lotus |  | Cleric (Dusk) – Bliss | Name one thing the target wants: revenge, the gold, the crown, this fight. On a failed wisdom save they stop wanting it for a day. Bosses stop for 1d4 turns.
+- Lotus |  | Cleric (Dusk) – Bliss | Name one thing the target wants: revenge, the gold, the crown, this fight. On a failed WIS save they stop wanting it for a day. Bosses stop for 1d4 turns.
 - Endless corridor |  | Cleric (Dusk) – Nightmares | A doorway, corridor or path you can see becomes dream-long for 1d4 turns. Anyone moving along it gets no closer to the far end, and shots fired down it fall short.
-- Wrong house |  | Cleric (Dusk) – Nightmares | Inside a building, the rooms rearrange themselves for one creature for 10 minutes. Doors open onto the wrong rooms, and it needs a wisdom save for each attempt to find the way out.
-- Night terrors |  | Cleric (Dusk) – Nightmares | Mark a sleeping creature and write its dream. It wakes with no benefit from the rest and one dread lodged in it, such as "do not cross the bridge", which it obeys for a day unless it passes a wisdom save.
+- Wrong house |  | Cleric (Dusk) – Nightmares | Inside a building, the rooms rearrange themselves for one creature for 10 minutes. Doors open onto the wrong rooms, and it needs a WIS save for each attempt to find the way out.
+- Night terrors |  | Cleric (Dusk) – Nightmares | Mark a sleeping creature and write its dream. It wakes with no benefit from the rest and one dread lodged in it, such as "do not cross the bridge", which it obeys for a day unless it passes a WIS save.
 - Quiet room |  | Cleric (Dusk) – Null | Create a 15ft field for 1d4 turns. No spell of tier 4 or lower works inside, no sound leaves it, and scrying sees an empty room.
-- Unnamed |  | Cleric (Dusk) – Null | A target makes a wisdom save or loses its name for a day. Tracking magic cannot find it, and marks, curses, oaths and bindings that name it lapse until the name returns. Its friends struggle to recall who it is. Cast it on a willing ally to shake a hunt or a curse.
+- Unnamed |  | Cleric (Dusk) – Null | A target makes a WIS save or loses its name for a day. Tracking magic cannot find it, and marks, curses, oaths and bindings that name it lapse until the name returns. Its friends struggle to recall who it is. Cast it on a willing ally to shake a hunt or a curse.
 - Struck from the book |  | Cleric (Dusk) – Null | Name a spell you have seen cast this combat. Nobody within 60ft, you included, can cast it for the rest of the fight.
 - Total Eclipse | | Cleric (Dusk) – Eclipse | All enemies in 20m lose resistances, immunities and blessings for 1d4+2 turns. Undead and creatures of darkness are unaffected.
 - Take the Miracle | | Cleric (Dusk) – Eclipse | Steal a completed divine effect after it has resolved — a heal already given, a resurrection already performed, a ward already raised — and it is undone.
@@ -744,13 +744,13 @@
 
 ## Tier 5
 - House rules |  | Cleric (Dusk) – Chaos | For 1d4 turns the fight follows a new rule that binds everyone, you included. Roll 1d6: 1: nobody may take the same action two turns running · 2: every hit also deals half its damage to the attacker · 3: damage dice are read upside down, so a 1 on a d8 counts as 8 · 4: healing spells harm and damaging spells heal · 5: every dodge passes, but nobody can move more than 5ft · 6: you choose one of the above.
-- Everything that can go wrong |  | Cleric (Dusk) – Chaos | A target makes a wisdom save. On a fail, for 1d3 turns they roll 1d4 before each action; on a 1 the action fails because something mundane gives out (a strap, a bowstring, a loose flagstone) and that piece of gear is damaged.
+- Everything that can go wrong |  | Cleric (Dusk) – Chaos | A target makes a WIS save. On a fail, for 1d3 turns they roll 1d4 before each action; on a 1 the action fails because something mundane gives out (a strap, a bowstring, a loose flagstone) and that piece of gear is damaged.
 - Mass grave | 1d6 | Cleric (Dusk) – Necromancy | The dead of this place rise for 1d4 turns (1d8 HP, deal 1d6). What comes depends on where you stand: 3d6 soldiers on a battlefield, 2d6 villagers in a graveyard, 1d6 beasts in the wild, 2d4 drowned sailors at sea. The DM decides who is buried here, and some may know the party.
 - Visiting hours |  | Cleric (Dusk) – Necromancy | Name a dead person and hold something they owned. A door opens and they step through as themselves for 10 minutes. You do not control them; they may talk, help or settle a score. Once per person, ever.
-- It was all a dream |  | Cleric (Dusk) – Bliss | On a failed wisdom save the target believes the fight is already won and acts like it for 1d3 turns: gloating, looting, walking home. Breaks if struck.
+- It was all a dream |  | Cleric (Dusk) – Bliss | On a failed WIS save the target believes the fight is already won and acts like it for 1d3 turns: gloating, looting, walking home. Breaks if struck.
 - Gentle end (Bonus Action) |  | Cleric (Dusk) – Bliss | Grant a dying creature a painless passing. You gain 2d10 temp HP, +1 to a stat for the combat, and its happiest memory, which you may watch.
 - Become the fear |  | Cleric (Dusk) – Nightmares | For 1d4 turns you appear as each foe's worst terror, enemies attack you at disadvantage and may flee on a failed save. Your hits against them automatically crit above a 15.
-- Recurring dream |  | Cleric (Dusk) – Nightmares | A target makes a wisdom save. On a fail, for its next 1d3 turns it must repeat the last action it took, at the same target or in the same direction. If that is impossible it loses the turn.
+- Recurring dream |  | Cleric (Dusk) – Nightmares | A target makes a WIS save. On a fail, for its next 1d3 turns it must repeat the last action it took, at the same target or in the same direction. If that is impossible it loses the turn.
 - Absolute counter (Reaction) |  | Cleric (Dusk) – Null | Counter any single spell regardless of tier, once; you take damage equal to the spell x 1d20.
 - Never was |  | Cleric (Dusk) – Null | An object no larger than a door stops existing for an hour: a lock, a bridge plank, a stretch of wall, an arrow in flight. It leaves a hole in its shape and returns when the hour ends. It cannot take creatures or anything being worn.
 - Devour the Light | | Cleric (Dusk) – Eclipse | A single Dawn-aligned, radiant or celestial creature takes 10d10 and is stripped of its divine nature for the encounter — no smites, no radiant damage, no consecrated ground.
@@ -759,7 +759,7 @@
 ## Tier 6
 - Roll the bones | 6d10 | Cleric (Dusk) – Chaos | Choose a point and roll 1d6. The catastrophe deals 6d10 in a 30ft radius and allies are not exempt. 1 Sinkhole: everything in the area also drops 20ft and has to climb out · 2 Stampede: the nearest herd, crowd or swarm charges through; survivors are prone · 3 Clear-sky lightning: anyone carrying metal takes double · 4 Hiccup: no damage. Every creature in the area repeats its last turn exactly · 5 Windfall: half damage, and it rains 1d100 silver. The coins are real · 6: roll twice; both happen.
 - Lich's bargain (Reaction)(Once per session) |  | Cleric (Dusk) – Necromancy | When you die you rise at the start of your next turn with half HP as an undead for the rest of the combat. Each time, the DM rolls 1d6 for what death keeps: 1: your reflection · 2: your sense of taste · 3: your shadow · 4: your warmth; animals shy from you · 5: your sleep; no rest benefits for a week · 6: one memory of the DM's choosing.
-- Paradise |  | Cleric (Dusk) – Bliss | Open a door to your god's garden over a 30ft area for 1d6 turns. Nothing inside can be harmed and wounds close. Nobody wants to leave: any creature, ally or enemy, needs a wisdom save to step out. Everyone still inside when it shuts sleeps for an hour and wakes with a long rest.
+- Paradise |  | Cleric (Dusk) – Bliss | Open a door to your god's garden over a 30ft area for 1d6 turns. Nothing inside can be harmed and wounds close. Nobody wants to leave: any creature, ally or enemy, needs a WIS save to step out. Everyone still inside when it shuts sleeps for an hour and wakes with a long rest.
 - Endless night | 1d20 psychic | Cleric (Dusk) – Nightmares | Plunge an 80ft area into living darkness for 1d6 turns. Enemies inside take 1d20 psychic per turn and are frightened; allies are unharmed and hidden. When it lifts, surviving enemies remember nothing that happened inside: who was there, what was said, what was taken.
 - The Great Silence | 5d10 | Cleric (Dusk) – Null | For 1d6 turns no magic of any tier works within 120ft of you, yours included, and there is no sound. Gods cannot hear prayers from inside, so divine abilities fail too. Magical creatures in the area take 5d10 and are stunned on a failed save.
 - Long Night | | Cleric (Dusk) – Eclipse | Extinguish the light over a region. For 1d4+2 turns, no divine power of any kind functions within a mile — gods do not answer, prayers do not land, paladin oaths go quiet, undead rise unbidden. It ends. What was left standing during it does not go back to how it was, and the local faithful will know who did it.
@@ -786,12 +786,12 @@
 - Muffle Steps | | Mage (Earth) | Soften the ground under your feet to silence your movement.
 
 ## Tier 2
-- Entomb | 1d8 | | Coat a target in rocks, preventing movement for 1d6 turns or until they pass a disadvantage strength check.
+- Entomb | 1d8 | | Coat a target in rocks, preventing movement for 1d6 turns or until they pass a disadvantage STR check.
 - Magical Earth Hand | 2d6 on contact | | Create a magical hand of earth magic, usable offensively or for utility.
 - Summon Earth Wisp | | | Summon a wisp of earth, similar to a lesser version of an elemental.
 - Stairs | | | For 1d4 turns you may create a staircase of up to 12 steps.
 - Statue's pose (Reaction) |  | Mage (Earth) – Stone | An ally turns to stone for up to a minute. They take no damage and cannot act, and anyone who was not told they are there sees only a statue.
-- Tremor |  | Mage (Earth) – Stone | 1d3 targets make a dex save or fall prone.
+- Tremor |  | Mage (Earth) – Stone | 1d3 targets make a DEX save or fall prone.
 - Refract |  | Mage (Earth) – Crystal | Redirect an incoming spell to a new target (contested roll).
 - Glass eye |  | Mage (Earth) – Crystal | Leave a crystal somewhere. For a day you can see out of it.
 - Undergrowth | | Mage (Earth) – Root | A 15 ft area begins to grow. Next turn it is difficult terrain for enemies; the turn after, it is a thicket that gives allies inside half cover.
@@ -804,7 +804,7 @@
 - Dust Orb | 1d20 on contact | | Toss an orb of unstable earth magic. Lingers for 1d3 turns and grants disadvantage on perception.
 - The Tunnel | | | Open a gateway to the Ceaseless Caverns.
 - Pebble golem | 2d6 | Mage (Earth) – Stone | Shape a cat-sized golem from loose stones (10 HP). For a day it carries, fetches and stands guard, and once you may throw it for 2d6.
-- Slow stone |  | Mage (Earth) – Stone | A target's legs begin to turn to stone: half speed. Each turn it fails a strength save it loses 5ft more; at 0 it is stuck until it passes one.
+- Slow stone |  | Mage (Earth) – Stone | A target's legs begin to turn to stone: half speed. Each turn it fails a STR save it loses 5ft more; at 0 it is stuck until it passes one.
 - Geode |  | Mage (Earth) – Crystal | As a creature casts a spell of tier 3 or lower, seal it inside a geode (contested roll). Crack the geode later to cast that spell as your own.
 - Mirror maze |  | Mage (Earth) – Crystal | Grow a 20ft maze of mirrored crystal. Inside it, ranged attacks and spells hit a random creature in sight.
 - Mend the Broken | | Mage (Earth) – Root | Over ten minutes, heal a lasting injury — a broken bone, a torn tendon, a ruined eye, a maimed limb. It doesn't work in combat, and it doesn't restore anything that has been fully severed and lost.
@@ -812,19 +812,19 @@
 - Earthen Bulwark | | Mage (Earth) | Shape a shell of rock around your body that absorbs a large amount of damage before shattering.
 
 ## Tier 4
-- Petrify |  | Mage (Earth) – Stone | A target makes a strength save or is petrified for 1d4 turns. On a pass, one limb turns to stone for the rest of the fight.
+- Petrify |  | Mage (Earth) – Stone | A target makes a STR save or is petrified for 1d4 turns. On a pass, one limb turns to stone for the rest of the fight.
 - Boulder | 3d8 | Mage (Earth) – Stone | Hurl a boulder for 3d8; on a hit the target is knocked back and prone.
 - Old guard |  | Mage (Earth) – Stone | Wake a statue already standing nearby to fight for you this encounter (40 HP, 2d10). It has stood here for years and knows every way in and out.
 - Prismatic beam |  | Mage (Earth) – Crystal | 3d8 of a random element (roll 1d6); ignores resistance to that element.
-- Crystal prison | 2d8 | Mage (Earth) – Crystal | Encase a target in crystal (strength save) for 1d3 turns; shattering it deals 2d8 to them.
+- Crystal prison | 2d8 | Mage (Earth) – Crystal | Encase a target in crystal (STR save) for 1d3 turns; shattering it deals 2d8 to them.
 - Resonance |  | Mage (Earth) – Crystal | Amplify the next spell cast by any ally by +50%.
-- Grove Hold | | Mage (Earth) – Root | For the rest of combat, enemies that start their turn in a 40 ft area make a strength save or are rooted in place for that turn. The save gets 1 harder each turn the grove stands.
+- Grove Hold | | Mage (Earth) – Root | For the rest of combat, enemies that start their turn in a 40 ft area make a STR save or are rooted in place for that turn. The save gets 1 harder each turn the grove stands.
 - Heartwood | Regen 2d6/turn | Mage (Earth) – Root | A target regenerates 2d6 HP at the start of each of its turns for 1d4+2 turns, and fights off any poison or disease while it lasts.
 - Fallow Hour | | Mage (Earth) – Root | During a short rest, you and your allies recover as if it were a long rest: all HP, one lasting injury each, and any disease or poison.
 
 ## Tier 5
 - Keeper of the house |  | Mage (Earth) – Stone | Wake a building's own stone as a golem (60 HP, 2d10, immovable). It obeys you, but it protects the building first.
-- Garden of statues |  | Mage (Earth) – Stone | Every enemy within 20ft makes a strength save or is petrified for 1d3 turns. Any still petrified when combat ends stay that way until someone undoes it.
+- Garden of statues |  | Mage (Earth) – Stone | Every enemy within 20ft makes a STR save or is petrified for 1d3 turns. Any still petrified when combat ends stay that way until someone undoes it.
 - Crown of facets |  | Mage (Earth) – Crystal | For 1d4 turns every spell you cast splits into 3 copies at half strength, each aimed at a different target.
 - Shatterstorm | 2d8 | Mage (Earth) – Crystal | A field of flying shards fills 20ft for 1d4 turns, dealing 2d8 per turn to enemies inside.
 - Roots Under the Road | | Mage (Earth) – Root | Spend an hour laying roots along up to a mile of road, wall or forest edge. For a day you feel everything that crosses them, and once you may raise a wall of roots or snare every creature on one stretch of it.
@@ -833,7 +833,7 @@
 ## Tier 6
 - Mountain's Wrath |  | Mage (Earth) – Stone | Heave the earth in a 40ft area: 5d10 to enemies, permanently reshaped terrain (walls, chasms, high ground), and allies on your stone gain +5 defence for the fight.
 - The Cathedral | 1d20 | Mage (Earth) – Crystal | Grow a 40ft lattice of crystal for 1d4 turns: every spell cast inside (yours and allies') is doubled and refracts to a second target, while enemies take 1d20 per turn from the shards and cannot hide from the light.
-- The Old Forest | Regen 3d10/turn | Mage (Earth) – Root | Wake the ground within 60 ft and let it grow over three turns. First it becomes difficult terrain for enemies; then enemies make a strength save each turn or are rooted; then allies regenerate 3d10 a turn and anyone downed gets back up. The forest stays after the fight, permanently.
+- The Old Forest | Regen 3d10/turn | Mage (Earth) – Root | Wake the ground within 60 ft and let it grow over three turns. First it becomes difficult terrain for enemies; then enemies make a STR save each turn or are rooted; then allies regenerate 3d10 a turn and anyone downed gets back up. The forest stays after the fight, permanently.
 
 # Enhancement Magic
 
@@ -879,7 +879,7 @@
 - Turn the tables |  | Enhancer – Face Your Fears | Reflect a fear or intimidate effect back at its caster.
 - Dare |  | Enhancer – Face Your Fears | Dare an ally to do something reckless. If they do it this turn, they gain 2d8 temp HP and +2 to rolls until their next turn.
 - Lead boots |  | Enhancer – Enfeeblement | A target's feet weigh as much as an anvil for 1d3 turns: half speed, no jumping or climbing, and it sinks in water.
-- Cloud the mind |  | Enhancer – Enfeeblement | A target's wisdom and intelligence rolls take −2 for 1d3 turns.
+- Cloud the mind |  | Enhancer – Enfeeblement | A target's wisdom and INT rolls take −2 for 1d3 turns.
 - Steal their footing |  | Enhancer – Leech | Take a target's speed until its next turn: it moves 0 and you move double.
 - Steal a title |  | Enhancer – Leech | Take a creature's rank or title for an hour. Its guards salute you, its servants obey you, and they look straight through it.
 - Redline | | Enhancer – Overload | An ally's damage triples for 1d3 turns. 2 Strain.
@@ -912,10 +912,10 @@
 - Phantom limb |  | Enhancer – Feel No Pain | An ally fights at no penalty despite a crippled or lost limb for the scene.
 - Baptism |  | Enhancer – Face Your Fears | For 1d3 turns an ally gains +5 to all rolls but cannot retreat.
 - Haunted house |  | Enhancer – Face Your Fears | A target's fear steps into the room as a real thing for 1d3 turns and attacks whoever is closest (2d8). If an ally kills it, the target loses that fear and any immunity to fear.
-- Break them |  | Enhancer – Face Your Fears | An enemy that fails a wisdom save loses their next 2 turns to terror.
-- Mass weakness |  | Enhancer – Enfeeblement | All enemies in 20ft deal half damage for 1d4 turns (strength save resists).
-- Old age |  | Enhancer – Enfeeblement | A target ages 30 years for 1d4 turns: −2 to strength and dex rolls and half speed. Anything that values its youth (elves, vampires, vain nobles) must pass a wisdom save or spend its turn staring at its hands.
-- Leaden limbs |  | Enhancer – Enfeeblement | A target makes a strength save each turn or cannot act, for 1d3 turns.
+- Break them |  | Enhancer – Face Your Fears | An enemy that fails a WIS save loses their next 2 turns to terror.
+- Mass weakness |  | Enhancer – Enfeeblement | All enemies in 20ft deal half damage for 1d4 turns (STR save resists).
+- Old age |  | Enhancer – Enfeeblement | A target ages 30 years for 1d4 turns: −2 to strength and DEX rolls and half speed. Anything that values its youth (elves, vampires, vain nobles) must pass a WIS save or spend its turn staring at its hands.
+- Leaden limbs |  | Enhancer – Enfeeblement | A target makes a STR save each turn or cannot act, for 1d3 turns.
 - Strip mine |  | Enhancer – Leech | Take every buff currently on a target and wear them yourself for their remaining duration.
 - Taller |  | Enhancer – Leech | Take a creature's size for 1d4 turns. You grow and it shrinks; reach and weight swap with it.
 - Steal the moment |  | Enhancer – Leech | Take an enemy's next turn. It skips, and you or an ally of your choice act in its place in the initiative order.
@@ -929,7 +929,7 @@
 - Feel nothing |  | Enhancer – Feel No Pain | For 1d4 turns an ally takes no penalties of any kind and halves all damage, then is incapacitated 1 turn as it catches up.
 - Pain postponed |  | Enhancer – Feel No Pain | For 1d4 turns, all damage an ally takes is written down instead of dealt. After the fight they take it all, halved, in their sleep, and cannot be woken for an hour.
 - Embrace the dark |  | Enhancer – Face Your Fears | For 1d4 turns an ally ignores all mental effects and crits on 18+.
-- Shatter the will |  | Enhancer – Face Your Fears | A non-boss makes a wisdom save at disadvantage or surrenders or flees for the rest of combat.
+- Shatter the will |  | Enhancer – Face Your Fears | A non-boss makes a WIS save at disadvantage or surrenders or flees for the rest of combat.
 - Total enervation |  | Enhancer – Enfeeblement | A non-boss is reduced to −5 on all rolls and half movement for 1d4 turns.
 - Sap the champion |  | Enhancer – Enfeeblement | Halve a boss's damage output for 1d3 turns (a save reduces the duration).
 - Wear them |  | Enhancer – Leech | Take every trait listed in your feat from one non-boss at once, plus one of its abilities, for 1d3 turns. It is left a sketch of itself: half damage and no special abilities.
@@ -940,8 +940,8 @@
 ## Tier 6
 - One Soul, Many Bodies |  | Enhancer – Conduit | For 1d4 turns the party shares initiative, cannot be individually controlled, and any ally may use any other ally's once-per-combat ability.
 - Beyond Pain | 2d10 | Enhancer – Feel No Pain | For 1d4 turns the party will not go down (fighting at 1 HP if reduced lower); at the end each takes 2d10 as the agony returns.
-- No More Fear |  | Enhancer – Face Your Fears | The party sheds fear for the encounter and gains +3 to everything; every enemy makes a wisdom save or is paralysed by terror for 1d3 turns.
-- Husk |  | Enhancer – Enfeeblement | On a failed strength save at disadvantage, a non-boss is reduced to a feeble husk for 1d4 turns: minimum rolls, no special abilities, finishable at will.
+- No More Fear |  | Enhancer – Face Your Fears | The party sheds fear for the encounter and gains +3 to everything; every enemy makes a WIS save or is paralysed by terror for 1d3 turns.
+- Husk |  | Enhancer – Enfeeblement | On a failed STR save at disadvantage, a non-boss is reduced to a feeble husk for 1d4 turns: minimum rolls, no special abilities, finishable at will.
 - The Great Theft |  | Enhancer – Leech | For 1d4 turns, whenever an enemy in sight uses an ability, spell or attack, you may take it. It fails for them, and you may use it once yourself before this spell ends.
 - Overload | | Enhancer – Overload | Choose one creature and remove the ceiling entirely. For 1d4+2 turns they are the strongest thing on the field by an unarguable margin — no cap, no cost, no resistance, no failure. When it ends they take 7 Strain. What happens at 7 is decided between the player and the GM before this spell is ever cast, and it should be permanent.
 
@@ -976,7 +976,7 @@
 - Fireball | 3d6 AoE fire | | Create a ball of fire and throw it at your opponent.
 - Fan the Flames | | Mage (Fire) | Bonus action. Choose a fire within sight. It doubles in size and spreads to any fuel it can reach, and until the end of your next turn any creature it damages takes double. Fires created by your own spells last one turn longer than they otherwise would.
 - Heat Haze | 2 fire | Mage (Fire) | Bonus action. The air around you buckles with rising heat until your next turn. Ranged attacks against you are made at disadvantage, and any creature ending its turn within 5 ft of you takes 2 fire damage.
-- Heated Metal | 1d10 | Mage (Fire) – Metal; Mage (Earth) – Metal | Every scrap of metal on a target within sight turns red hot. They take 1d10 and must pass a strength roll to keep hold of their held item. A target in full metal armour takes the damage again at the start of their next turn.
+- Heated Metal | 1d10 | Mage (Fire) – Metal; Mage (Earth) – Metal | Every scrap of metal on a target within sight turns red hot. They take 1d10 and must pass a STR roll to keep hold of their held item. A target in full metal armour takes the damage again at the start of their next turn.
 - Ironskin | +15 temp HP | Mage (Fire) – Metal; Mage (Earth) – Metal | Coat yourself or an ally within reach in a thin shell of iron, granting 15 temp HP for 1d3 turns.
 - Cinderbrand | 1d10 + 1d4/turn | Mage (Fire) – Hellfire | Set a target within sight alight; they burn for 1d4 a turn for the next 1d4 turns. If they are already burning from one of your spells, the fires feed each other and the duration resets.
 - Feed the Fire | 1d10 / heal half | Mage (Fire) – Hellfire | Draw the heat out of a target within sight, healing yourself for half the damage (rounded down). If this kills the target, heal for the full amount instead.
@@ -993,22 +993,22 @@
 - Molten Lash | 2d6 / 1d2 burn | Mage (Fire) – Metal; Mage (Earth) – Metal | Draw out a whip of molten metal and strike a target within 15 ft, with a 1d2 chance to set them alight for 1d4 a turn until doused.
 - Iron Bulwark | Absorbs 1d20 | Mage (Fire) – Metal; Mage (Earth) – Metal | Reaction. Pull a slab of iron out of the ground between an attack and its target, blocking 1d20 damage aimed at you or an ally this turn. The slab stays standing as cover (roughly 5 ft by 5 ft) until something breaks it.
 - Hellfire Bolt | 2d6 | Mage (Fire) – Hellfire | A lance of black fire. Fire resistance and immunity don't apply, and the damage can't be reduced by shields, barriers or wards from tier 3 spells or lower.
-- Pyre of Terror | 1d6 per turn | Mage (Fire) – Hellfire | A burning shape rises behind a target. They make a wisdom save or are frightened for 1d4 turns, taking 1d6 a turn and unable to move towards you. On a pass they take 1d6 once and are otherwise unaffected.
+- Pyre of Terror | 1d6 per turn | Mage (Fire) – Hellfire | A burning shape rises behind a target. They make a WIS save or are frightened for 1d4 turns, taking 1d6 a turn and unable to move towards you. On a pass they take 1d6 once and are otherwise unaffected.
 - Pyre of Judgement | 2d6 | Mage (Fire) – Flare | Fire kindles inside a target within sight. If the target is undead, possessed or sustained by dark energy, the fire also severs whatever sustains it for one turn, and it can't regenerate, drain or be healed while it burns.
-- Ward of Ash | Absorbs 1d20 | Mage (Fire) – Flare | Reaction. Throw up a ring of clean fire between an attack and its target, blocking 1d20 damage aimed at you or an ally this turn. Anything corrupted or undead passing through takes 1d6 and must pass a strength roll to keep coming.
-- Breach | 2d6 each | Mage (Fire) – Comet | Launch up to 30 ft straight through a line of creatures or a wooden or plaster wall. Everything you pass through takes 2d6 fire and makes a dex save or is knocked prone.
+- Ward of Ash | Absorbs 1d20 | Mage (Fire) – Flare | Reaction. Throw up a ring of clean fire between an attack and its target, blocking 1d20 damage aimed at you or an ally this turn. Anything corrupted or undead passing through takes 1d6 and must pass a STR roll to keep coming.
+- Breach | 2d6 each | Mage (Fire) – Comet | Launch up to 30 ft straight through a line of creatures or a wooden or plaster wall. Everything you pass through takes 2d6 fire and makes a DEX save or is knocked prone.
 - Carry | | Mage (Fire) – Comet | Grab a willing ally within 5 ft and take them with you on your next launch this turn. Neither of you provokes attacks, and they land beside you ready to act.
 
 ## Tier 4
 - Corrode | | Mage (Fire) – Metal; Mage (Earth) – Metal | Rust races through a target's gear for 1d4 turns. Choose when casting: their weapon deals one damage die less, or their armour is halved. Non-metal gear is unaffected, and enchanted gear halves the duration.
 - Molten Cannon | 3d6 (15 ft line) | Mage (Fire) – Metal; Mage (Earth) – Metal | Spray a 15 ft line of molten metal, hitting every creature in it. The metal cools into a ridge of jagged slag that counts as difficult terrain for the rest of combat.
 - Living Armour | | Mage (Fire) – Metal; Mage (Earth) – Metal | A suit of armour you touch animates around its wearer and moves to meet incoming blows. For 1d4 turns it reduces incoming damage by 20 and grants advantage on dodge rolls. The wearer may hand you control for a single turn, letting you move them up to 10 ft.
-- Chains of Cinder | 1d12 per turn | Mage (Fire) – Hellfire | Burning chains wrap a target within sight. They take 1d12 at the start of each turn and can't move until they pass a strength roll (one attempt a turn). Anyone freeing them by hand takes 1d12 too.
+- Chains of Cinder | 1d12 per turn | Mage (Fire) – Hellfire | Burning chains wrap a target within sight. They take 1d12 at the start of each turn and can't move until they pass a STR roll (one attempt a turn). Anyone freeing them by hand takes 1d12 too.
 - Ruinous Wave | 6d12 (20 ft cone) | Mage (Fire) – Hellfire | Sweep a cone of black fire ahead of you. Anything flammable caught in it — ropes, bindings, doors, unattended gear — is destroyed outright, and creatures burn for 1d8 turns.
 - Devil's Bargain | Heal 2d10 | Mage (Fire) – Hellfire | Heal an ally within sight by burning a portion of yourself: take 1d10 damage that can't be prevented, reduced or healed for the rest of combat. Can bring a downed ally back up.
-- Trial by Fire | 3d6 / half on save | Mage (Fire) – Flare | A target makes a wisdom save. On a fail they also burn for 1d4 turns, and while burning cannot speak a lie — though they may refuse to speak at all.
+- Trial by Fire | 3d6 / half on save | Mage (Fire) – Flare | A target makes a WIS save. On a fail they also burn for 1d4 turns, and while burning cannot speak a lie — though they may refuse to speak at all.
 - Consecrate | 1d10 per turn to the corrupted | Mage (Fire) – Flare | Clean fire settles in a 20 ft radius for 1d4 turns. Undead and corrupted creatures inside take 1d10 at the start of each turn, no dark magic of tier 4 or lower can be cast inside, and nothing that dies inside can be raised.
-- Sever the Tether | | Mage (Fire) – Flare | Burn through whatever binds one thing to another. Choose a summoned creature, possessing spirit, or creature bound to another's will within sight; it makes a wisdom save or the binding is destroyed, banishing the summon or freeing the host.
+- Sever the Tether | | Mage (Fire) – Flare | Burn through whatever binds one thing to another. Choose a summoned creature, possessing spirit, or creature bound to another's will within sight; it makes a WIS save or the binding is destroyed, banishing the summon or freeing the host.
 - Impact Crater | 4d10 (10 ft) | Mage (Fire) – Comet | Launch up to 40 ft and come down hard. Everything within 10 ft of where you land takes 4d10 fire and is knocked prone, and the ground is left a smoking crater (difficult terrain, half cover for anyone inside).
 - Slipstream | | Mage (Fire) – Comet | For 3 turns, allies who move along the line of your last launch move at double speed, don't provoke attacks, and resist fire.
 - Tail of the Comet | 1d10/turn trail | Mage (Fire) – Comet | For 3 turns, every space you move through burns for 1d10 a turn, and your launches don't need a spell to trigger — you may launch 20 ft once a turn as a bonus action.
@@ -1024,7 +1024,7 @@
 - Falling Star | 6d12 (30 ft) | Mage (Fire) – Comet | Launch straight up and out of reach. You can't be targeted until your next turn, when you come down anywhere within 100 ft of where you left, dealing 6d12 fire to everything within 30 ft.
 
 ## Tier 6
-- Crucible | 5d8 (40 ft) | Mage (Fire) – Metal; Mage (Earth) – Metal | The ground within 40 ft becomes a churning pool of molten metal. Enemies carrying metal must pass a strength save or drop what they hold into it, and any enemy still in metal armour takes 1d10 at the start of each turn for 1d4 turns. It cools into a plain of solid iron, with anything dropped buried inside.
+- Crucible | 5d8 (40 ft) | Mage (Fire) – Metal; Mage (Earth) – Metal | The ground within 40 ft becomes a churning pool of molten metal. Enemies carrying metal must pass a STR save or drop what they hold into it, and any enemy still in metal armour takes 1d10 at the start of each turn for 1d4 turns. It cools into a plain of solid iron, with anything dropped buried inside.
 - Gate of Cinders | 6d10, then 4d20/turn | Mage (Fire) – Hellfire | Tear a rift open beneath the battlefield. Every creature within 40 ft takes 6d10, and the ground burns for 4d20 a turn for 1d4 turns. No creature in the burning ground can be healed by any means, and anything that dies inside can't be raised.
 - Reckoning | 5d10 (100 ft) | Mage (Fire) – Flare | Clean fire falls across a 100 ft radius, damaging every enemy. Every curse, possession, binding, summon and dark enchantment in the area is destroyed; no undead or corrupted creature can enter for a day; and nothing that dies inside can ever be raised.
 - Extinction Event | 8d12 (40 ft), then 3d10/turn | Mage (Fire) – Comet | Launch up to 200 ft and hit the ground like the end of the world. Everything within 40 ft takes 8d12 fire and is knocked prone, the ground burns for 3d10 a turn for 1d4 turns, and anything standing in the path of your launch takes half. You are stunned until the end of your next turn.
@@ -1391,7 +1391,7 @@
 ## Tier 4
 - Disguise Self | | Druid – Illusion | Disguise yourself as any other person, mimicking their voice and mannerisms perfectly.
 - Conceal Party | | Druid – Illusion | Cloak the party in an illusion, preventing ambushes and similar events. Lasts 2 hours.
-- Lesser Invisibility | | Druid – Illusion | Make a target invisible to all perception rolls below 16.
+- Lesser Invisibility | | Druid – Illusion | Make a target invisible to all PER rolls below 16.
 - Nature's Mark | | Druid – Beast Morph | Mark a target — they take double damage from beasts for 1 turn.
 - Nature's Hunt | | Druid – Beast Morph | Mark a target to be hunted. Outside towns and cities, the target suffers more attacks from wild animals.
 - Pack Leader | | Druid – Beast Morph | Allow animals to take an additional action on your turn.
@@ -1418,7 +1418,7 @@
 - Spirit Walk | | Druid – Spiritual Awakening | Detach your spirit from your physical form. Lasts one hour or until you step back into your body.
 - Banishment | | Druid – Spiritual Awakening | Force an entity to return to its home plane. Resisted on a disadvantage wisdom saving throw.
 - Marked for Reaping | +wrath stacks dmg | Druid – Wrath | Target an enemy — when hit they take extra damage equal to your stacks of wrath. Lasts 1 turn.
-- Blind Rage | | Druid – Wrath | Force a target into a bloodlust. They must make a wisdom save to resist.
+- Blind Rage | | Druid – Wrath | Force a target into a bloodlust. They must make a WIS save to resist.
 - Equinox | | Druid – Solstice | Hold both Seasons at once for 1d4+2 turns — allies regenerate, enemies rot, your damage and control both at maximum. When it ends you cannot turn the wheel for the rest of the encounter.
 - What the Cold Keeps | | Druid – Solstice | Preserve a creature, place or moment exactly as it is. It cannot be damaged, changed, healed or reached until you release it. Days, if you like.
 
@@ -1493,7 +1493,7 @@
 - Ride the storm | 3d8 | Shaman – Primordial | The current weather carries you up to 60ft through the air. Where you land, everything within 10ft takes 3d8 of that weather's element.
 - Bone storm |  | Shaman – Bone | 3d6 to enemies in 15ft; you may spend a stored bone to add its tier in d6.
 - Marrow drain |  | Shaman – Bone | 2d6 and reduce the target's max HP by that amount until they rest.
-- Ossify |  | Shaman – Bone | A target makes a strength save or is encased in its own hardening bones (held) for 1d3 turns.
+- Ossify |  | Shaman – Bone | A target makes a STR save or is encased in its own hardening bones (held) for 1d3 turns.
 - Updraft of life | 3d4 | Shaman – Feather | Heal all allies in 15ft for 3d4 and grant each 1d6 temp HP.
 - Featherlight |  | Shaman – Feather | A target takes half knockback and falling damage and gains gliding flight for 1d3 turns.
 - Nest |  | Shaman – Feather | Weave a nest that holds up to 4 creatures. A long rest in it heals fully and removes one level of exhaustion, and nothing hostile notices it unless it steps inside.
@@ -1550,7 +1550,7 @@
 - Blood Clause | | Summoner – Gilded Covenant | Take damage to heal a summon, grant it advantage, or instantly resummon a destroyed Tier 1 summon.
 
 ## Tier 2
-- Cast Them In It | | Summoner – Circle of the Waking Myth | Convince a target that a legend applies to them — the coward who breaks, the king who falls. Wisdom save or they act accordingly for 1d4 turns.
+- Cast Them In It | | Summoner – Circle of the Waking Myth | Convince a target that a legend applies to them — the coward who breaks, the king who falls. WIS save or they act accordingly for 1d4 turns.
 - Hero of the Telling | | Summoner – Circle of the Waking Myth | Summon a named local figure at their Renown. Fights as the story describes and refuses what the story forbids.
 - Summon Pack | 1d4 summons | | Summon 1d4 weak entities (beasts, spirits, constructs) with swarm behaviour.
 - Guardian Shell | | | Summon a defensive entity that draws attacks and grants cover.
@@ -1566,7 +1566,7 @@
 - Covenant Enforcer | | Summoner – Elemental Covenant | Summon a medium elemental soldier with moderate HP and damage. On hit it applies an elemental rider (burn, freeze, knockback or disarm).
 - Unstable Ground | | Summoner – Elemental Covenant | Terrain in an area near a summon becomes hazardous; enemies moving through it take damage or penalties.
 - Bound Enforcer | | Summoner – Gilded Covenant | Summon a brutal contract-bound warrior — high damage, obeys strictly but watches for loopholes. On a kill it regains HP or gains advantage.
-- Oathchain Edict | | Summoner – Gilded Covenant | Bind a creature with a command (wisdom save). It can't flee, teleport or disengage, and breaking the edict deals psychic damage.
+- Oathchain Edict | | Summoner – Gilded Covenant | Bind a creature with a command (WIS save). It can't flee, teleport or disengage, and breaking the edict deals psychic damage.
 
 ## Tier 3
 - Borrowed Faith | | Summoner – Circle of the Waking Myth | Summon a legend an NPC present genuinely believes in, at their conviction rather than local Renown. They will see it and draw conclusions.
@@ -1592,7 +1592,7 @@
 - The Monster in the Story | | Summoner – Circle of the Waking Myth | Summon a Renown 5 antagonist — the thing the tale warns about. It is hostile to everything, including you, but it knows who called it and settles that last.
 - Elder of the Deepwood | Regen 1d6 per turn | Summoner – Overgrown Conclave | Summon a massive treant warden that taunts all non-boss enemies, creates a 10 m radius of difficult terrain, and regenerates 1d6 HP per turn while rooted.
 - Reclaim What Was Taken | Heal 1d8 | Summoner – Overgrown Conclave | When a summon is destroyed, choose: heal all allies for 1d8, or create two Tier 1 vine spirits where it fell.
-- Procession of the Condemned | | Summoner – Black Reliquary | Summon multiple chained spirits, each applying stacking debuffs. Enemies trying to flee must pass a wisdom save or lose their action.
+- Procession of the Condemned | | Summoner – Black Reliquary | Summon multiple chained spirits, each applying stacking debuffs. Enemies trying to flee must pass a WIS save or lose their action.
 - Seal of Return | | Summoner – Black Reliquary | A chosen summon can't be banished, dismissed or destroyed this turn, and any damage it would take is redirected to enemies adjacent to it.
 - Titan of Rendered Flesh | | Summoner – Flesh Shaping | Summon a huge abomination with cleaving attacks that frightens enemies when it appears. Each kill grants it temporary HP and a mutation.
 - Rapid Regeneration | Regen 1d6 per turn | Summoner – Flesh Shaping | Your summons regenerate 1d6 HP per turn. Fire damage suppresses this for one round.
@@ -1607,7 +1607,7 @@
 - March of the Green Legion | | Summoner – Overgrown Conclave | For one turn, all summons gain an additional action and all terrain within range becomes difficult terrain for enemies only.
 - Domain of Root and Crown | | Summoner – Overgrown Conclave | While you remain stationary, summons don't count toward your cap and new plant summons cost no daily uses. Ends if you move.
 - March of Silent Judgment | | Summoner – Black Reliquary | For one turn all spirit summons gain an additional action, fear on hit, and movement through solid terrain.
-- Inheritance of Regret | | Summoner – Black Reliquary | When an enemy dies, heal a summon, or force a nearby enemy to pass a wisdom save or be stunned.
+- Inheritance of Regret | | Summoner – Black Reliquary | When an enemy dies, heal a summon, or force a nearby enemy to pass a WIS save or be stunned.
 - The Flawless Horror | | Summoner – Flesh Shaping | Create a custom elite summon with three mutations (or 3d100), one immunity and one passive ability (taunt, lifesteal, AoE slam). It persists for 1 hour outside combat.
 - Consume the Weak | | Summoner – Flesh Shaping | When a summon kills a creature: heal all summons, grant a free mutation, or reduce backlash damage to 0 for one turn.
 - Primal Convergence | | Summoner – Elemental Covenant | Summon multiple elementals of different types. They act independently (uncontrolled, and don't count toward your cap), elemental reactions trigger between them, and control checks for all your other summons are made at disadvantage.
@@ -1629,7 +1629,7 @@
 - Conjure Weapon | 1d8 melee / 1d6 ranged | | Quickly shape your magical energy into a weapon you are proficient with.
 - Phantom Notebook | | | Summon a notebook and quill that notes anything you dictate. Notes persist across all casts and are not lost if the book is destroyed.
 - Psionic Strike | 1d8 | | Attack a foe with the force of your and your patron's will. Cannot be dodged, though certain creatures may be immune.
-- Minor Favour | | | A target must make a wisdom save or feel as though they owe you a minor favour.
+- Minor Favour | | | A target must make a WIS save or feel as though they owe you a minor favour.
 - Doubts | | | Will a target to voice or gain a doubt in themselves or their abilities.
 - Claim | | Warlock (Demonic) – Damnation | Mark a creature. If it dies by any means while marked, you gain 2 Souls instead of 1.
 - Small Print | | Warlock (Demonic) – Damnation | Offer a creature a deal it can hear in its own language. It knows the terms are bad. It rolls wisdom anyway.
@@ -1675,7 +1675,7 @@
 ## Tier 3
 - Tripping Shot | 1d12 | | Unleash a shot of pure chaotic power; the victim suffers the effects of a trip for 1d12 turns.
 - Spectral Tentacles | 1d8 each | | Summon 1d6 tentacles to do your bidding. They last 1 hour (8 turns in combat).
-- Omen | | | Invade the dreams of a target. On a failed wisdom save you may influence their dream, but cannot speak to them directly.
+- Omen | | | Invade the dreams of a target. On a failed WIS save you may influence their dream, but cannot speak to them directly.
 - The Ledger Is Long | | Warlock (Demonic) – Damnation | Spend 3 Souls to summon a lesser fiend to fulfil a debt. It obeys strictly, resents it visibly, and departs when the debt is served.
 - Forfeiture | | Warlock (Demonic) – Damnation | A creature at or below half HP must pass wisdom or its soul is claimed early. On a failure it drops to 1 HP and you gain 3 Souls.
 - Call the Storm | 6d6 to 1d6 targets | Warlock (Demonic) | Release a stream of demonic energy into the sky, summoning a storm. For 1d6 turns, projectiles rain down, dealing 6d6 to 1d6 targets.
@@ -1719,7 +1719,7 @@
 - Cataclysm Covenant | 4× weapon | Warlock (Demonic) – War | Make a single attack. On hit, deal quadruple weapon damage, then take half the damage dealt as backlash.
 - Field of Endless War | | Warlock (Demonic) – War | For 3 turns, creatures within 10m can't be reduced below 1 HP unless killed by you. Each kill refreshes a spell slot.
 - Soulblight | 10% max HP | Warlock (Demonic) – Conquest | Deal 10% of each target's max HP to up to 1d6 targets.
-- Strength Beyond Comprehension | +10 | Warlock (Demonic) – Conquest | For 1d2 turns, all friendly combatants gain +10 to melee rolls and +10 to all damage rolls, and roll strength checks with advantage.
+- Strength Beyond Comprehension | +10 | Warlock (Demonic) – Conquest | For 1d2 turns, all friendly combatants gain +10 to melee rolls and +10 to all damage rolls, and roll STR checks with advantage.
 - Harvest Field | 6d6 AoE | Warlock (Demonic) – Death | Deal 6d6 area damage. Create a Wretch for each enemy hit, whether or not it dies.
 - March of the Dead | +15 | Warlock (Demonic) – Death | For 2 turns, Wretches gain +15 damage and act twice.
 
@@ -1757,9 +1757,9 @@
 - Soothing Touch | Heal 1d2 | Mage (Water) – Tranquil Stream | Heal a target.
 - Refresh | | Mage (Water) – Tranquil Stream | Remove one minor condition from a target.
 - Hydrate | | Mage (Water) – Tranquil Stream | Provide a day's worth of water for up to 5 people.
-- Undertow Grip | 1 Pressure | Mage (Water) – The Deep | A target within sight makes a strength save or gains 1 Pressure and has its movement halved until the end of its next turn.
+- Undertow Grip | 1 Pressure | Mage (Water) – The Deep | A target within sight makes a STR save or gains 1 Pressure and has its movement halved until the end of its next turn.
 - Fathom Sense | | Mage (Water) – The Deep | Feel the weight of every breathing creature within 30 ft, through walls and floors, for 10 minutes. You know where each one is and roughly how large it is.
-- Wet Lungs | 1d4 | Mage (Water) – The Deep | A target within sight makes a strength save or coughs up water for 1d4 damage and can't speak until the end of its next turn.
+- Wet Lungs | 1d4 | Mage (Water) – The Deep | A target within sight makes a STR save or coughs up water for 1d4 damage and can't speak until the end of its next turn.
 
 ## Tier 2
 - Spin Pool | 2d2 + 1d6/turn | | Create a small spinning pool of water under a foe, spinning them until they escape. If trapped for more than 1d4 turns, the target passes out.
@@ -1778,7 +1778,7 @@
 - Blot | | Mage (Water) – Ink | Erase a small area of text or drawing, leaving no trace.
 - Healing Stream | Heal 1d4 (AoE) | Mage (Water) – Tranquil Stream | Create a stream of water that heals all allies within a 10 ft radius.
 - Purify Water | | Mage (Water) – Tranquil Stream | Cleanse a body of water, making it safe to drink.
-- Crush Depth | 2 Pressure | Mage (Water) – The Deep | A target within sight makes a strength save or gains 2 Pressure. On a pass it gains 1.
+- Crush Depth | 2 Pressure | Mage (Water) – The Deep | A target within sight makes a STR save or gains 2 Pressure. On a pass it gains 1.
 - Sealed Hatch | | Mage (Water) – The Deep | Press something shut: a door, a lid, a hatch, or a bleeding wound. It holds against anything short of strength 20 until you release it, and a sealed wound stops bleeding.
 
 ## Tier 3
@@ -1796,7 +1796,7 @@
 - Ink Shield | Absorbs 1d20 | Mage (Water) – Ink | Create a shield of ink blocking up to 1d20 damage to you or an ally this turn.
 - Mending Waters | Heal 2d4 | Mage (Water) – Tranquil Stream | Heal a target and cure one condition such as poison or disease.
 - Protective Bubble | | Mage (Water) – Tranquil Stream | Create a bubble of water around a target, granting immunity to the next status condition they would receive.
-- Drown on Dry Land | 2d8 per turn | Mage (Water) – The Deep | Fill a target's lungs. At the start of each of its turns it takes 2d8 and can't speak, and it makes a strength save; the water clears on a pass. Creatures that don't breathe are immune.
+- Drown on Dry Land | 2d8 per turn | Mage (Water) – The Deep | Fill a target's lungs. At the start of each of its turns it takes 2d8 and can't speak, and it makes a STR save; the water clears on a pass. Creatures that don't breathe are immune.
 - Buckle | 2 Pressure | Mage (Water) – The Deep | Crush a target's armour or shield. It gains 2 Pressure and loses 1d4 defence until the gear is repaired. Non-magical shields simply fold.
 
 ## Tier 4
@@ -1807,15 +1807,15 @@
 - Frozen Steps | | Mage (Water) – Cold | Allow a target's steps to freeze the ground beneath them.
 - Icy Shield | | Mage (Water) – Cold | Create a shield of ice protecting the caster from 15 damage per hit for 1d4 turns.
 - Mud Wall | | Mage (Water) – Mud; Mage (Earth) – Mud | Create a wall of mud up to 15 ft tall and 20 ft wide.
-- Quagmire | | Mage (Water) – Mud; Mage (Earth) – Mud | Turn a 20 ft radius into deep mud, halving movement speed and imposing disadvantage on dexterity saves.
+- Quagmire | | Mage (Water) – Mud; Mage (Earth) – Mud | Turn a 20 ft radius into deep mud, halving movement speed and imposing disadvantage on DEX saves.
 - Mud Clone | | Mage (Water) – Mud; Mage (Earth) – Mud | Create a mud clone of yourself that can take one action per turn and lasts 1d4 turns.
 - Tattoo of Disguise | | Mage (Water) – Ink | The bearer may alter their voice or physical appearance for 1 hour. The tattoo lasts a day but becomes permanent if reapplied daily for two weeks. The race shown on the tattoo is the one they can disguise as; it must be at least palm-sized.
-- The Brand | 2d12 / half on save | Mage (Water) – Ink | Target makes a wisdom save. On a fail they are marked with a tattoo of your choice. Lasts up to 2 weeks.
+- The Brand | 2d12 / half on save | Mage (Water) – Ink | Target makes a WIS save. On a fail they are marked with a tattoo of your choice. Lasts up to 2 weeks.
 - Tattoo of Magical Barrier | | Mage (Water) – Ink | The bearer may halve incoming damage — or negate it entirely if from a tier 3 or lower spell. Triggers twice per day. Lasts 3 days; permanent if reapplied every three days for 3 weeks. Must be placed on the back or chest.
-- Rapid River | 3d4 / half on save | Mage (Water) – Tranquil Stream | Target makes a dex save — damage is halved on a success. On a fail the target is also stunned.
+- Rapid River | 3d4 / half on save | Mage (Water) – Tranquil Stream | Target makes a DEX save — damage is halved on a success. On a fail the target is also stunned.
 - Veil of Water | Heal 1d4 per turn | Mage (Water) – Tranquil Stream | Wrap a target in a thin veil of water that heals them each turn. You may only maintain one at a time. Max 10 turns.
 - Spawning Pool | | Mage (Water) – Tranquil Stream | Create a small pool from which aquatic life may emerge. Hostile creatures target foes first.
-- Abyssal Weight | 1 Pressure/turn (20 ft) | Mage (Water) – The Deep | For 3 turns, every enemy in a 20 ft area gains 1 Pressure at the start of its turn. Flying creatures in the area fall, and anything that enters makes a strength save or is knocked prone.
+- Abyssal Weight | 1 Pressure/turn (20 ft) | Mage (Water) – The Deep | For 3 turns, every enemy in a 20 ft area gains 1 Pressure at the start of its turn. Flying creatures in the area fall, and anything that enters makes a STR save or is knocked prone.
 - Implode | 2d8 per stack | Mage (Water) – The Deep | Release all the Pressure on one target at once. It takes 2d8 per stack it carried, and the stacks are removed.
 - Benthic Calm | | Mage (Water) – The Deep | For an hour, you and up to five allies breathe water, ignore Pressure and crushing effects, and move through deep water without penalty.
 
@@ -1829,12 +1829,12 @@
 - Tattoo of Resistance | | Mage (Water) – Ink | Grants resistance to one damage type (physical, cold, fire, etc) for 3 hours; permanent if applied to the same place every day for a month. Covers one limb of the recipient's choice.
 - Tattooed Sheath | | Mage (Water) – Ink | Store a weapon (magical or otherwise) within the tattoo, summoned and dismissed via a command word. Must be at least half the weapon's dimensions. Lasts 2 days; permanent if reapplied every 2 days.
 - Water Sanctuary | | Mage (Water) – Tranquil Stream | Designate a body of water. For the next day, any friendly character fully submerged can breathe normally and is invisible to creatures outside the water.
-- Ebb and Flow | 1d20 + 10 / half on save | Mage (Water) – Tranquil Stream | Targets make a wisdom save. On a fail they are stunned and take full damage. On a pass the damage is halved and they aren't stunned.
+- Ebb and Flow | 1d20 + 10 / half on save | Mage (Water) – Tranquil Stream | Targets make a WIS save. On a fail they are stunned and take full damage. On a pass the damage is halved and they aren't stunned.
 - Hadal Zone | 2 Pressure/turn (30 ft) | Mage (Water) – The Deep | For 1d4+1 turns, a 30 ft area carries the weight of the deepest trench. Enemies inside gain 2 Pressure a turn, can't stand up once prone, and move no more than 5 ft a turn.
-- Leviathan's Hold | 3d12 per turn | Mage (Water) – The Deep | Something vast closes around a single target. It is restrained and takes 3d12 at the start of each of its turns; it may make a strength save at disadvantage once a turn to break free.
+- Leviathan's Hold | 3d12 per turn | Mage (Water) – The Deep | Something vast closes around a single target. It is restrained and takes 3d12 at the start of each of its turns; it may make a STR save at disadvantage once a turn to break free.
 
 ## Tier 6
-- Inferno Steam | 5d10 AoE | Mage (Water) – Steam; Mage (Fire) – Steam | Create an area of superheated steam in a 40 ft radius. Creatures must make a wisdom save or be blinded for 1d4 turns.
+- Inferno Steam | 5d10 AoE | Mage (Water) – Steam; Mage (Fire) – Steam | Create an area of superheated steam in a 40 ft radius. Creatures must make a WIS save or be blinded for 1d4 turns.
 - Blizzard | 1d20 + 1d4/turn / 1d2 freeze | Mage (Water) – Cold | Create blizzards around you. All targets inside take damage at the start and per turn, with a 1d2 chance to freeze.
 - Mudstorm | 5d8 AoE | Mage (Water) – Mud; Mage (Earth) – Mud | Summon a storm of mud covering a 40 ft radius, dealing damage and causing difficult terrain for 1d4 turns.
 - Tattoo Surge | | Mage (Water) – Ink | All friendly tattoos work at twice efficiency for 1 hour (10 combat turns) — resistance becomes immunity, for example. Mundane tattoos on friendly targets become animated (a snake tattoo produces an inky snake connected to its owner).

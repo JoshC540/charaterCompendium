@@ -29,6 +29,10 @@
   // roll-under stats, lower is better: a roll succeeds on a d20 of the stat or more. A natural 1 fails, a natural 20 succeeds.
   const pRoll = need => clamp((21 - need) / 20, 0.05, 0.95);
   const pDodge = dodge => dodge == null ? 0 : pRoll(dodge);
+  // a dodge is a reaction after a hit: pass and it does no damage, fail and it does double. Worth it only at even odds or
+  // better, so a creature dodges when its Dodge passes half the time or more. What a hit is worth, dodged or not:
+  const willDodge = dodge => dodge != null && pDodge(dodge) >= 0.5;
+  const dodgeMult = dodge => willDodge(dodge) ? 2 * (1 - pDodge(dodge)) : 1;
 
   const AREA_RE = /\b(every|everyone|each creature|all creatures|cone|line|area|within \d+ ft|in its space|burst|wave|aura)\b/i;
   const RANGED_RE = /\brange \d+/i;
@@ -141,23 +145,27 @@
       if (L) L(`${atk.name} → ${tgt.name}: ${what} ${amount}${tgt.cur ? ` (${tgt.cur} left)` : ', down'}`);
       if (!tgt.cur) tgt.down = true;
     };
-    // a single attack roll: hit, then the target's Dodge (one a round), then Min hit (weapon hits only)
+    // a single attack roll: hit, then the target's Dodge (one a round, when the odds are even or better: a pass takes
+    // nothing, a fail takes double), then Min hit (weapon hits only)
     const strike = (atk, tgt, h, weapon) => {
       const need = hitStatFor(atk, h) + (tgt.defence || 0);
       const r = 1 + Math.floor(R() * 20);
       const hit = r === 20 || (r !== 1 && r >= need);
       if (!hit) { if (L) L(`${atk.name} → ${tgt.name}: miss`); return false; }
       const crit = opt.crits && r === 20;
-      if (tgt.dodge != null && tgt.dodges < opt.dodges) {
+      let failed = false;
+      if (willDodge(tgt.dodge) && tgt.dodges < opt.dodges) {
         tgt.dodges++;
         const dr = 1 + Math.floor(R() * 20);
         if (dr === 20 || (dr !== 1 && dr >= tgt.dodge)) { if (L) L(`${atk.name} → ${tgt.name}: dodged`); return false; }
+        failed = true;
       }
       let dmg = atk.side === 'party' ? partyDamage(atk, R, crit) : hitRoll(h, R, crit);
+      if (failed) dmg *= 2;
       if (atk.side === 'foe' && atk.swarm && atk.cur < atk.hp / 2) dmg = Math.floor(dmg / 2);
       if (atk.side === 'party' && tgt.swarm) dmg = Math.floor(dmg / 2);
       if (weapon && dmg < (tgt.minHit || 0)) { if (L) L(`${atk.name} → ${tgt.name}: ${dmg} doesn’t beat Min hit ${tgt.minHit}`); return true; }
-      harm(atk, tgt, dmg, crit ? 'critical' : 'hit');
+      harm(atk, tgt, dmg, (crit ? 'critical' : 'hit') + (failed ? ' (failed dodge, double)' : ''));
       return true;
     };
     const partyDamage = (a, R2, crit) => {
@@ -165,15 +173,13 @@
       const x = Math.round(a.dmgAvg * (0.5 + R2())) * (crit ? 2 : 1);
       return Math.max(1, x);
     };
-    // an area hit: no attack roll; each target in it (up to opt.area) halves the damage with a Dodge roll
+    // an area hit: no attack roll and no dodging; each target in it (up to opt.area) takes the damage
     const blast = (atk, h) => {
       const t = alive('party');
       for (let k = t.length - 1; k > 0; k--) { const j = Math.floor(R() * (k + 1)); [t[k], t[j]] = [t[j], t[k]]; }
       const dmg0 = hitRoll(h, R, false);
       for (const tgt of t.slice(0, opt.area)) {
-        let dmg = dmg0;
-        if (tgt.dodge != null) { const dr = 1 + Math.floor(R() * 20); if (dr === 20 || (dr !== 1 && dr >= tgt.dodge)) dmg = Math.floor(dmg / 2); }
-        harm(atk, tgt, dmg, 'area');
+        harm(atk, tgt, dmg0, 'area');
       }
     };
     const actValue = (f, a) => a.hits.reduce((x, h) => x + hitAvg(h) * (h.area ? Math.min(opt.area, alive('party').length) : 0.55), 0);
@@ -287,7 +293,7 @@
   }
   // chance a hit of average A (rolled 0.5A–1.5A) beats Min hit m
   const mhf = (A, m) => !m ? 1 : A <= 0 ? 0 : clamp((1.5 * A - m) / A, 0, 1);
-  const land = (hit, def, dodge) => pRoll(hit + def) * (1 - pDodge(dodge));
+  const land = (hit, def, dodge) => pRoll(hit + def) * dodgeMult(dodge);
   // power = √(damage it lands a round × HP it takes to bring down); n of the same thing is n× the power
   function powerOf(dpr, hpEff) { return Math.sqrt(Math.max(0, dpr) * Math.max(0, hpEff)); }
   const calCache = new WeakMap();
@@ -313,7 +319,7 @@
   // one creature's power against the standard adventurer of a party worth K, and the median creature's at the same K
   function powerVs(spec, K, cv) {
     const L = K < 2 ? 0 : K / 4, S = stdStats(L), A = calibrate(cv, L), p = profile(spec);
-    const on = pRoll((p.hit === 99 ? 10 : p.hit) + S.defence) * (1 - pDodge(S.dodge) / p.hits);   // one Dodge a round, so only one of several hits can be dodged
+    const on = pRoll((p.hit === 99 ? 10 : p.hit) + S.defence) * (1 - (1 - dodgeMult(S.dodge)) / p.hits);   // one Dodge a round, so only one of several hits is dodged
     const taken = land(S.hit, spec.defence, spec.dodge) * mhf(A, spec.minHit) * (spec.swarm ? 0.5 : 1);
     return powerOf(p.dpr * on, spec.hp / Math.max(0.01, taken));
   }
@@ -496,8 +502,8 @@
           el('button', { type: 'button', class: 'mini', onclick: () => { L.opt = { ...OPT0 }; save(); render(); } }, 'Back to the defaults')),
         el('ul', { class: 'lab-rules' },
           el('li', {}, 'An attack hits on a d20 of the attacker’s Melee, Ranged or Casting or more, plus the target’s Defence. A natural 1 misses and a natural 20 hits.'),
-          el('li', {}, 'A hit can be dodged with a d20 of the target’s Dodge or more, once a round. Weapon damage under the target’s Min hit doesn’t count.'),
-          el('li', {}, 'Area attacks don’t roll to hit. Each adventurer caught makes a Dodge roll to halve the damage, and Min hit doesn’t apply.'),
+          el('li', {}, 'A hit can be dodged, once a round, with a d20 of the target’s Dodge or more: a pass takes no damage, a fail takes double. Everyone here dodges only when their Dodge passes at least half the time (Dodge 11 or better). Weapon damage under the target’s Min hit doesn’t count.'),
+          el('li', {}, 'Area attacks don’t roll to hit and can’t be dodged. Each adventurer caught takes the damage, and Min hit doesn’t apply.'),
           el('li', {}, 'Monsters use their best ready attack each turn: a Multiattack, a recharge ability once it’s back, a once-a-fight ability. Tempo adds single attacks at the end of the round, a Boss gets one more, and a Solo creature hits back once a round at whoever hit it.'),
           el('li', {}, 'Alpha, Boss and Minion change the numbers as the templates say. A swarm takes half damage from single-target hits and deals half once it’s below half HP.'),
           el('li', {}, 'Adventurers make one attack a turn. An adventurer at 0 HP is down for the rest of the fight. Initiative is random.'),

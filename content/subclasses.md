@@ -25,7 +25,7 @@ The commander is a soldier who has proven particularly adept at reading the ebbs
 - **Inspiring Presence.** To have a commander present does a lot to ease the nerves of soldiers. All nearby friendly combatants are immune to the charm, fear and terror effects.
 - **Rally Me.** When the odds are unfavourable you know how to rally your forces. When you use this ability (up to 3 times a fight), all allies who withdraw to you gain +5 defence and +5 to attack rolls when near you for the next 1d5 turns.
 - **Commanding Presence.** You emit a level of confidence that inspires those weaker than you to follow with little to no question, allowing you to quickly rally a fighting force. You can also speak louder than the average person shouts, if you wish.
-- **Right Approach.** Upon passing an intelligence check, you gain a better understanding of the threat you face and your best approaches to it — what they are weak to, which troops are best suited to the task, etc.
+- **Right Approach.** Upon passing an INT check, you gain a better understanding of the threat you face and your best approaches to it — what they are weak to, which troops are best suited to the task, etc.
 - **Follow My Lead.** Every attack made after yours that hits the same target you struck that turn deals an additional 5 damage and grants the attacker 1d4 temporary health.
 
 ## Horseman
@@ -52,21 +52,21 @@ Field medics are responsible for ensuring that none of their fellow warriors go 
 
 Swordsmen train with their blades until they become an extension of themselves. They are suited to both group and single combat, making them desirable to adventuring parties and military groups alike.
 
-- **Improved Dodge.** When you dodge you may attempt to trip (dex save) or disarm (strength save) the attacker.
+- **Improved Dodge.** When you dodge you may attempt to trip (DEX save) or disarm (STR save) the attacker.
 - **Perfect Strikes.** Every successive hit on a target increases your crit range on that target until you land a crit or miss. The minimum crit value you can reach is 10.
 - **Parry.** In place of a dodge you may attempt a parry: roll within one of the attacker's melee roll. On a success you deal your damage + the damage that attack would have done back to them; on a fail you take double damage.
 - **Second Slice.** Every second turn you can make an additional attack that deals half damage.
-- **Dismember.** When you critically strike a foe, you deal an additional 2d12 damage, and if the victim fails a strength check you chop off one of their limbs (or may deal an extra 10 damage).
+- **Dismember.** When you critically strike a foe, you deal an additional 2d12 damage, and if the victim fails a STR check you chop off one of their limbs (or may deal an extra 10 damage).
 
 ## Bulwark
 
 Bulwarks are walking walls — difficult to hit for any meaningful damage and skilled at enduring vast amounts of abuse until others can clear the attackers. They are the anvil for the hammer to strike against.
 
-- **I Am the Shield.** When wearing heavy armour you gain temp hp equal to half your max hp; you can refresh this once a turn.
-- **Anvil.** You gain +25 max hp and your min hit value is doubled (if applicable), letting you take greater damage and hold out longer.
+- **I Am the Shield.** When wearing heavy armour you gain temp HP equal to half your max HP; you can refresh this once a turn.
+- **Anvil.** You gain +25 max HP and your min hit value is doubled (if applicable), letting you take greater damage and hold out longer.
 - **Shields Are Weapons Too.** Your shields deal damage equal to a sword of the same tier, letting bulwarks fight solely with shields. Shields also have a 3 in 4 chance to stun or stagger.
-- **Turtle Mode.** You lose the ability to dodge or Squash for 2 turns but triple your temp hp. Only usable in combat and when not already in turtle mode; you can exit at any time, losing the additional temp hp.
-- **Squash.** Fall atop a foe, dealing damage equal to your temp hp + your min hit value. 1d4 recharge time.
+- **Turtle Mode.** You lose the ability to dodge or Squash for 2 turns but triple your temp HP. Only usable in combat and when not already in turtle mode; you can exit at any time, losing the additional temp HP.
+- **Squash.** Fall atop a foe, dealing damage equal to your temp HP + your min hit value. 1d4 recharge time.
 
 ## Warbreaker
 sixth: yes
@@ -77,34 +77,34 @@ Every other soldier is trained to hold a line. The warbreaker is trained to find
 
 - **Break the Line.** Hold the Line works in reverse against enemies. Any foe adjacent to you loses all formation, leadership and adjacency bonuses, including their own line bonuses and any buffs granted by a commanding ally. This applies whether or not you attack them.
 - **Kill the Head.** You automatically identify the ranking figure of any enemy force on sight, as the Hunter does. You gain +4 melee against them and they cannot be shielded, guarded or interposed for — bodyguards, taunts and protective abilities do not prevent you reaching them.
-- **Rout.** When you fell an enemy in view of their allies, every enemy that witnessed it rolls a wisdom save or is Shaken until the end of their next turn: disadvantage on attacks, and they cannot advance toward you. Enemies who watch their leader fall save at disadvantage.
-- **Through the Ranks.** Moving between enemies does not provoke attacks, and you may move through any space occupied by an enemy of your size or smaller, forcing a strength save or knocking them prone as you pass.
+- **Rout.** When you fell an enemy in view of their allies, every enemy that witnessed it rolls a WIS save or is Shaken until the end of their next turn: disadvantage on attacks, and they cannot advance toward you. Enemies who watch their leader fall save at disadvantage.
+- **Through the Ranks.** Moving between enemies does not provoke attacks, and you may move through any space occupied by an enemy of your size or smaller, forcing a STR save or knocking them prone as you pass.
 - **No Army Stands Forever (1/day).** Declare a formation broken. For 1d4+1 turns, no enemy within sight may benefit from any ally-granted bonus, issue or receive orders, or take reactions to protect one another. Every enemy fights as an individual, and you gain an additional attack action each turn for the duration.
 
 # Berserker
 class: Berserker
 
-- **Greater Bloodlust.** You can drop to half hp as a bonus action; this hp loss is imbued into your next normal attack.
+- **Greater Bloodlust.** You can drop to half HP as a bonus action; this HP loss is imbued into your next normal attack.
 - **Two-handed Combat Proficiency.** You can dual wield your weapons, making two attacks a turn, one with each weapon.
 
 ## Path of the Divine
 
 The path of the divine berserker uses their rage to reach a higher plane of thought and power, reaching towards enlightenment with each rage — some seem almost tranquil while raging. Forces of the divine smile upon these warriors, and in exchange for slaying the undead, the foes of the divine, reward them with greater health and strength.
 
-- **Divine Bloodlust (Passive).** The first time you hit 50% and/or 25% hp, you may enter a standard rage, or harness the divine to heal back to full hp and remove all current status effects.
+- **Divine Bloodlust (Passive).** The first time you hit 50% and/or 25% HP, you may enter a standard rage, or harness the divine to heal back to full HP and remove all current status effects.
 - **Clarity Through Destruction.** Upon killing a foe, you gain advantage on your next non-combat roll, stacking up to 2 advantages on a roll.
 - **Blessed Strike.** Three times a combat, your weapon attack is blessed, dealing magic damage with +10 damage.
-- **Favoured by the Divine.** When you slay an undead foe, gain 5 stacking temp hp and +2 to your next melee roll.
-- **Shoulder to Lean On.** Once per combat, channel divine power to swap current hp values (excluding temp hp) with a party member.
+- **Favoured by the Divine.** When you slay an undead foe, gain 5 stacking temp HP and +2 to your next melee roll.
+- **Shoulder to Lean On.** Once per combat, channel divine power to swap current HP values (excluding temp HP) with a party member.
 
 ## Path of the Bloodlust
 
 Bloodlust berserkers live for one thing and one thing only: glorious carnage. They seek to spill the blood of all who stand in their way and grow stronger with each blow. There are numerous records of these berserkers dying at the end of combat as their hearts simply stop.
 
-- **Blood Spilt (Passive).** Gain 1 stack each time you successfully attack an enemy or are hit. Spend stacks for +1 damage each, 1 hp of healing per 2 stacks, or 10 stacks for a blood-chilling shout that forces all combatants to save or attempt to flee combat. At 15 stacks you go down at the end of combat; at 30 you die at the end of combat.
+- **Blood Spilt (Passive).** Gain 1 stack each time you successfully attack an enemy or are hit. Spend stacks for +1 damage each, 1 HP of healing per 2 stacks, or 10 stacks for a blood-chilling shout that forces all combatants to save or attempt to flee combat. At 15 stacks you go down at the end of combat; at 30 you die at the end of combat.
 - **One with the Blade.** Advantage on all melee rolls and disadvantage on all ranged rolls.
 - **There Is Always a Voice Yelling in My Head.** You are almost immune to effects that target the mind — there's not much there to target.
-- **Down to My Level.** Once per combat, bring a targeted non-boss enemy down to your hp value in one crushing blow.
+- **Down to My Level.** Once per combat, bring a targeted non-boss enemy down to your HP value in one crushing blow.
 - **One More Time for Those Who Have Fallen in My Name.** If you go down, deal XdY damage to a targeted enemy — X = number of dead combatants, Y = your total weapon damage per turn.
 
 ## Path of the Slayer
@@ -112,7 +112,7 @@ Bloodlust berserkers live for one thing and one thing only: glorious carnage. Th
 A slayer lives and breathes for combat and for striking down anything in their path. They are warriors who know no fear and fight to their last breath, never retreating.
 
 - **Going Down Swinging (Passive).** Your death saves become attack rolls with the same rule as death saves (11+ to pass). You fight even as your body fails you.
-- **Edge of Rage.** You begin berserking at 75% hp. Attacks deal x3 damage below 10% hp and x4 damage while on death saves.
+- **Edge of Rage.** You begin berserking at 75% HP. Attacks deal x3 damage below 10% HP and x4 damage while on death saves.
 - **Fearless Beyond Sense.** Immune to terror and fear, at the cost of being unable to disengage the moment you berserk.
 - **The Bigger They Are.** If a foe is taller than you, all your attacks once you berserk deal an additional 10 damage.
 - **Battle Roar.** Once per combat, unleash a primal roar: all allies gain +1d3 to melee for 1d4 turns, and enemies either flee or gain the vulnerable status for 3 turns.
@@ -123,15 +123,15 @@ Path of the beast berserkers revert to a more primal state, choosing the beast t
 
 - **Beastly Soul (Passive).** Choose your beast once; it cannot be changed. It shapes all abilities in this subclass and grants +2 to its stat: **Boar** (Strength), **Snake** (Dex), **Dolphin** (Intelligence), **Owl** (Wisdom), **Hawk** (Perception), **Panda** (Charisma). Other creatures allowed with DM approval.
 - **Empowered Strikes.** Your first attack each combat triggers your animal effect; after that, all hits have a chance to trigger it.
-  - Boar: stun and stagger on a failed strength check
+  - Boar: stun and stagger on a failed STR check
   - Snake: poison and slow (−1 initiative position)
   - Dolphin: +3 damage and a 1d6 chance to disarm
   - Owl: advantage on your next roll and +2 damage for the next person to attack this target
   - Hawk: +1 initiative position and a guaranteed pass on your next dodge roll
-  - Panda: the foe cannot target you for 1d3 turns, and you heal 1d3 hp
+  - Panda: the foe cannot target you for 1d3 turns, and you heal 1d3 HP
 - **Spirit Animal.** Manifest a spectral copy of your beast that accompanies you and can do whatever its natural version can, but you lose access to Empowered Strikes.
 - **Primal Rage.** You may berserk whenever you wish, gaining advantage on dex, str and melee rolls but disadvantage on all other rolls.
-- **Animalistic Charms.** Your beast grants advantage on certain charisma rolls — Boar: intimidation · Snake: deception · Dolphin: information gathering · Owl: defending against charisma checks · Hawk: charming · Panda: all charisma.
+- **Animalistic Charms.** Your beast grants advantage on certain CHA rolls — Boar: intimidation · Snake: deception · Dolphin: information gathering · Owl: defending against CHA checks · Hawk: charming · Panda: all charisma.
 
 ## Path of the Merciful
 
@@ -155,7 +155,7 @@ Those who survive fighting alongside one tend to describe the experience in the 
 - **Everything In Reach.** While in Blood Rage, every melee attack you make strikes all creatures adjacent to you, not only your target. This does not distinguish between friend and foe.
 - **Sunder.** Your attacks damage terrain, cover, structures and held equipment as readily as flesh. You ignore all armour, shields and non-magical barriers entirely — walls, doors, barricades and siege works included. Weapons that block your strike are destroyed on a failed roll by their wielder.
 - **Deeper Still.** Blood Rage gains a second threshold. Below 25% HP, damage out is tripled rather than doubled and damage in is quartered. You cannot voluntarily leave Blood Rage while below this threshold, and you cannot be healed above 50% during combat by any means.
-- **The Ground Gives (3/combat).** Strike the earth instead of a target. Everything within 10m is knocked prone on a failed strength save and the area becomes difficult, broken terrain permanently. Indoors, this may bring down floors, ceilings or supports at GM discretion.
+- **The Ground Gives (3/combat).** Strike the earth instead of a target. Everything within 10m is knocked prone on a failed STR save and the area becomes difficult, broken terrain permanently. Indoors, this may bring down floors, ceilings or supports at GM discretion.
 - **Ruin (1/day).** On entering Blood Rage, sustain it for 1d4+2 turns regardless of your HP. For the duration you cannot be reduced below 1 HP, your reach extends to 5m, and every turn you act the surrounding area degrades further — cover destroyed, structures collapsing, ground opening. When it ends you drop to 1 HP and cannot act on your next turn.
 
 # Gladiator
@@ -181,9 +181,9 @@ Switching weapons.
 A gladiator who has earned or taken their freedom is often called a rudiarius. They remain highly skilled fighters after leaving the pits, and those who keep fighting are dangerous opponents and often fan favourites. They fight with whatever weapon is closest to hand, with deadly effectiveness and practised ease.
 
 - **Final Blow (Active).** Strike with your current weapon for +5 damage; the weapon breaks.
-- **Final Blow (Passive).** When unarmed and hit by a melee weapon, you may try to seize it (contested strength roll; you take 5 damage pass or fail).
+- **Final Blow (Passive).** When unarmed and hit by a melee weapon, you may try to seize it (contested STR roll; you take 5 damage pass or fail).
 - **First Strike (evolves at 10 and 25 unique weapons).** Your first attack with a new weapon deals +25% damage (→ 50% at evolution 1, → 100% at evolution 2). Applies only to the first attempt, even on a miss.
-- **Disarming Strike.** Twice per combat, attack an opponent's weapon instead; on a failed strength check they drop it.
+- **Disarming Strike.** Twice per combat, attack an opponent's weapon instead; on a failed STR check they drop it.
 - **Knockout Blow (replaces Follow Up).** After striking a target, you may strike the head (melee check). On a hit they take 1d4 damage with a 1d2 chance to be knocked out for 1d6 turns. On a fail, the target gains advantage against you next turn.
 - **Better Improvised Weapons.** Improvised weapons deal 1d4 instead of 1d2.
 
@@ -192,19 +192,19 @@ Hand-to-hand and grappling.
 
 - **Brawler.** Advantage on all unarmed attacks. Unarmed attacks deal 1d4 with a 1d4 chance to stun. On a 19 or 20, break one of the target's bones (−1 strength).
 - **Flurry of Blows.** Three times per combat, make 1d6 unarmed attacks against a target.
-- **Skilled Grappler.** Contested strength roll; on success the target is grappled to the ground. All combatants have advantage against the grappling pair. The target makes strength rolls at disadvantage to escape, and you gain advantage on unarmed strikes against them.
-- **Chokehold.** With a foe grappled, maintain a chokehold for 3 turns and they black out (if they need oxygen). They make strength saves to escape meanwhile.
+- **Skilled Grappler.** Contested STR roll; on success the target is grappled to the ground. All combatants have advantage against the grappling pair. The target makes STR rolls at disadvantage to escape, and you gain advantage on unarmed strikes against them.
+- **Chokehold.** With a foe grappled, maintain a chokehold for 3 turns and they black out (if they need oxygen). They make STR saves to escape meanwhile.
 - **Catch.** Toss your equipped weapon at a target and roll a d2: on a 1 it stuns for a turn, on a 2 it deals half its weapon damage. You may then attempt to grapple the target as a follow-up.
 
 ## Gallus
 Heavy armour, sponging hits.
 
 - **Iron Discipline (Passive).** Armour gains extra bonuses:
-  - Light: +1 defence, +10 temp hp
-  - Medium: +3 defence, +20 temp hp
-  - Heavy: +5 defence, reduce all damage by 3 (stacks), +30 temp hp, and you cannot be knocked prone
+  - Light: +1 defence, +10 temp HP
+  - Medium: +3 defence, +20 temp HP
+  - Heavy: +5 defence, reduce all damage by 3 (stacks), +30 temp HP, and you cannot be knocked prone
 - **Juggernaut Stride.** Move through enemy spaces (they must dodge or be shoved aside). In heavy armour: **Trample** deals 1d6 + (20 − STR) to anyone you pass through; **Sundering Step** destroys light weapons/shields in your path on a crit.
-- **Gladiator's Bulwark (Reaction).** When hit, reduce damage by half your defence bonus (min 1) in heavy armour. If damage is reduced to 0, breaks your armour, or only hits temp hp, counterattack automatically for 1d8 + current temp hp.
+- **Gladiator's Bulwark (Reaction).** When hit, reduce damage by half your defence bonus (min 1) in heavy armour. If damage is reduced to 0, breaks your armour, or only hits temp HP, counterattack automatically for 1d8 + current temp HP.
 - **Arena-Crushing Onslaught.** Once per combat, enter Titan Mode for 3 turns: strikes deal +1d12 but cost −2 to dex, dodge and disengage that turn; you cannot be slowed, grappled or moved against your will; at the end, smash the ground (all foes DEX save or prone).
 - **Blood and Sand.** Each time you block/ignore damage, gain 1 Favour (max 10; 2 per instance in an arena). Spend 5 to heal 1d8 HP, or 10 to bellow a war cry giving all foes −2 attack next turn.
 
@@ -226,9 +226,9 @@ A gladiator who has stood on the sands long enough that the crowd knows their na
 
 Free or bonded, retired or still bleeding for coin, they never stop being the champion — the name follows them out of the arena and into every tavern, court and battlefield they walk onto.
 
-- **Name Known.** Any humanoid who can see you recognises you. Pit Fighter increases to +4 against humanoid foes, and on first sight each enemy rolls a wisdom save or loses their first action of combat to hesitation. Enemies who have witnessed you win before save at disadvantage.
+- **Name Known.** Any humanoid who can see you recognises you. Pit Fighter increases to +4 against humanoid foes, and on first sight each enemy rolls a WIS save or loses their first action of combat to hesitation. Enemies who have witnessed you win before save at disadvantage.
 - **Call Out.** Challenge a single enemy as a free action. If they accept, you gain advantage on all rolls against them and any of their allies who interfere are Shaken by the crowd's contempt. If they refuse, they and every enemy who saw the refusal take -2 to all rolls until the end of combat.
-- **Play to the Crowd.** Any onlookers — audience, townsfolk, even the enemy's own rank and file — can be turned. Make a combined melee and charisma roll to sway a watching group: they may cheer you, refuse to intervene, or turn on their own side outright. Usable once per gathering of witnesses.
+- **Play to the Crowd.** Any onlookers — audience, townsfolk, even the enemy's own rank and file — can be turned. Make a combined melee and CHA roll to sway a watching group: they may cheer you, refuse to intervene, or turn on their own side outright. Usable once per gathering of witnesses.
 - **The Champion Does Not Fall (1/combat).** When reduced to 0 HP in view of witnesses, you remain standing at 1 HP and immediately take an additional turn. Any enemy who watched this happen must save or be Shaken for the remainder of combat.
 - **Undefeated (1/day).** Declare a fight yours. For 1d4+2 turns you cannot be flanked, surrounded or attacked by more than two enemies at once — the rest hold back to watch — and every foe you fell in that time grants you an additional attack action for the remainder of the duration. Ends early if you flee or refuse a challenge.
 
@@ -245,7 +245,7 @@ Hail of blades wardancers are a storm of steel on the battlefield, seeming to st
 - **Punishing Parry.** When you parry, make an attack roll dealing half damage to the attacker.
 - **Cleaving Strikes.** Your attacks also hit the targets adjacent to your target, for half damage.
 - **Swift Strikes.** Twice per combat, strike 1d4 targets per attack roll. Out of combat, you can quickly interact with several objects at rapid speed.
-- **Live by the Blade, Die by the Blade.** Below 20 hp, gain an additional attack action per turn. As you enter death saves you may make one attack against a nearby foe before going prone.
+- **Live by the Blade, Die by the Blade.** Below 20 HP, gain an additional attack action per turn. As you enter death saves you may make one attack against a nearby foe before going prone.
 - **Reflective Movement.** An unused bonus action at the end of your turn becomes an automatic basic parry against the next attack. Out of combat, you roll with advantage to resist traps you trigger.
 
 ## Maiming
@@ -256,13 +256,13 @@ Hail of blades wardancers are a storm of steel on the battlefield, seeming to st
 - **Maim (Passive).** Successful attacks give you a stack of maim (max 25), consumed by other abilities. Stacks beyond 25 convert to +1 damage on your next attack.
 - **Severing Strike.** Spend maim to attempt to sever a limb (d20, must beat 6) on your next successful attack. On a standard human: 3 stacks for an arm, 5 for a leg, 10 for the head.
 - **Blood Drenched.** Against a bleeding foe, gain an additional maim stack per hit, roll Severing Strike with advantage, and apply an additional bleed stack each hit.
-- **Cut Down.** Mark an enemy with less current health than you (one mark at a time). Your attacks against them have advantage and give double maim stacks. When they die, gain 1d12 temp hp and you may reapply the mark.
+- **Cut Down.** Mark an enemy with less current health than you (one mark at a time). Your attacks against them have advantage and give double maim stacks. When they die, gain 1d12 temp HP and you may reapply the mark.
 
 ## Crippling
 
 *"You don't need to kill them — just make them wish you had."*
 
-- **Inhibiting Parry.** On a successful parry, strike back to inhibit them: arms (disadvantage on their next attack or strength roll) or legs (disadvantage on their next dodge/disengage or dex roll).
+- **Inhibiting Parry.** On a successful parry, strike back to inhibit them: arms (disadvantage on their next attack or STR roll) or legs (disadvantage on their next dodge/disengage or DEX roll).
 - **Tendon Slice.** On hit, reduce the target's speed by 5 ft (stacks). At 0 speed they collapse prone and can't stand until healed; while prone they attack at disadvantage.
 - **Joint Lock (Bonus Action).** Grapple a foe with blade-assisted holds, dealing 1d6/turn. Escaping requires a STR check; failing deals 1d6 to them. If the grappled foe has arm inhibition, they drop their weapons.
 - **Pressure Points.** After 3 hits on the same foe: they have disadvantage on all rolls for 1 turn, and your next hit ignores armour.
@@ -308,22 +308,22 @@ class: Duelist
 
 This duelist doesn't believe in a fair fight; they believe in a finished fight. Brawlers use grapples, throws and overwhelming physical pressure to dominate an opponent up close, using their environment and sheer strength to break the enemy's stance and spirit.
 
-- **Dirty Hands (Passive).** You are always considered armed. Your unarmed strikes deal 1d8; on a hit the target must pass a strength save or be pushed back 5 ft with speed reduced by 10 ft until the end of their next turn.
+- **Dirty Hands (Passive).** You are always considered armed. Your unarmed strikes deal 1d8; on a hit the target must pass a STR save or be pushed back 5 ft with speed reduced by 10 ft until the end of their next turn.
 - **Savage Takedown.** As an action, make a melee attack against your challenged target. On a hit it is grappled (escape is contested strength; you add your Dueling Bonus) and you immediately make an unarmed strike against it as part of the same action. Doesn't need a free hand.
-- **Improvised Weapon Master.** You're always proficient with improvised weapons, which deal 1d10 of an appropriate type. Once per short rest, a hit with one can force a dex save or stun the target until the end of their next turn.
+- **Improvised Weapon Master.** You're always proficient with improvised weapons, which deal 1d10 of an appropriate type. Once per short rest, a hit with one can force a DEX save or stun the target until the end of their next turn.
 - **Unbreakable Hold (Evolving — Evo 1 at 5 grapples, Evo 2 at 10 kills on grappled foes).** While you have a creature grappled:
-  - it has disadvantage on dexterity saves (Evo 1: double disadvantage; Evo 2: it also loses all resistances)
+  - it has disadvantage on DEX saves (Evo 1: double disadvantage; Evo 2: it also loses all resistances)
   - at the start of each of its turns it takes damage equal to your Dueling Bonus (Evo 1: +5 damage; Evo 2: 1d4 chance to deal double)
   - you can use your reaction to make an opportunity attack if it tries to cast a spell
-- **Final Beatdown.** Once per combat, when you drop your challenged target to 0 HP with an unarmed strike or improvised weapon, you may knock them out non-lethally for 1 hour instead — or make a terrifying example of them: all enemies who witness it make a wisdom save or are frightened of you for 1 minute.
+- **Final Beatdown.** Once per combat, when you drop your challenged target to 0 HP with an unarmed strike or improvised weapon, you may knock them out non-lethally for 1 hour instead — or make a terrifying example of them: all enemies who witness it make a WIS save or are frightened of you for 1 minute.
 
 ## Dirty Fighting
 
 A duelist of this school knows honour is a luxury for the living. They win by any means necessary — sand in the eyes, a kicked shin, a hidden dagger.
 
-- **Pocket Sand! (Passive).** As a bonus action, force your challenged target to make a dex save or be blinded until the end of their next turn. Once per target per short rest.
+- **Pocket Sand! (Passive).** As a bonus action, force your challenged target to make a DEX save or be blinded until the end of their next turn. Once per target per short rest.
 - **Exploit Weakness.** Once per turn, your weapon attacks against your challenged target deal +1d8, or 2d6 + Dueling Bonus if the target is suffering any condition (blinded, poisoned, frightened…).
-- **Feint and Strike.** As a bonus action, make a dex check against your target's perception. On a success you have advantage on your next weapon attack against them this turn, and it deals an extra weapon damage die on a hit.
+- **Feint and Strike.** As a bonus action, make a DEX check against your target's perception. On a success you have advantage on your next weapon attack against them this turn, and it deals an extra weapon damage die on a hit.
 - **Hidden Blade.** You can draw a light weapon (dagger, stiletto) as part of any attack. Attacks with a light weapon the target didn't see you draw have advantage, and are critical hits if they land.
 - **No Honour Among Knaves.** When your challenged target crits you, use your reaction to make it a normal hit and immediately attack them with advantage. Uses per short rest equal to your Dueling Bonus.
 
@@ -334,16 +334,16 @@ This duelist has dedicated their life to hunting those who wield arcane power, l
 - **Arcane Hunter (Passive).** Advantage on saves against your challenged target's spells, and +2 to saves against their spell attacks.
 - **Disruptive Strike.** When a creature within reach casts a spell, use your reaction to make a melee attack; on a hit it has disadvantage on concentration saves to maintain the spell.
 - **Counterspell Parry.** As a reaction when your challenged target targets you with a spell, make a melee attack roll; on a pass, the spell has no effect on you.
-- **Antimagic Dueling Field.** As an action, create an unstable null-magic zone for one minute: your challenged target has disadvantage on spell attacks, and anyone casting within 15 ft of you must pass a wisdom save or the spell fails and is wasted.
-- **Silence the Arcane.** Once per combat, when you hit your challenged target, they make a wisdom save or can't cast spells above tier 1 for 1d4 rounds.
+- **Antimagic Dueling Field.** As an action, create an unstable null-magic zone for one minute: your challenged target has disadvantage on spell attacks, and anyone casting within 15 ft of you must pass a WIS save or the spell fails and is wasted.
+- **Silence the Arcane.** Once per combat, when you hit your challenged target, they make a WIS save or can't cast spells above tier 1 for 1d4 rounds.
 
 ## Crowd Pleaser
 
 This duelist fights for the roar of the crowd and the flash of coin — a performer first and a warrior second, using flamboyance, acrobatics and charisma to control the fight's narrative and win over onlookers.
 
 - **Play to the Crowd (Passive).** Gain an Applause point whenever you bring your challenged target below half HP, score a crit, or similar. Spend 3 to give yourself or an ally within 30 ft advantage on one attack, check or save.
-- **Dazzling Display.** As a bonus action, perform a dazzling feat; your challenged target makes a wisdom save or has disadvantage on their next attack against you.
-- **Taunting Jeer.** As an action, mock your challenged target; on a failed charisma save they must use their next turn's movement and action to come at you with a melee attack, if possible.
+- **Dazzling Display.** As a bonus action, perform a dazzling feat; your challenged target makes a WIS save or has disadvantage on their next attack against you.
+- **Taunting Jeer.** As an action, mock your challenged target; on a failed CHA save they must use their next turn's movement and action to come at you with a melee attack, if possible.
 - **Award-Winning Performance (Evolving).** If you've challenged the same target for 3+ rounds, gain temp HP equal to your Dueling Bonus at the start of your turn. After 5 rounds, +10 ft speed. After 10, your damage doubles.
 - **Grand Finale.** Once per combat, make one weapon attack at disadvantage against your challenged target; if it hits it's an automatic crit. Hit or miss, the challenge ends.
 
@@ -383,8 +383,8 @@ class: Paladin
 
 Paladins of this oath feel they have wronged their god at some stage and wish to redeem themselves in their god's eyes. This redemption can take many different forms.
 
-- **Redeem Yourself.** Once a day, revive a target making death saves back to full hp. They go down again at the end of combat or when their hp falls to 0.
-- **Steel Yourself.** Gain temporary hp equal to half damage taken, lasting one turn.
+- **Redeem Yourself.** Once a day, revive a target making death saves back to full HP. They go down again at the end of combat or when their HP falls to 0.
+- **Steel Yourself.** Gain temporary HP equal to half damage taken, lasting one turn.
 - **Seal of Judgement.** Mark a target. All attacks against it have a chance to heal the attacker (1d4: 1–2 no healing, 3 heal half the damage, 4 heal the full damage).
 - **Aura of Elemental Resistance.** Choose an element; all allies around you gain resistance to it.
 - **Sense Undead.** Sense any nearby undead creatures.
@@ -394,16 +394,16 @@ Paladins of this oath feel they have wronged their god at some stage and wish to
 Glory paladins wish to amass glory in the eyes of their god and long to ascend as their god's right hand when they pass from their mortal form. It is rumoured some have become angels after death so they could keep serving their god.
 
 - **Fight Me or Run.** Compel an enemy to roll to determine whether they flee combat or solely target you.
-- **Iron Will.** Once a day, gain temporary hp equal to your maximum hp, lasting until the end of combat.
+- **Iron Will.** Once a day, gain temporary HP equal to your maximum HP, lasting until the end of combat.
 - **Hallowed Ground.** You and all nearby allies are immune to all non-magic attacks for one turn.
-- **Blade of Truth.** Upon striking an enemy, they make a wisdom save; on a fail they must answer a question truthfully. 5 times a day.
+- **Blade of Truth.** Upon striking an enemy, they make a WIS save; on a fail they must answer a question truthfully. 5 times a day.
 - **Timed Strike.** Once per combat, deal Xd6 additional damage when you strike an enemy this turn (X = number of turns in combat).
 
 ## Oath of Reaping
 
 Reaping paladins believe the best way for a soul to be judged is by the divine, so they will not hesitate to cut down any they deem in need of judgement. In the past this has corrupted some paladins, who went on rampages cutting down innocents so they could be with their gods.
 
-- **To the Gods with You.** When you land the final blow on an enemy, gain +1 max hp.
+- **To the Gods with You.** When you land the final blow on an enemy, gain +1 max HP.
 - **Godly Might.** 5 times a day, imbue your weapon with your god's power for an additional 2d6 damage.
 - **Stunning Strike.** 3 times a day, imbue your weapon with a stun; stunned targets cannot act until the end of your next turn.
 - **Cleanse the Unclean.** Advantage on all rolls against undead creatures.
@@ -413,7 +413,7 @@ Reaping paladins believe the best way for a soul to be judged is by the divine, 
 
 Mercy paladins try to keep those around them safe and healthy through small amounts of divine magic, and by using their bodies as shields when needed. They make excellent bodyguards, caring little for the damage they take while protecting another.
 
-- **Divine Mass Healing Word.** Once a day, heal all nearby allies 6d4 hp.
+- **Divine Mass Healing Word.** Once a day, heal all nearby allies 6d4 HP.
 - **Healing Presence.** As a bonus action, grant a downed party member a pass on their death saving throws.
 - **Pain Is Temporary.** When protecting an ally, all damage you take for them is halved.
 - **Respite.** Enter a deep meditative state in which you cannot be attacked or attack. Nearby allies can spend their actions to join you. While in this state your divinity may contact you.
@@ -424,7 +424,7 @@ Mercy paladins try to keep those around them safe and healthy through small amou
 Silence paladins are far less common now due to the rapid decline in mages. They use their powers to silence the abilities of mages, making them highly sought after in prisons for magic users, or for tasks where a magic user must be captured alive.
 
 - **Divine Counterspell.** Twice a day, counterspell a spell; the counterspell's tier is 1d6 + 3.
-- **Anti-magic Field.** You emanate a weak anti-magic field; your party rolls wisdom saves with advantage.
+- **Anti-magic Field.** You emanate a weak anti-magic field; your party rolls WIS saves with advantage.
 - **Absorb and Release.** Once per day, absorb a cast spell (you still take its damage/effects), then recast it at a chosen target.
 - **Cure Wounds.** Remove all negative effects caused by magic from a target.
 - **Silence.** Upon striking a magic user, they roll a 1d2; on a 1 they lose a spell slot of a random tier.
@@ -443,7 +443,7 @@ class: Monk
 
 - **Stances.** Subclassed monks gain a variety of stances, each with an active and a passive ability. Switching stance is a bonus action. Every monk has these two, plus their subclass's stance:
   - **Meditative Stance** — Active: heal 1d4 if your HP is above 0. Passive: −5 to damage from all magic sources.
-  - **Focused Stance** — Active: for the next round, you can catch any arrows and bolts shot at you and throw them back at targets of your choice. Passive: advantage on perception rolls.
+  - **Focused Stance** — Active: for the next round, you can catch any arrows and bolts shot at you and throw them back at targets of your choice. Passive: advantage on PER rolls.
 
 ## Way of Water
 
@@ -461,9 +461,9 @@ These monks stoke their inner ki into a raging inferno — explosive, aggressive
 
 - **Burning Ki (Passive).** Unarmed strikes and staff attacks deal +1d4 fire. On a crit the target catches fire, taking 1d4 fire at the start of their turn for 3 rounds.
 - **Stance of the Cinder Dance.** Active: wreathe yourself in harmless flames for 1 minute; creatures ending their turn within 5 ft of you take 1d6 fire. Passive: +10 ft movement.
-- **Searing Palm Strike.** As an action, make a melee attack; on a hit the target makes a wisdom save or is Seared for 1 minute — vulnerable to fire (resistance becomes neutral; immunity unaffected) and at disadvantage on concentration checks.
+- **Searing Palm Strike.** As an action, make a melee attack; on a hit the target makes a WIS save or is Seared for 1 minute — vulnerable to fire (resistance becomes neutral; immunity unaffected) and at disadvantage on concentration checks.
 - **Phoenix Flash.** Once per short rest, move up to your speed in a straight line without provoking, passing through enemy spaces; every enemy you pass through or beside takes 1d8 fire.
-- **Supernova.** Once per combat, when reduced to 0 HP, consume your Divine Protection turn to explode: all creatures within 30 ft make a dex save, taking 10d6 fire (half on a success). You automatically take 2 death save failures.
+- **Supernova.** Once per combat, when reduced to 0 HP, consume your Divine Protection turn to explode: all creatures within 30 ft make a DEX save, taking 10d6 fire (half on a success). You automatically take 2 death save failures.
 
 ## Way of Earth
 
@@ -471,7 +471,7 @@ Unshakable and immovable, earth monks are the foundation victory is built on —
 
 - **Rooted Like a Mountain (Passive).** Advantage on checks to avoid being moved, knocked prone, grappled, etc. You can use your reaction to grant this to an ally within 10 ft.
 - **Stance of the Unmoving Mountain.** Active: become immovable until the start of your next turn; the next single attack against you deals 0. Passive: gain temp HP equal to your level at the start of each combat.
-- **Earthen Grasp.** As an action, a stony hand erupts within 60 ft; a medium or smaller creature makes a strength save or is grappled and restrained. Maintain it as a bonus action on later turns.
+- **Earthen Grasp.** As an action, a stony hand erupts within 60 ft; a medium or smaller creature makes a STR save or is grappled and restrained. Maintain it as a bonus action on later turns.
 - **Fortify the Weakest Point.** Three times per day, touch a non-magical object no larger than a door (a lock, a weakened wall, an ally's shield). For an hour its min hit and HP are massively boosted, or a character behind it gains an extra level of cover.
 - **Final Bulwark.** When an ally within 30 ft would drop to 0 HP from an attack, use your reaction to swap places and take the attack. If it drops you to 0, you immediately benefit from Divine Protection, even if already used this combat.
 
@@ -481,7 +481,7 @@ Masters of wind and thought, these monks believe in freedom of movement and perc
 
 - **Gossamer Step (Passive).** You are always under a slow fall effect and can jump three times your normal distance.
 - **Stance of the Zephyr.** Active: become invisible for 1 round in a swirling, distorting breeze. Passive: ranged attacks against you have disadvantage, and marksmen can miss you as normal archers can.
-- **Wind Tunnel.** As an action, blast wind in a 60 ft × 10 ft line. Creatures in it make a strength check: on a fail they take 2d10, are pushed back 20 ft and knocked prone; on a success, half damage only.
+- **Wind Tunnel.** As an action, blast wind in a 60 ft × 10 ft line. Creatures in it make a STR check: on a fail they take 2d10, are pushed back 20 ft and knocked prone; on a success, half damage only.
 - **Eyes of the Hurricane.** As an action, create an invisible sensor within 120 ft for 10 minutes that you see and hear through; move it up to 30 ft per round as a bonus action.
 - **One with the Sky.** Once per long rest, as a bonus action, become gaseous for up to 1 hour: fly at walking speed, share spaces with creatures and slip through small gaps. You can't attack, and can't be attacked by non-magical means.
 
@@ -522,25 +522,25 @@ A natural assassin's blade is an extension of them — it's not uncommon for the
 
 - **Dodging Strike.** When you pass a dodge roll, you may make a retaliation attack.
 - **Strike Fast.** On the first turn of combat, you may attack all enemies, gaining 1 additional disadvantage per extra target (target 3 is 2 disadvantage, target 4 is 3, etc).
-- **Disarming Strike.** Make an attack for half damage; if the opponent fails a strength roll they drop what they are holding.
+- **Disarming Strike.** Make an attack for half damage; if the opponent fails a STR roll they drop what they are holding.
 - **Backstab.** When a foe is fighting someone else (and focused on them or unable to see you), all your strikes deal +5 and crit on 15 or higher.
-- **Cloak and Dagger.** Conceal a blade with a dex roll, letting you smuggle one into places you shouldn't have one, such as a throne room or place of worship. You always have access to a 1d12 blade somewhere on your person.
+- **Cloak and Dagger.** Conceal a blade with a DEX roll, letting you smuggle one into places you shouldn't have one, such as a throne room or place of worship. You always have access to a 1d12 blade somewhere on your person.
 
 ## Poisoner
 
 Poisoners eliminate targets through less direct methods than the natural assassin, using elemental imbuing potions to strike with elemental effects and poisons.
 
-- **Poison Expertise.** Craft poisons to cause specific effects; more complex effects need rarer ingredients. Gather the ingredients and pass an intelligence roll. Each batch can poison 1d4 targets.
+- **Poison Expertise.** Craft poisons to cause specific effects; more complex effects need rarer ingredients. Gather the ingredients and pass an INT roll. Each batch can poison 1d4 targets.
 - **Always Prepared.** You always carry an antidote to any poisons or elemental effects you carry, and cures for all common status effects.
 - **Elemental Tonic.** You always have an elemental tonic to imbue your weapon with; choose the element when you take this subclass (tier 1 and 2 elements only).
 - **Contract Killer.** You can find high-risk, high-reward work from wealthy patrons, and have contacts in most major cities — where there is money there is a need for a poisoner.
-- **Enhancing Brew.** You carry a small dose of a complex brew: advantage on all rolls for 3 turns (or 30 in-game minutes), heal 1d10, a second dodge action, and an automatic pass on going into the shadows. When it wears off you fall asleep for an hour — or, if your hp is below 15, enter death saves.
+- **Enhancing Brew.** You carry a small dose of a complex brew: advantage on all rolls for 3 turns (or 30 in-game minutes), heal 1d10, a second dodge action, and an automatic pass on going into the shadows. When it wears off you fall asleep for an hour — or, if your HP is below 15, enter death saves.
 
 ## Wraith
 
 Wraiths focus on moving unseen. They are skilled spies and great scouts, eavesdropping and gathering secrets to blackmail people or trade for items, gold or other secrets.
 
-- **Move Unseen.** You move in the shadows; to spot you a person must pass a disadvantage perception roll. You may place yourself anywhere in the initiative order (except in a surprise round). You start all combats in the shadows, and returning to them passes on a 3 or 4 instead of just a 4.
+- **Move Unseen.** You move in the shadows; to spot you a person must pass a disadvantage PER roll. You may place yourself anywhere in the initiative order (except in a surprise round). You start all combats in the shadows, and returning to them passes on a 3 or 4 instead of just a 4.
 - **Fear the Dark.** Once you've attacked from the shadows in a combat, the victim saves against INT; on a fail they have disadvantage on all rolls while they can't see you. Out of combat, you may inflict terror (they try to flee), saved against INT or WIS — whichever is worse.
 - **We Move Silently.** Mark a target, who gains your Move Unseen passive until they are seen or make an attack roll.
 - **Surprise Strike.** Attacks from the shadows always cause their elemental effect and deal double damage.
@@ -553,7 +553,7 @@ These rogues enjoy stealing — to them it's a game, not a crime, and they'll tr
 - **Thief.** Attempt to steal an item; the roll must beat your dex and the target's passive perception. Out of combat and in the shadows, you have advantage.
 - **Don't Mind If I Do.** When you successfully strike a target in combat, you may attempt to steal any object on their person that isn't in their hands.
 - **No Hard Feelings.** After stealing an item and returning it, you gain advantage on charisma with the person you robbed.
-- **Street Smarts.** You can find obscure entrances and exits to structures with a perception roll. You and nearby party members cannot be pickpocketed.
+- **Street Smarts.** You can find obscure entrances and exits to structures with a PER roll. You and nearby party members cannot be pickpocketed.
 - **Planned Exit.** Years of theft taught you to always have an escape plan. In combat, the entire party can escape using your disengage stat, and all can disengage as a bonus action.
 
 ## Showman
@@ -561,9 +561,9 @@ These rogues enjoy stealing — to them it's a game, not a crime, and they'll tr
 The showman hides in plain sight rather than in the shadows, taking the guise of bards, acrobats, jesters and the like to gather information, find lodging and enter places they have no right to be.
 
 - **Disguise.** Disguise yourself as a different class/occupation (bard, acrobat, jester, etc). While in disguise and not attacked, you can travel under that guise, moving sneakily and accessing restricted areas.
-- **Expert Acrobat.** If targeted by a spell and you pass the wisdom save, you take no damage (mind-targeting spells excepted); on a fail you take half.
+- **Expert Acrobat.** If targeted by a spell and you pass the WIS save, you take no damage (mind-targeting spells excepted); on a fail you take half.
 - **Musician.** You can play an instrument of your choice, received on taking this subclass. Your music can charm a single target for as long as you play.
-- **Flamboyant Flourish.** You push the boundaries of what combat is: enemies have disadvantage on dodge rolls against your attacks, and the spectacle forces any new combatants to make a charisma save before entering combat.
+- **Flamboyant Flourish.** You push the boundaries of what combat is: enemies have disadvantage on dodge rolls against your attacks, and the spectacle forces any new combatants to make a CHA save before entering combat.
 - **Nimble.** Dodge up to four attacks a turn. After a successful dodge you may move up or down the initiative order one place.
 
 ## Nameless
@@ -575,8 +575,8 @@ The other rogues take a life and leave. A nameless takes the life and then takes
 
 The oldest of them have given up so much of themselves in the process that they no longer remember what they were called before they started, and a few no longer cast a reflection worth recognising. The Academy holds no records on them. It is not certain the records were ever written.
 
-- **Unaccounted For.** From the Shadows triggers on a 3 or 4 rather than only a 4, and you may enter the shadows freely as a bonus action once per combat. Any enemy who loses sight of you must pass a wisdom save to remember they were pursuing anyone at all.
-- **No Witnesses.** Any non-boss enemy who sees you kill and survives the encounter recalls the killing but not the killer. Descriptions, sketches, magical divination and truth-compelled testimony all come back blank. Bosses and named NPCs get a wisdom save to retain the memory.
+- **Unaccounted For.** From the Shadows triggers on a 3 or 4 rather than only a 4, and you may enter the shadows freely as a bonus action once per combat. Any enemy who loses sight of you must pass a WIS save to remember they were pursuing anyone at all.
+- **No Witnesses.** Any non-boss enemy who sees you kill and survives the encounter recalls the killing but not the killer. Descriptions, sketches, magical divination and truth-compelled testimony all come back blank. Bosses and named NPCs get a WIS save to retain the memory.
 - **Nobody In Particular.** You may walk into any place a plain, forgettable person could plausibly be — a servant, a guard on shift, a mourner, a courier — with no disguise, roll or preparation. The role holds until you do something the role would not do. Magical detection of identity, alignment or intent returns nothing.
 - **Spend the Name.** You carry 3 Names, restored on a long rest. Spend one to erase a single fact about yourself from the world: a debt, a bounty, a sworn oath, a witness's certainty, a lock keyed to your blood, a mark laid on you by an enemy. The fact simply was never true. You also lose something you had because of it — GM's choice, and it is permanent.
 - **Never Was (1/day).** Remove yourself from a scene for 1d4+2 turns. You cannot be perceived, targeted, tracked, divined or remembered while it lasts, you move at double speed, and every attack you make from this state is an automatic critical hit. Enemies killed during it are found later with no cause of death anyone can establish. When it ends, you are somewhere you were not, and the people you left behind cannot say when you were last there.
@@ -613,7 +613,7 @@ Spectres move quickly and silently, gathering intel and assassinating targets wi
 
 - **Ghostly Form (Passive).** Ethereal form lasts 2 extra turns, lets you pass through any non-magic barrier, and leaves zero trace of your passing.
 - **Silent Movement.** Three times a day, mark a target who can travel silently and traceless for one hour.
-- **You Never Saw Me.** With a charisma check, convince a target they never saw you; on a pass, you are removed from their memory.
+- **You Never Saw Me.** With a CHA check, convince a target they never saw you; on a pass, you are removed from their memory.
 - **Possessing Marks.** Once a day, mark a target by touch and perceive through their senses.
 - **Life Draining Strikes.** Three times a day, gain 100% lifesteal on your strikes.
 
@@ -634,21 +634,21 @@ Reapers of gentle passing prefer their targets to slip painlessly into the after
 - **Blissful Ignorance (Passive).** Targets unaware of your presence are automatically crit if you pass a melee roll.
 - **Rest Now.** Twice a day, touch a target to make them drowsy; they soon fall asleep unless attacked or otherwise jolted by adrenaline.
 - **Poison Understanding.** Poisons you use have double effect; poisons used on you have half effect.
-- **It's Your Time to Go Now.** Once per day, with an advantage charisma roll, convince a non-boss, non-PC target to allow themselves to be reaped by your hand.
-- **Reap What You Sow.** If you learn enough about a target, slaying them grants +1 permanent hp or +0.5 damage against all future researched targets.
+- **It's Your Time to Go Now.** Once per day, with an advantage CHA roll, convince a non-boss, non-PC target to allow themselves to be reaped by your hand.
+- **Reap What You Sow.** If you learn enough about a target, slaying them grants +1 permanent HP or +0.5 damage against all future researched targets.
 
 ## Deathless
 sixth: yes
 
 *The Overdue*
 
-Ethereal Form is a loan. Every reaper knows it: five turns of walking half in the next world, and then back to a body with 10 hp and a 1d6 hit die and every reason to be careful. The deathless stopped paying it back. Somewhere in the count of souls they have carried across, the thing that comes for reapers lost track of which one they were — and a reaper who cannot be collected is a reaper who can afford to be reckless. They are not immortal. They are overdue, and they know exactly how much of the debt they have left before it is called in.
+Ethereal Form is a loan. Every reaper knows it: five turns of walking half in the next world, and then back to a body with 10 HP and a 1d6 hit die and every reason to be careful. The deathless stopped paying it back. Somewhere in the count of souls they have carried across, the thing that comes for reapers lost track of which one they were — and a reaper who cannot be collected is a reaper who can afford to be reckless. They are not immortal. They are overdue, and they know exactly how much of the debt they have left before it is called in.
 
 - **Overdue.** You carry a Ledger, starting at 0. When you would be reduced to 0 HP, you may instead add 1d4 to your Ledger and remain standing at 1 HP, taking an immediate additional turn. Death saves do not apply to you while your Ledger is below 10.
 - **Reap the Debt.** Every enemy you kill reduces your Ledger by 1, or by 3 if you kill them while in Ethereal Form. You may also spend a full turn beside a dying creature to reduce it by 2, ushering them across yourself.
 - **Borrowed Time.** Ethereal Form may be entered at will as a bonus action, any number of times per combat. Each activation after the first adds 1 to your Ledger. While Ethereal, you may also pass through creatures as well as walls, striking as you go for half damage.
 - **They Do Not Know Your Face.** Necromancy, soul magic, resurrection effects, banishment and anything that targets the dead or dying does not recognise you as a valid target, hostile or friendly. You cannot be healed by divine magic; only rest, alchemy and your own Ledger restore you.
-- **Collector's Due (1/day).** Spend your entire Ledger at once. For a number of turns equal to the amount spent, you cannot die, cannot be reduced below 1 HP, ignore all armour, and every hit you land forces the target to roll a wisdom save or drop to 1 HP outright — non-boss enemies only. When it ends your Ledger resets to 0 and you gain a level of exhaustion.
+- **Collector's Due (1/day).** Spend your entire Ledger at once. For a number of turns equal to the amount spent, you cannot die, cannot be reduced below 1 HP, ignore all armour, and every hit you land forces the target to roll a WIS save or drop to 1 HP outright — non-boss enemies only. When it ends your Ledger resets to 0 and you gain a level of exhaustion.
 
 At a Ledger of 10 or higher, the debt is called in. GM's discretion on what arrives, but it should be a scene rather than a death — something walks in mid-encounter and wants a word. Clearing the Ledger back below 10 should require paying something real.
 
@@ -681,7 +681,7 @@ class: Blade Singer
 - **Tempest Step.** As a bonus action, swap places with one of your attacking weapons.
 - **Hurricane Guard.** While three weapons are active and in defend mode, you gain Evasion (half damage from AoE attacks).
 - **A Thousand Cuts.** Spend all Blade Song actions on a 5-hit barrage, each at +2 damage.
-- **Cyclone's End.** After 4+ attacks in a turn, summon a whirlwind (2d8 AoE; those struck are knocked prone on a failed strength roll).
+- **Cyclone's End.** After 4+ attacks in a turn, summon a whirlwind (2d8 AoE; those struck are knocked prone on a failed STR roll).
 
 ## Knife Trick
 
@@ -725,11 +725,11 @@ Weapons lift off the dead. Arms rise from racks and scabbards and the hands of e
 - **Movements.** The verse has four Movements, advancing one per turn. Begin it as a free action. It ends only when you choose, or when you die, and death does not necessarily stop it.
 - **First — Prelude.** Every weapon you carry acts on your turn at full damage, and you take your own attack action as normal.
 - **Second — Rising.** Your weapons act twice each and may strike anything within 30m of you, moving freely through the air. Any blade lying loose on the field within that range joins the verse.
-- **Third — Crescendo.** Every weapon in the verse acts three times. Enemies within 30m have disadvantage on all rolls, and any armed enemy who ends their turn within range must pass a wisdom save or their own weapon turns and strikes them once.
+- **Third — Crescendo.** Every weapon in the verse acts three times. Enemies within 30m have disadvantage on all rolls, and any armed enemy who ends their turn within range must pass a WIS save or their own weapon turns and strikes them once.
 - **Fourth — Final Verse.** There is no longer a limit on the steel answering you. Every weapon in the verse acts three times, you act three times, and any blade that fells a foe immediately acts again — with no cap on how far that chains.
 - **Sung Steel.** Nothing takes a weapon from you. Disarming, sundering, dispelling, binding, magical seizure and antimagic all fail outright while a verse plays. Any attempt to grapple, restrain or hold you is answered by every blade in range at once, automatically, before the attempt resolves.
 - **Chorus.** Any weapon in the verse may Defend instead of attacking — granting an ally within 30m advantage on dodge, intercepting an incoming attack entirely, or destroying an arrow. Weapons defending an ally who would drop to 0 HP take the blow in their place.
-- **Answer the Song.** Enemy weapons are not exempt. On reaching the Third Movement, any armed non-boss enemy within 30m rolls a wisdom save each turn; on a failure their weapon leaves them and joins your verse for the remainder of the performance. Bosses save at advantage.
+- **Answer the Song.** Enemy weapons are not exempt. On reaching the Third Movement, any armed non-boss enemy within 30m rolls a WIS save each turn; on a failure their weapon leaves them and joins your verse for the remainder of the performance. Bosses save at advantage.
 - **The Last Note.** End the verse from the Fourth Movement. Every blade answering you converges on a single point at once. The target and everything adjacent to it takes maximum damage from every weapon in the verse simultaneously, no roll, no save, ignoring armour, cover and immunity to physical damage. If you are dead when this resolves, it resolves anyway, and the steel falls still afterwards.
 
 # Cavalier
@@ -800,9 +800,9 @@ A cavalier bonds one mount. The warhost bonded one, buried it, bonded another, b
 A warhost fights at the head of a line of beasts that answer them without being trained to, and the ones that fall are replaced by morning — not because the warhost seeks them out, but because the herd knows where to go. Cavalry commanders have been known to lose an entire wing of their own horse to a single warhost riding past.
 
 - **The Herd Answers.** You have three bonded mounts rather than one, all sharing your initiative and levelling with you. Two act as riderless cavalry under your command while you ride the third; you may switch which you ride as a free action, moving between them at any distance you could ride. Mounts that fall are replaced over a long rest, always.
-- **Wall of Horse.** Lance & Charge applies to every mount in your host, whether you are riding it or not. A charge made by two or more of your mounts in the same turn against the same line knocks every enemy in that line prone on a failed strength save and breaks their formation, ending any adjacency or leadership bonuses they hold.
+- **Wall of Horse.** Lance & Charge applies to every mount in your host, whether you are riding it or not. A charge made by two or more of your mounts in the same turn against the same line knocks every enemy in that line prone on a failed STR save and breaks their formation, ending any adjacency or leadership bonuses they hold.
 - **Ride Them Down.** Any enemy that flees, disengages, retreats or is knocked prone within reach of your host is trampled automatically for full mount damage. No roll, no action spent, no limit per turn.
-- **Call the Wild Ones (1/combat).** Call to any beasts within earshot — enemy mounts, pack animals, wild herds, a Beastmaster's tames. Each rolls a wisdom save at disadvantage if it is being ridden; those that fail throw their riders and join your host for the remainder of the encounter, acting as riderless cavalry under your command.
+- **Call the Wild Ones (1/combat).** Call to any beasts within earshot — enemy mounts, pack animals, wild herds, a Beastmaster's tames. Each rolls a WIS save at disadvantage if it is being ridden; those that fail throw their riders and join your host for the remainder of the encounter, acting as riderless cavalry under your command.
 - **Warhost (1/day).** The herd arrives. For 1d4+2 turns you are joined by 2d6 additional bonded mounts, each acting on your initiative with full charge bonuses. Enemies caught between them cannot take reactions, cannot hold ground, and must save each turn or be scattered from their positions. When it ends the extra mounts are gone — not dead, simply gone — and you keep your original three.
 
 # Ranger
@@ -819,7 +819,7 @@ In times of war, vanguard hunters are tasked with eliminating enemy scouts and t
 - **Bow and Dagger Master.** Make melee rolls for daggers or knives with your ranged value instead of your melee value.
 - **Coin Toss.** Toss a coin into the air; it lands in 1d3 turns. On heads (2), all your projectiles lodged in a target burst for 1d4 damage.
 - **Rapid Toss.** Throw a knife in place of an arrow in your Greater Hail of Arrows.
-- **Forceful Shot.** Spend half your Greater Hail of Arrows value (declared before rolling) to try to knock a target over; they fall on a failed strength check, and must pass a strength check as their action to get back up.
+- **Forceful Shot.** Spend half your Greater Hail of Arrows value (declared before rolling) to try to knock a target over; they fall on a failed STR check, and must pass a STR check as their action to get back up.
 
 ## Stalker
 
@@ -846,7 +846,7 @@ Archers of the wind can fight foes up close or in confined spaces where other ar
 The wanderer is an explorer at heart, often found travelling the world atop a steed. In conflict they make formidable mounted archers, firing at breakneck speed, and grow a deep, wordless connection with their steed.
 
 - **Steed.** All wanderers are equipped with a steed — a horse as standard, other options on request.
-- **Sure Footed.** You and your mount have advantage on all dex rolls while you are mounted.
+- **Sure Footed.** You and your mount have advantage on all DEX rolls while you are mounted.
 - **Kite.** While mounted, you and your mount can stay at the edge of an opponent's attack range unless they match your mount's speed or you are surrounded, engaging foes safely.
 - **Master Forager.** In the wilds you can forage useful plant and animal materials to create basic salves, clothing and tools.
 - **Master of Tongues.** You gain a language of your choice and can learn new languages within weeks, given a teacher.
@@ -869,7 +869,7 @@ sixth: yes
 Deluge rangers abandon the idea of the aimed shot entirely. Where a marksman spends a minute on one arrow, a deluge ranger puts twelve in the air in the same span and cares only where they land collectively. Individually the shots are barely worth the shaft; together they decide where an enemy is permitted to stand. Veterans of siege lines and border skirmishes speak of the sky going dark and of men lying flat in the mud for an hour rather than risk crossing thirty feet of open ground.
 
 - **Suppression.** Hail of Arrows fires 1d3+1 times per turn instead of 1d3, with all shots after the first dealing 25% damage rather than 50%. Every arrow that hits applies a Pin stack, regardless of damage dealt. Pin stacks last until the end of the target's next turn and refresh on each new hit.
-- **Pinned.** A target's Pin stacks apply cumulatively — 2 stacks: disadvantage on ranged rolls and any roll requiring a steady hand. 4 stacks: movement halved, cannot dash or charge. 6 stacks: must pass a wisdom save to take any action other than seeking cover or retreating.
+- **Pinned.** A target's Pin stacks apply cumulatively — 2 stacks: disadvantage on ranged rolls and any roll requiring a steady hand. 4 stacks: movement halved, cannot dash or charge. 6 stacks: must pass a WIS save to take any action other than seeking cover or retreating.
 - **Broken Cover.** Any pinned enemy that leaves cover, stands from prone, or moves in a straight line toward you takes an immediate free shot at full damage. This shot applies a Pin stack as normal.
 - **Ranging Shots.** You may split a single Hail of Arrows between two targets within 10m of one another. Arrows that miss still apply a Pin stack, as they land close enough to matter.
 - **Spend the Volley.** Once per combat per target, spend a pinned enemy's accumulated stacks for an effect rather than the passive penalties: 4 stacks to disarm or force prone, 6 stacks to strip an active buff or deny their next reaction.
@@ -905,7 +905,7 @@ This hunter seeks the most primordial prey: beasts of myth, elementals of pure c
 
 - **Primordial Lore (Passive).** Instantly identify any beast, elemental or abomination you see, knowing its general strengths, vulnerabilities and legendary abilities. Advantage on rolls to track, recall knowledge about, or survive in the territories of such creatures.
 - **Essence Harvest.** When you slay a creature of great age and power (DM's call), harvest a core of its essence (a dragon's scale, an elemental core, a hydra's heart) with 1d4 charges. Spend a charge to:
-  - **Emulate** – gain a minor version of its iconic trait for 1 hour (e.g. frightful presence in 10 ft, 1 hp/round regeneration, a once-per-target petrifying gaze)
+  - **Emulate** – gain a minor version of its iconic trait for 1 hour (e.g. frightful presence in 10 ft, 1 HP/round regeneration, a once-per-target petrifying gaze)
   - **Empower** – for 1 minute your weapon deals +1d12 damage of an associated type and counts as magical
   - **Awe** – frighten a lesser creature of the same type for one minute
 - **Ward of the Old World.** During a long rest, use a trophy to enchant a cloak, armour or shield with a protective property based on the creature (e.g. resistance to a damage type, advantage on saves vs fear or petrification). One active ward at a time.
@@ -924,7 +924,7 @@ A specialist against magical threats, the runic hunter etches arcane symbols ont
   - Bleed: all strikes on the target for 1d4 turns apply 2 bleed stacks
   - Crippling: target cannot attack for 1d3 turns (then 2 turns' immunity)
 - **Multi-rune Shot.** Your next shot combines all 3 active runes; you can't use runes for the next 1d3 turns.
-- **Runic Boost.** Each active rune also grants a passive — Lightning: 1d4 chance of a bonus action in combat · Fire: fire resistance and can ignite objects touching the rune · Earth: resistance to stuns and poisons · Anti-magic: advantage on spell saves · Bleed: bleeding foes heal you 1 hp per bleed stack per turn · Crippling: immune to strength and dex disadvantage.
+- **Runic Boost.** Each active rune also grants a passive — Lightning: 1d4 chance of a bonus action in combat · Fire: fire resistance and can ignite objects touching the rune · Earth: resistance to stuns and poisons · Anti-magic: advantage on spell saves · Bleed: bleeding foes heal you 1 HP per bleed stack per turn · Crippling: immune to strength and dex disadvantage.
 - **Rune Etching.** With time and a willing caster, imbue a spell's effects into a rune; depending on the spell's power it may only last a few uses.
 - **Etched in the Stone.** Rune effects are twice as effective against a group's leader or an unaware foe.
 
@@ -934,7 +934,7 @@ Not merely a mercenary, but a connoisseur of the rare and a historian of the los
 
 - **Keen Eye for Value (Passive).** Appraise any non-magical object in sight to within 10% of its worth. Advantage on finding hidden compartments and secret doors, and on spotting forgeries.
 - **"It Belongs in My Collection."** Retrieve any item from your pack with an object interaction. Once per day, declare a non-magical object you can see (up to 50 lbs) your prime target: for an hour you have advantage on checks to acquire, protect or carry it. If you acquire it, gain temp HP equal to its value ÷ 100 (DM's discretion).
-- **Negotiator's Gambit.** As a bonus action, make a compelling offer or threat to a creature that understands you. On a failed wisdom save you learn its greatest desire, greatest fear, or the location of its most valuable possession. On a success it is immune for 24 hours.
+- **Negotiator's Gambit.** As a bonus action, make a compelling offer or threat to a creature that understands you. On a failed WIS save you learn its greatest desire, greatest fear, or the location of its most valuable possession. On a success it is immune for 24 hours.
 - **Funding the Expedition.** Once per long rest, produce a rare non-magical component crucial to the party's current goal, worth up to 5d100 gp — a specific herb, a vial of rare acid, a merchant's writ, a map to a safehouse.
 - **Escape with the Goods.** When fleeing combat holding a valuable object, you and willing allies within 30 ft may disengage as a reaction with triple advantage, unimpeded by non-magical difficult terrain.
 
@@ -942,9 +942,9 @@ Not merely a mercenary, but a connoisseur of the rare and a historian of the los
 
 The ultimate predator, the ambusher ends fights before they truly begin, controlling the battlefield through stealth, fear and overwhelming first strikes.
 
-- **Guerrilla Warfare.** When you land an attack, move twice your normal distance this turn, or spend the bonus movement to try to hide (dex check).
+- **Guerrilla Warfare.** When you land an attack, move twice your normal distance this turn, or spend the bonus movement to try to hide (DEX check).
 - **Stealthy Strike.** Strikes on a surprised foe deal maximum damage, and your first attack each combat has advantage.
-- **Hunted to Hunter.** When you spot an ambush or realise you're being pursued, you may ambush them instead: 1 surprise round, plus another per party member who passes a dex check. You also gain the Alert feat.
+- **Hunted to Hunter.** When you spot an ambush or realise you're being pursued, you may ambush them instead: 1 surprise round, plus another per party member who passes a DEX check. You also gain the Alert feat.
 - **Cunning Escape.** Once a group lacks a clear leader, you and your party can disengage safely without checks.
 - **I've Got You in My Sights.** When you ambush or surprise-attack a group, attacks against its leader crit on 17 or higher.
 
@@ -1039,7 +1039,7 @@ What they lost in doing it is real and visible: they are poor company, worse dip
 # Waywatcher
 class: Waywatcher
 
-- **Enhanced Watcher.** All levels of camouflage apply one level higher. While camouflaged, your minimum perception roll is 10 and minimum ranged roll is 8. You gain perfect camouflage (equal to lesser invisibility) if you stay still for 30 mins or 2 turns in combat. You also gain the effects of a long rest from a short rest, and let the party bypass long rest requirements.
+- **Enhanced Watcher.** All levels of camouflage apply one level higher. While camouflaged, your minimum PER roll is 10 and minimum ranged roll is 8. You gain perfect camouflage (equal to lesser invisibility) if you stay still for 30 mins or 2 turns in combat. You also gain the effects of a long rest from a short rest, and let the party bypass long rest requirements.
 - **Shadow Strike.** If you start your turn camouflaged, your next roll has advantage and crits on 17+.
 
 ## Ghost of the Path
@@ -1051,7 +1051,7 @@ Stealth, take-down and finishing-off style. *Abilities still in development.*
 Rapid scouting, firing while running, better movement.
 
 - **Run and Shoot.** Make attack actions while disengaging without re-entering combat. No penalty for shooting during acrobatic movement, if you can physically shoot during it (e.g. running through treetops).
-- **Survey.** Entering a battle or ambush site unnoticed, make a perception roll: on a pass you learn the number of combatants, rough class spread and each one's most probable target. If noticed, this takes an action.
+- **Survey.** Entering a battle or ambush site unnoticed, make a PER roll: on a pass you learn the number of combatants, rough class spread and each one's most probable target. If noticed, this takes an action.
 - **Quick and Quiet.** In combat, move twice the distance per turn (about the speed of a mounted foe). Out of combat, move at full speed while keeping any level of camouflage, and leave no tracks.
 - **Hidden Shelter.** Build a temporary shelter granting heavy camouflage to those inside. It holds 1d3 people, grants safe long rests, and crumbles after a day without a trace.
 - **Surprise.** On entering combat, on the first turn attack a number of targets equal to your camouflage level (light 1, medium 2, heavy 3, invisible 5). Out of combat, exit and surprise/stun a target for that many turns.
@@ -1074,10 +1074,10 @@ Striking from camouflage, gaining advantage from height, completely hidden in th
 
 Fear incarnate — status effects and morale manipulation.
 
-- **Paranoia (Passive).** You apply paranoia stacks to foes you face. At 1 stack, engaging them grants a surprise round. At 5, you can make a charisma check to give them a simple command they'll attempt. At 10, you auto-crit them. Stacks reset when the foe lands a hit on you.
-- **Nightmarish Appearance.** When you exit camouflage, make a charisma check to inflict fear on anyone who can see you; the afraid try to disengage from you. Everyone who sees you appear gains a paranoia stack.
+- **Paranoia (Passive).** You apply paranoia stacks to foes you face. At 1 stack, engaging them grants a surprise round. At 5, you can make a CHA check to give them a simple command they'll attempt. At 10, you auto-crit them. Stacks reset when the foe lands a hit on you.
+- **Nightmarish Appearance.** When you exit camouflage, make a CHA check to inflict fear on anyone who can see you; the afraid try to disengage from you. Everyone who sees you appear gains a paranoia stack.
 - **Tormentor.** Consume a paranoia stack to make your next status effect on that foe apply at twice its base amount.
-- **One by One.** When a foe dies or enters death saves near you, use a bonus action to camouflage or conceal the body. If unnoticed, their allies must make a wisdom save when they realise, or gain a paranoia stack. Slaying a foe in sight of their allies gains or loses them a stack on an intelligence save.
+- **One by One.** When a foe dies or enters death saves near you, use a bonus action to camouflage or conceal the body. If unnoticed, their allies must make a WIS save when they realise, or gain a paranoia stack. Slaying a foe in sight of their allies gains or loses them a stack on an INT save.
 - **Sheltered in Fear.** When camping at night, set up terrifying objects around the site. Any creature that passes through the warnings into camp instantly gains five paranoia stacks.
 
 ## The Long Watch
@@ -1145,7 +1145,7 @@ The titan-hunter. Builds traps that break giants.
 
 Traps that aren't built for mercy — they're built for corpses. While other trappers restrain, bargain or capture, you count kills.
 
-- **Bloodwire Designs (Passive).** Even creatures that avoid your trap on a save or dex check take 1d6 per trap tier (minor/standard/major) bleed or poison damage (chosen when setting). A full trigger deals normal damage plus 2–6 bleed stacks or poison.
+- **Bloodwire Designs (Passive).** Even creatures that avoid your trap on a save or DEX check take 1d6 per trap tier (minor/standard/major) bleed or poison damage (chosen when setting). A full trigger deals normal damage plus 2–6 bleed stacks or poison.
 - **Reaper Snare.** When a target is restrained, immobilised or trapped by your device, convert it to a kill configuration: 3d6–6d6 per round depending on size, extra damage each turn they fail to escape, and if they die inside you can harvest trophies, venom, sinew or blood for later traps.
 - **Saw-Jaw Mechanism.** Once per combat, set a maiming trap: on a failed save the target loses use of a limb (arm: weapon/spell disadvantage; leg: halved speed or immobilised). On a success they still take heavy damage and bleed.
 - **Explosive Resin Flask.** Scatter sticky vials across a zone. When set off: 4d8–10d8 area damage (by preparation), ongoing bleed or fire from shrapnel, and on a crit the area is set ablaze or filled with choking fumes.
@@ -1188,7 +1188,7 @@ Elemental marksmen wield longbows with elemental and runic arrows, hurling spell
 
 - **Create Elemental Arrow.** Make fire, water, earth and air arrows from natural ingredients in the wild; more complex arrows can be made in towns by buying resources.
 - **Create Runic Arrows.** Make blank runic arrows in which spellcasters can store a tier 2 or lower spell.
-- **Greater Magical Awareness.** Make intelligence rolls to craft basic potions such as healing potions, and have advantage on intelligence rolls about nature-based magic.
+- **Greater Magical Awareness.** Make INT rolls to craft basic potions such as healing potions, and have advantage on INT rolls about nature-based magic.
 - **Elementally Hardened.** Choose an element to resist when you take this subclass.
 - **Guaranteed Effects.** Arrows you make yourself always proc their elemental/secondary effect.
 
@@ -1196,8 +1196,8 @@ Elemental marksmen wield longbows with elemental and runic arrows, hurling spell
 
 Trickshots are known for flamboyance and flashy shots, able to rouse a crowd like a bard. They gather intel and money by performing, and can make skilled shots look like mistakes.
 
-- **"Accidental" Shot.** If a shot hits, roll an advantage charisma check to convince people it was a mistake/accident.
-- **Skilled Performer.** Put on an archery show in town to gather money or intel; quality is based on ranged and charisma rolls.
+- **"Accidental" Shot.** If a shot hits, roll an advantage CHA check to convince people it was a mistake/accident.
+- **Skilled Performer.** Put on an archery show in town to gather money or intel; quality is based on ranged and CHA rolls.
 - **Tumbling Archer.** Make a disadvantage attack roll while dodging an attack.
 - **Used to Confusion.** Immune to the confusion and disorientation effects.
 - **Luck or Skill.** 3 luck tokens that add a d6 to any roll; they reset on a long rest.
@@ -1207,7 +1207,7 @@ Trickshots are known for flamboyance and flashy shots, able to rouse a crowd lik
 A god-guided marksman forms a deep bond with one of the many gods, who guides them through life. They often work alongside monks, clerics and paladins, and the connection grants some limited "magical" abilities.
 
 - **Godly Arrow.** 3x a day, channel your god's power into your next arrow.
-- **Divine Grace.** Once per day, heal yourself to max hp.
+- **Divine Grace.** Once per day, heal yourself to max HP.
 - **Divine Guidance.** 2x a day, automatically pass a roll.
 - **Greater Smite Arrows.** Your arrows smite an enemy on a 100 on a d100.
 - **Lesser Smite Arrows.** Your arrows stun an enemy on hit if that d100 is 70 or higher.
@@ -1220,7 +1220,7 @@ The least common and least documented of all marksmen. The original Phantom Mark
 - **Phantom Shot.** On a hit, roll an additional d20 damage from a "phantom" arrow.
 - **Ambush Sense.** An uncanny sense of when you are being watched or followed.
 - **Bow and Dagger Master.** Make melee rolls for daggers or knives with your ranged value instead of your melee value.
-- **Pact with [REDACTED].** Mark a foe using the power of [REDACTED]; when they die you gain 2d10 hp.
+- **Pact with [REDACTED].** Mark a foe using the power of [REDACTED]; when they die you gain 2d10 HP.
 
 ## Reprisal
 sixth: yes
@@ -1232,9 +1232,9 @@ Reprisal marksmen do not take shots, they answer them. Where other marksmen trai
 Academy instructors discourage the discipline; a marksman who spends a battle refusing to act is worthless, right up until the moment they are not.
 
 - **Held.** You may forgo your entire turn to enter Held. While Held, any enemy in your line of sight that moves, attacks, casts, drinks, disengages, stands or issues an order is shot immediately for full damage, once per enemy per turn. You leave Held the moment you take an action of your own, and Held ends if you are struck.
-- **Denial.** An enemy shot by Held must roll a strength or dex save (your choice, based on the arrow) or the action that triggered the shot is cancelled and lost. Spells interrupted this way consume the spell slot.
+- **Denial.** An enemy shot by Held must roll a strength or DEX save (your choice, based on the arrow) or the action that triggered the shot is cancelled and lost. Spells interrupted this way consume the spell slot.
 - **Free Rein.** At the start of each combat you may name one enemy as unmarked. They do not trigger Held. You may change this target once per combat as a free action, allowing you and your party to steer a fight rather than stall it.
-- **Patient Eye.** Time spent Held counts as time spent still for the purpose of concealment, camouflage and rest. You may enter Held out of combat to watch a location, and gain +3 on perception rolls while doing so.
+- **Patient Eye.** Time spent Held counts as time spent still for the purpose of concealment, camouflage and rest. You may enter Held out of combat to watch a location, and gain +3 on PER rolls while doing so.
 - **The Standing Order (2/day).** Declare Held over an area rather than a line of sight. Every enemy within it knows they are covered. Triggered shots resolve before the action that caused them, rather than after, and Held is not broken by being struck for the duration. Ends immediately if you move.
 
 # Harrier
@@ -1305,7 +1305,7 @@ The trade name comes from an old story about a knot that could not be untied and
 
 Gordians are entirely at peace with this. Cutting is a solution, and it costs the enemy a weapon, a limb, or a hand.
 
-- **Unpickable.** Strength no longer breaks your Tangle. Escaping requires cutting the line, a dexterity roll against your own, or outside help. Cutting it takes a full action and destroys whatever is used to cut it on a failed roll.
+- **Unpickable.** Strength no longer breaks your Tangle. Escaping requires cutting the line, a DEX roll against your own, or outside help. Cutting it takes a full action and destroys whatever is used to cut it on a failed roll.
 - **Bind the Function, Not the Body.** You may tangle something other than movement — an arm, a weapon, a spellcasting gesture, a mount's legs, a pair of enemies to each other, a creature to the ground or a wall. The chosen function is disabled while the tangle holds, regardless of whether the target can otherwise move.
 - **Tightens.** A tangled target that struggles, moves, attacks or casts makes the tangle worse. Each failed escape attempt applies a stacking penalty and deals 1d6 damage. At three stacks the target is fully immobilised and cannot act at all until freed by someone else.
 - **Every Line Is a Line.** You may use anything as a tangle — rope, chain, a banner, a chandelier's cable, an enemy's own cloak, another creature's tail, a bowstring. Improvised tangles function at full effect and may anchor to any fixed point in reach.
@@ -1323,7 +1323,7 @@ spells: Mage (Fire) – Smoke
 
 Smoke mages combine fire and air to limit vision and deprive their foes of oxygen.
 
-- **Silent as a Ghost.** You move silently inside smoke and have advantage on all dex checks within it.
+- **Silent as a Ghost.** You move silently inside smoke and have advantage on all DEX checks within it.
 
 ## Steam
 spells: Mage (Fire) – Steam
@@ -1421,7 +1421,7 @@ class: Mage
 spells: Mage (Earth)
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- **Bulwark.** When you take damage, make a strength roll to reduce it by your level.
+- **Bulwark.** When you take damage, make a STR roll to reduce it by your level.
 
 ## Sand
 spells: Mage (Earth) – Sand
@@ -1524,7 +1524,7 @@ spells: Mage (Air) – Echo
 Echo mages treat air as something to be listened to rather than pushed around. They carry a conversation held three rooms away, throw a voice into a corridor that nobody is standing in, find the pitch at which a thing comes apart, and drop a silence so complete that a spellcaster in it cannot speak the words they need. Very little happens within earshot of an Echo mage that they do not already know about.
 
 **Feat — Every Sound Carries.**
-You hear everything spoken or struck within 100 ft of you, through walls, doors and magical silence, and can recall any sound you have heard in the last day perfectly. Once per turn, as a reaction, you can take the voice from a creature within 30 ft that is about to speak: it makes a strength save or makes no sound at all until the end of its next turn, and any spell needing spoken words fails. On a pass it still speaks, but the spell is cast at disadvantage.
+You hear everything spoken or struck within 100 ft of you, through walls, doors and magical silence, and can recall any sound you have heard in the last day perfectly. Once per turn, as a reaction, you can take the voice from a creature within 30 ft that is about to speak: it makes a STR save or makes no sound at all until the end of its next turn, and any spell needing spoken words fails. On a pass it still speaks, but the spell is cast at disadvantage.
 
 # Mage (Mind)
 class: Mage
@@ -1748,14 +1748,14 @@ spells: Cleric (Dawn) – Pain
 
 Clerics of pain are the opposite of life clerics: they believe people can repent for their sins through pain. They make highly effective torturers and will often do such work for free. They share beliefs with suffering clerics, and the two often work together.
 
-- **Pain Is Absolution.** Advantage on charisma rolls against injured targets, who are also easier to convert to your faith.
+- **Pain Is Absolution.** Advantage on CHA rolls against injured targets, who are also easier to convert to your faith.
 
 ## Suffering
 spells: Cleric (Dawn) – Suffering
 
 Clerics of suffering believe the best way to get close to their god is to suffer. They harm themselves to repent for the sins of all who live; this penance empowers their spells and gives them access to some blood magic. Older suffering clerics often go mad from the torment.
 
-- **Blood for the Gods.** Take 10 damage to cast a spell using a slot one tier lower (e.g. spend 10 hp to cast a tier 6 spell with a tier 5 slot).
+- **Blood for the Gods.** Take 10 damage to cast a spell using a slot one tier lower (e.g. spend 10 HP to cast a tier 6 spell with a tier 5 slot).
 
 ## Warp
 spells: Cleric (Dawn) – Warp
@@ -1801,7 +1801,7 @@ spells: Cleric (Dusk) – Bliss
 
 Bliss clerics worship gods of pleasure, sleep and oblivion. They soothe, becalm and ultimately unmake the will to fight. Death, to them, is the kindest peace of all.
 
-- **Blissful Presence.** Creatures ending their turn within 10 ft of you make a wisdom save or take their next aggressive action at disadvantage as calm washes over them.
+- **Blissful Presence.** Creatures ending their turn within 10 ft of you make a WIS save or take their next aggressive action at disadvantage as calm washes over them.
 
 ## Nightmares
 spells: Cleric (Dusk) – Nightmares
@@ -2072,7 +2072,7 @@ class: Druid
 spells: Druid
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 9/day · Tier 3: 5/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
-- **Interconnected with Nature.** When entering a new biome, heal to max hp and learn something of the local goings-on — strange events, rare beasts nearby, etc.
+- **Interconnected with Nature.** When entering a new biome, heal to max HP and learn something of the local goings-on — strange events, rare beasts nearby, etc.
 
 ## Illusion
 spells: Druid – Illusion
@@ -2093,7 +2093,7 @@ spells: Druid – Nature's Vessel
 
 Healing. These druids open themselves to nature's healing powers, fostering growth, peace and restoration in those around them. They sometimes replace clerics in parties that don't want to bring religion into the mix.
 
-- **Healer's Insight.** When healing, heal an additional quarter of the target's max hp and grant them a temporary barrier absorbing 10 damage.
+- **Healer's Insight.** When healing, heal an additional quarter of the target's max HP and grant them a temporary barrier absorbing 10 damage.
 
 ## Spiritual Awakening
 spells: Druid – Spiritual Awakening
@@ -2153,7 +2153,7 @@ Roll 1d100 when Ancient Magic Burst triggers.
 | 26–30 | An extinct beast appears for 1d4 turns. It is confused but friendly; the DM picks it. |
 | 31–35 | Lightning strikes the nearest enemy for 2d10. |
 | 36–40 | You speak the first tongue: everyone who hears you understands you for an hour. |
-| 41–45 | Roots burst up through the target's feet and root it until it passes a strength save. |
+| 41–45 | Roots burst up through the target's feet and root it until it passes a STR save. |
 | 46–50 | Rain falls on you alone for a minute; heal 1 HP per turn. |
 | 51–55 | The next spell you cast this combat costs no slot. |
 | 56–60 | A cave painting of this fight appears on the nearest stone, showing one thing that happens next turn. |
@@ -2255,7 +2255,7 @@ Each scar has a name and an effect that fires whenever it is opened.
 | Mouth | It speaks one true thing about the last creature you hit. |
 | Spine ladder | You cannot be knocked prone or moved. |
 | Heart line | An ally you touch heals the HP you spend this turn. |
-| Crown | Enemies that see it must pass a wisdom save or they will not target you first. |
+| Crown | Enemies that see it must pass a WIS save or they will not target you first. |
 
 ## Sanguivore
 spells: Hemomancer – Sanguivore
@@ -2281,7 +2281,7 @@ spells: Summoner
 
 - Tier 1 spells no longer have a daily limit. Tier 2: 10/day · Tier 3: 6/day · Tier 4: 3/day · Tier 5: 2/day · Tier 6: 1/day.
 - **Grand Binding Circle.** Increase your maximum active summons by +1 (+1 per subclass). Once per combat, ignore backlash damage when a summon is destroyed. You may reposition one summon up to 3 m at the start of your turn without breaking control or triggering attacks.
-- **Sovereign Command.** Once per turn, issue a Dominant Command (requires a successful wisdom check): one summon immediately takes an additional action; OR all summons gain advantage on their next roll; OR redirect an enemy attack to a summon within range.
+- **Sovereign Command.** Once per turn, issue a Dominant Command (requires a successful WIS check): one summon immediately takes an additional action; OR all summons gain advantage on their next roll; OR redirect an enemy attack to a summon within range.
 
 ## Circle of the Overgrown Conclave
 spells: Summoner – Overgrown Conclave
@@ -2292,7 +2292,7 @@ You do not merely summon nature — you open the battlefield to it. Roots claim 
 
 **Subclass Trait — Sovereignty of Soil.**
 - Spaces adjacent to your summons are difficult terrain for enemies.
-- Enemies that begin their turn adjacent to two or more of your summons must pass a strength save or have their movement reduced to 0 that turn.
+- Enemies that begin their turn adjacent to two or more of your summons must pass a STR save or have their movement reduced to 0 that turn.
 - Plant-based summons gain +2 HP per tier of the spell used to summon them.
 
 ### Identity Rules
@@ -2410,7 +2410,7 @@ Fire, radiant and AoE; loss of control is a real threat; social and narrative co
 - **40.** Unnatural posture (can't be flanked)
 
 **41–45 · Horror Adaptations**
-- **41.** Frightening visage (wisdom save or frightened 1 round, 1/day)
+- **41.** Frightening visage (WIS save or frightened 1 round, 1/day)
 - **42.** Aura of unease (enemies −1 to attack rolls within 5 ft)
 - **43.** Screaming nerves (on death, 1d6 psychic damage in 10 ft)
 - **44.** Living shadows (lightly obscured while moving)
@@ -2578,7 +2578,7 @@ Steam knights charge into battle in homemade suits of steam-powered armour, with
 
 Alchemists blur the line between magic and science, creating potions and items with magic-like effects for themselves and their party. They can also store spells to unleash at a more important moment.
 
-- **Create Elixir (roll 1d6).** 1 Healing (1d8 healing) · 2 Speed (+1 action) · 3 Iron-skin (−3 to attack rolls against you) · 4 Strength (+1d6 damage for 1 turn) · 5 Shrink (advantage on dodge for 1 turn) · 6 Invisibility (vanish for one turn). Elixirs also give 10 temp hp.
+- **Create Elixir (roll 1d6).** 1 Healing (1d8 healing) · 2 Speed (+1 action) · 3 Iron-skin (−3 to attack rolls against you) · 4 Strength (+1d6 damage for 1 turn) · 5 Shrink (advantage on dodge for 1 turn) · 6 Invisibility (vanish for one turn). Elixirs also give 10 temp HP.
 - **Restorative Components.** All your potions grant 2d6 temp HP to whoever drinks them.
 - **Chemical Mastery.** Immune to the poison status and resistant to acid damage.
 - **Potion Master.** Any potion you consume can be added to a list you can create on demand (max 3 at a time).
@@ -2589,7 +2589,7 @@ Alchemists blur the line between magic and science, creating potions and items w
 Battle tinkerers master magical weapons, harnessing their full power for devastating strikes, and exploit opponents' weapons and armour to reduce their combat effectiveness.
 
 - **Magical Weapon Master.** Use intelligence instead of strength with magic weapons, and proc their magical effect twice.
-- **Steel Barrier.** Once per combat, create a sphere of steel around you and your party with 8d10 + 50 hp, lasting until destroyed.
+- **Steel Barrier.** Once per combat, create a sphere of steel around you and your party with 8d10 + 50 HP, lasting until destroyed.
 - **Weak Points.** Spot and strike weak points to bypass armour's damage resistance. Once exposed, all attacks on that weak point by you or your party deal +5.
 - **Crippling Blow.** Five times a day, strike for +1d12; if it lands, the target can't dodge for the rest of combat.
 - **Dulling Blow.** Three times a day, strike an opponent's weapon to reduce its damage by 1d12 + 5. If this deals 10+ to a common weapon, it breaks.
@@ -2598,11 +2598,11 @@ Battle tinkerers master magical weapons, harnessing their full power for devasta
 
 An armourer is never seen without their armour, which has three forms — for tanking, damage and stealth — making them capable of a wide variety of tasks.
 
-- **Advanced Armour.** Bonus action to switch forms: **Tank** — 1d10 temp hp per turn (lasts one turn) · **Damage** — +1d6 per turn · **Stealth** — advantage on dex and dodge.
-- **Built to Last.** +25 hp and +5 defence.
-- **Status Immunities.** Immunity to two status effects of your choice. When one would apply, gain an extra action (for elemental effects like burn or frozen) or 10 temp hp (for physical ones like bleed or stun) instead.
+- **Advanced Armour.** Bonus action to switch forms: **Tank** — 1d10 temp HP per turn (lasts one turn) · **Damage** — +1d6 per turn · **Stealth** — advantage on dex and dodge.
+- **Built to Last.** +25 HP and +5 defence.
+- **Status Immunities.** Immunity to two status effects of your choice. When one would apply, gain an extra action (for elemental effects like burn or frozen) or 10 temp HP (for physical ones like bleed or stun) instead.
 - **Bound Spells.** Bind three tier 3 or lower spells to your armour (cast by a willing mage), each usable twice per day and upcast to tier 3. Spells meant to harm you can't be bound.
-- **Armour Modifications.** Add four modifications inspired by animals you've seen (claws, gliding, thorns…). Cost varies. Each grants 10 bonus hp and is destroyed when you take that 10 damage.
+- **Armour Modifications.** Add four modifications inspired by animals you've seen (claws, gliding, thorns…). Cost varies. Each grants 10 bonus HP and is destroyed when you take that 10 damage.
 
 ## Master of Constructs
 
@@ -2610,18 +2610,18 @@ A master of constructs builds mechanical helpers to simplify daily life and prot
 
 - **Create Construct.** Build a construct; time and resources depend on its complexity. Max total complexity 5 (can be enhanced).
 - **Orders.** Constructs can be ordered to attack, protect or guard; complex ones may take more complex orders.
-- **Repairs.** Each night, repair each construct to full hp; a failed repair deals 10 damage to it.
+- **Repairs.** Each night, repair each construct to full HP; a failed repair deals 10 damage to it.
 - **Enhanced Constructs.** Enhance constructs with new capabilities (more damage, more health…) the longer you own them.
 - **Construct Immunities.** Your constructs are immune to all status effects.
 
 **Constructs (complexity):**
-- **Clockwork Mouse (0.5)** – 5 hp, 18 str, 5 dex, 1d4 damage
-- **Clockwork Minibot (1)** – 10 hp, 8 str, 15 dex, 1d8 damage
-- **Iron Swarmbot (2)** – 1 hp, always hits for 1 damage, can't dodge, clones itself each turn in combat; all clones break at the end of combat
-- **Clockwork Soldier (3)** – 20 hp, 5 str, 10 dex, 2d6 damage, −5 to rolls against it
-- **Clockwork Dragon Whelp (4)** – 15 hp, 7 str, 8 dex, 1d10 bite, 3d6 flame breath (5 turn recharge)
-- **Iron Golem (5)** – 90 hp, 3 str, 12 dex, 3d8 damage; can throw small/medium creatures as projectiles; immune to staggers and pins; healed by fire. *Tank stance:* tries to take all damage aimed at a chosen ally.
-- **Iron Defender (5)** – 70 hp, 2 str, 7 dex, 1d12 damage; its attacks pin on a failed strength save; healed by fire. *Pack creature:* attacks for 1d6 when its creator attacks. *Alert stance:* warns its creator of ambushes or traps.
+- **Clockwork Mouse (0.5)** – 5 HP, 18 str, 5 dex, 1d4 damage
+- **Clockwork Minibot (1)** – 10 HP, 8 str, 15 dex, 1d8 damage
+- **Iron Swarmbot (2)** – 1 HP, always hits for 1 damage, can't dodge, clones itself each turn in combat; all clones break at the end of combat
+- **Clockwork Soldier (3)** – 20 HP, 5 str, 10 dex, 2d6 damage, −5 to rolls against it
+- **Clockwork Dragon Whelp (4)** – 15 HP, 7 str, 8 dex, 1d10 bite, 3d6 flame breath (5 turn recharge)
+- **Iron Golem (5)** – 90 HP, 3 str, 12 dex, 3d8 damage; can throw small/medium creatures as projectiles; immune to staggers and pins; healed by fire. *Tank stance:* tries to take all damage aimed at a chosen ally.
+- **Iron Defender (5)** – 70 HP, 2 str, 7 dex, 1d12 damage; its attacks pin on a failed STR save; healed by fire. *Pack creature:* attacks for 1d6 when its creator attacks. *Alert stance:* warns its creator of ambushes or traps.
 
 ## Arch-Artificer
 sixth: yes
@@ -2639,7 +2639,7 @@ Every tinkerer builds. The arch-artificer builds the thing that should not have 
 # Beastmaster
 class: Beastmaster
 
-- Attempt to reduce a tame's wildness with a wisdom check: a pass reduces it by one; a fail can mean +1 wildness, +1 wildness to all tames, the tame duelling you, or the tame leaving.
+- Attempt to reduce a tame's wildness with a WIS check: a pass reduces it by one; a fail can mean +1 wildness, +1 wildness to all tames, the tame duelling you, or the tame leaving.
 - Your beasts can now make saving throws when they are down.
 
 **Starting gear.** All new beastmasters are offered an item bound with the Find Familiar spell on entering the academy.
@@ -2648,28 +2648,28 @@ class: Beastmaster
 
 These beastmasters gather rare, mythic and legendary beasts, travelling far and wide to track them down.
 
-- **Mythic Rapport.** When taming a rare, mythic or legendary beast, roll 2d100 and take the higher. If successful, the beast starts at +2 wildness, but you may immediately reduce it by 1 (min 1) with an intelligence check (disadvantage based on rarity).
+- **Mythic Rapport.** When taming a rare, mythic or legendary beast, roll 2d100 and take the higher. If successful, the beast starts at +2 wildness, but you may immediately reduce it by 1 (min 1) with an INT check (disadvantage based on rarity).
 - **Dangerous Allure.** Beasts above rare (celestial, fiendish, ancient) start with +5 wildness, but you have advantage on checks to manage their wilder tendencies.
-- **Better Beast Knowledge.** Assess any common or uncommon beast's capabilities with an intelligence check, or a rare beast with a disadvantage intelligence check.
+- **Better Beast Knowledge.** Assess any common or uncommon beast's capabilities with an INT check, or a rare beast with a disadvantage INT check.
 - **Fame and Fortune.** As you gather exotic beasts you gain fame — with its ups and downs.
-- **Lesser Command rune.** You receive a rune of *Lesser Command* on a weapon or item: on a failed wisdom save (the target may choose to fail), a tame of wildness 3 or less must follow a one-word command.
+- **Lesser Command rune.** You receive a rune of *Lesser Command* on a weapon or item: on a failed WIS save (the target may choose to fail), a tame of wildness 3 or less must follow a one-word command.
 
 ## Greater Connection
 
 These beastmasters form deep bonds with every creature they meet, communicating with tames without magic. They make exceptional forward scouts and are skilled at caring for a party's mounts and pets.
 
 - **Clear Communication.** Communicate effectively with any tamed beast or animal working with the party (e.g. mounts), letting you push them safely to their limits and cut travel times.
-- **Many Eyes and Ears.** Close your eyes and sense through a tame within 2 km, rolling perception with your stat through its senses. You can't move while doing so and take a stun stack on exiting. Using this on a wildness 4+ beast risks it acting independently (wisdom save to resist).
+- **Many Eyes and Ears.** Close your eyes and sense through a tame within 2 km, rolling perception with your stat through its senses. You can't move while doing so and take a stun stack on exiting. Using this on a wildness 4+ beast risks it acting independently (WIS save to resist).
 - **Complex Commands.** Tames can act independently — protecting a target, scouting ahead — and take beneficial actions without your command.
 - **Help Actions.** Your tames can give you or your party help actions.
-- **Tactical Retreat.** As an action, a larger tame can disengage a willing party member from combat (contested strength roll if unwilling). A wildness 3+ beast may refuse (1d6: 1–2 it disengages without the ally).
+- **Tactical Retreat.** As an action, a larger tame can disengage a willing party member from combat (contested STR roll if unwilling). A wildness 3+ beast may refuse (1d6: 1–2 it disengages without the ally).
 
 ## Borrower
 
 Borrowers temporarily use their beasts' abilities and skills, offering their party a wide variety of abilities depending on their tames.
 
 - **Borrow.** Borrow one of a tame's abilities for a single turn, for you or an ally — but without its resistances (borrow a dragon's fire breath and you'll burn yourself). Each use gives that beast +1 wildness.
-- **Beast Healing.** On your turn, painlessly transfer hp between your beasts, yourself or party members (never below 1 for a tame). The recipient's wildness drops by 1 and the donor's rises by 1.
+- **Beast Healing.** On your turn, painlessly transfer HP between your beasts, yourself or party members (never below 1 for a tame). The recipient's wildness drops by 1 and the donor's rises by 1.
 - **Primal Sense.** Sense when you're being watched and from which direction, without turning or giving any outward sign.
 - **Action Transfer.** Take an action in place of your tames on their turns.
 - **Stronger Together.** Gain resistance to anything your beasts are immune to (e.g. a fire-immune beast gives you fire resistance) — only while that beast is at wildness 2 or lower.
@@ -2678,17 +2678,17 @@ Borrowers temporarily use their beasts' abilities and skills, offering their par
 
 Stalker beastmasters hunt and slay targets, following them until the ideal moment to strike. They have been paid to assassinate hard-to-locate or highly dangerous targets.
 
-- **Pack Attack.** For each tame that hits a target in a turn, gain +5 damage on your hit (max +25). Each +5 gives you +1 wildness; at wildness 5+ you must pass a wisdom save or attack the nearest target, ally or foe. Your wildness resets each turn.
+- **Pack Attack.** For each tame that hits a target in a turn, gain +5 damage on your hit (max +25). Each +5 gives you +1 wildness; at wildness 5+ you must pass a WIS save or attack the nearest target, ally or foe. Your wildness resets each turn.
 - **Silent as a Ghost.** When you and your tames follow something, if half of you pass the check the rest pass too. Fails automatically if any beast has wildness 4+.
 - **Follow the Lead.** When you or a tame strikes a target, the rest of the pack gains +1 (stacks to +5) to attack rolls this turn.
-- **Pinned Down.** Medium or larger tames can pin on a passed attack roll (strength check, then 1d2 — pinned on a 2). Pinned targets can't attack or dodge, and your party has advantage against them. Only for beasts at wildness 3+ or 0.
+- **Pinned Down.** Medium or larger tames can pin on a passed attack roll (STR check, then 1d2 — pinned on a 2). Pinned targets can't attack or dodge, and your party has advantage against them. Only for beasts at wildness 3+ or 0.
 - **Ambush Statuses.** Status effects apply with advantage during a surprise round and the first round of combat.
 
 ## Caller
 
 The caller doesn't need to tame beasts to benefit from them, and their tames needn't always be material — letting them travel stealthily and summon beasts when needed.
 
-- **Personal Beast Realm.** Dismiss tames to a private realm with everything they need, and summon them back when needed. Tames fully heal there (unless at 0 hp) but can't be resummoned for X days (X = hp healed ÷ 10, rounded up). Wildness drops by 1 per day spent there. *Risk — Realm Corruption:* if more than half your tames are wildness 3+, the realm turns hostile and random encounters can occur when calling beasts back.
+- **Personal Beast Realm.** Dismiss tames to a private realm with everything they need, and summon them back when needed. Tames fully heal there (unless at 0 HP) but can't be resummoned for X days (X = HP healed ÷ 10, rounded up). Wildness drops by 1 per day spent there. *Risk — Realm Corruption:* if more than half your tames are wildness 3+, the realm turns hostile and random encounters can occur when calling beasts back.
 - **Summon Wild Beasts.** Call random nearby beasts to aid in combat or otherwise. They have wildness 5 and leave after combat unless tamed.
 - **Lingering Spirits.** Beasts that have been to your realm remain with you as spirits when slain. They give no physical help, though some can use abilities in spirit form.
 - **Beastly Spirits.** Tame the spirits of slain beasts (not their bodies). Spirit tames have fixed wildness 0 and can't interact physically, though some can use abilities in spirit form.
@@ -2704,15 +2704,15 @@ Beastmasters keep a stable. The titanbound keeps one thing, and it is not a pet.
 It sits permanently at 5+ wildness and it always will. It follows because the arrangement holds. The day the arrangement stops holding is a day the party should be somewhere else.
 
 - **The Arrangement.** You bond one huge or gargantuan creature. It levels with you, heals 1d20 per rest, and acts on your initiative. Its wildness cannot be reduced below 5 by any means, and it does not count toward your manageable wildness total.
-- **Terms.** The titan will honour requests that align with its nature and refuse those that do not. Roll a wisdom check to command it against its inclination; on a failure it does as it pleases this turn, which may or may not help.
-- **It Was Here First.** Any creature of a lower tier than your titan will not willingly attack it, approach it, or remain in its path. Enemy mounts, tames and beasts flee outright on a failed wisdom save.
+- **Terms.** The titan will honour requests that align with its nature and refuse those that do not. Roll a WIS check to command it against its inclination; on a failure it does as it pleases this turn, which may or may not help.
+- **It Was Here First.** Any creature of a lower tier than your titan will not willingly attack it, approach it, or remain in its path. Enemy mounts, tames and beasts flee outright on a failed WIS save.
 - **Standing In Its Shadow.** Allies within 10m of the titan gain +2 defence and cannot be flanked. Anything attacking through the titan's space to reach them is struck automatically.
 - **Titanbound (1/day).** Drop the arrangement. For 1d4+2 turns the titan acts entirely on its own judgement, at doubled damage, ignoring armour and structures. You have no control over it whatsoever. It will remember afterwards how it was used, and the GM should make that mean something.
 
 # Tracker
 class: Tracker
 
-- **Heightened Senses.** Advantage on perception checks to detect hidden creatures or objects, and to discern clues or gather information.
+- **Heightened Senses.** Advantage on PER checks to detect hidden creatures or objects, and to discern clues or gather information.
 - **Leave No Trace.** Travelling at the back of the party, you cover your tracks completely, without slowing down — even while mounted.
 
 ## Tireless Tracker
@@ -2743,13 +2743,13 @@ Endless explorers navigate and survive uncharted territories with the help of me
 - **Exploration Drone.** Deploy a small flying drone to scout ahead, with 30 ft thermal vision; you see and hear through it.
 - **Pathfinder.** Ignore difficult terrain, have advantage finding paths, food and water, and move stealthily at normal pace.
 - **Safe Haven.** Quickly set up a hidden, covered campsite that gives you and allies +2 to perception while in it.
-- **Explorer's Resilience.** With an int check, work out what unknown flora and fauna should do; advantage on saves against environmental hazards such as extreme weather or poisonous plants.
+- **Explorer's Resilience.** With an INT check, work out what unknown flora and fauna should do; advantage on saves against environmental hazards such as extreme weather or poisonous plants.
 
 ## Navigator
 
 Navigators excel at charting courses and leading groups through hazardous areas, ensuring safe and efficient travel.
 
-- **Master Cartographer.** With an accurate map of an area, on land or sea, avoid any evadable natural hazards marked on it. When you receive a map, a wisdom check tells you if it's accurate.
+- **Master Cartographer.** With an accurate map of an area, on land or sea, avoid any evadable natural hazards marked on it. When you receive a map, a WIS check tells you if it's accurate.
 - **Guiding Light.** Create a floating mechanical lantern giving bright light in 60 ft and dim light for another 60 ft, revealing hidden dangers. It follows you and can become a 300 ft spotlight.
 - **Route Planner.** Spend an hour studying a map and terrain to chart the safest, fastest route: −25% travel time, up to −25% cost, and advantage haggling for transport.
 - **Wayfinder's Aura.** You and allies have advantage on saves against becoming lost or disoriented, magically or mundanely. You always know true north.
@@ -2760,7 +2760,7 @@ Navigators excel at charting courses and leading groups through hazardous areas,
 Guides are experts at leading others, supporting their companions and ensuring their safety and success.
 
 - **Inspiring Leader.** Spend 10 minutes inspiring allies, granting temp HP equal to your level + (20 − charisma).
-- **Protective Ward.** Once per short rest, deploy a mechanical ward creating a 10 ft field: allies inside have advantage on dodge and death saves. Lasts 1 hour or until destroyed (20 hp).
+- **Protective Ward.** Once per short rest, deploy a mechanical ward creating a 10 ft field: allies inside have advantage on dodge and death saves. Lasts 1 hour or until destroyed (20 HP).
 - **Resourceful.** Three times per long rest, use natural remedies to heal an ally 1d8.
 - **Guided Strike.** As a bonus action, help an ally attacking the enemy you attacked: advantage on their next attack and +10 damage if it hits.
 - **Safety First.** Set up defensive mechanisms at your camp or base, granting allies +2 to rolls against attacks or hazards there.
@@ -2810,17 +2810,17 @@ Logistics masters are a core part of any major mobilising force, ensuring it alw
 
 Masons use their knowledge of destruction to create and fortify. They reinforce structures to withstand greater impacts and are often recruited to build castles and the like for nobles.
 
-- **Reinforce.** Inside a structure, spend an action to fortify one aspect — block doors/windows, support walls, patch holes. Repairs have a min hit value of 20 and 1d50 hp.
+- **Reinforce.** Inside a structure, spend an action to fortify one aspect — block doors/windows, support walls, patch holes. Repairs have a min hit value of 20 and 1d50 HP.
 - **Temporary Structures.** Build while travelling: Watchtower (50 ft, 2 hours) · Lean-to (up to 8 people, 4 hours) · Wall (10 ft tall, 10 ft long, 2 ft wide, 2 hours) · Foxhole (cover for a ranged fighter, 10 minutes).
-- **Structural Integrity.** Quickly tell how much hp a structure has left, what it was built from, and whether anything harmful to it is present.
-- **Master Builder.** Structures you build have +100 hp, equipment made near you gets +5 to its creation roll, and your siege engines have twice the hp.
+- **Structural Integrity.** Quickly tell how much HP a structure has left, what it was built from, and whether anything harmful to it is present.
+- **Master Builder.** Structures you build have +100 HP, equipment made near you gets +5 to its creation roll, and your siege engines have twice the HP.
 - **The Leveller.** Build a machine that quickly levels land, removing vegetation and water (not structures) from the area it works over.
 
 ## Jack of All Trades
 
 A versatile siegemaster who can do lesser versions of what other siegemasters do, plus a few tricks of their own. Sought by forces wanting a wider range of skills.
 
-- **Stolen Siege Skills.** Lesser Reinforce (min hit 10, 1d20 hp) · Lesser Resupply (1 gp of equipment) · Lesser Crumble (small walls, wagons and the like only).
+- **Stolen Siege Skills.** Lesser Reinforce (min hit 10, 1d20 HP) · Lesser Resupply (1 gp of equipment) · Lesser Crumble (small walls, wagons and the like only).
 - **More Mini Siege Engines.** Create two additional mini siege engines.
 - **Aligned Sights.** Your first shot with any siege weapon automatically hits and deals +25 damage.
 - **Variety Is the Spice of Life.** You can't use the same siege weapon twice in a row, but each time you cycle through all your options, your siege weapons grow stronger.
@@ -2834,7 +2834,7 @@ Specialists love to focus on a single siege machine.
 - **Siege Weapon Enhancement.** Upgrade your siege weapons (money/time/materials); future builds keep the upgrades.
 - **Specialised Ammo.** Procure special ammo with various effects; cost varies by effect.
 - **My Siege Machine.** When your machine is destroyed, for 1d3 turns you crit every enemy who took part in destroying it.
-- **Hunker Down.** Gain 50 temp hp and stay rooted at your siege machine for 1d4 turns, able to fire it an additional time (with disadvantage). Leaving loses any remaining temp hp.
+- **Hunker Down.** Gain 50 temp HP and stay rooted at your siege machine for 1d4 turns, able to fire it an additional time (with disadvantage). Leaving loses any remaining temp HP.
 
 ## Citybreaker
 sixth: yes
@@ -2866,13 +2866,13 @@ class: Bard
 
 Puppet masters manipulate allies and enemies openly and visibly, where other bards are covert. They can be mistaken for necromancers when they use the husks of slain enemies, though they can't keep control of a husk for long.
 
-- **Strings of Manipulation.** A target must pass a contested charisma roll or perform an action of your choice. On a pass, they know what you tried.
+- **Strings of Manipulation.** A target must pass a contested CHA roll or perform an action of your choice. On a pass, they know what you tried.
 - **Ventriloquism.** Perform through a puppet, using your abilities through it.
 - **Tangled.** Throw rope, twine and similar at a target; on a failed dodge they're tangled. The material vanishes at the end of the combat/encounter.
 - **Allied Puppet.** Spend an inspiration point to bind a willing ally in magical ropes, letting you spend your actions and reactions through them.
-- **Enemy Puppeteering.** Spend an inspiration point to mark a non-boss enemy (strength check to resist). On a fail, for the rest of combat you choose their action each turn; they contest it with a disadvantage strength roll.
+- **Enemy Puppeteering.** Spend an inspiration point to mark a non-boss enemy (STR check to resist). On a fail, for the rest of combat you choose their action each turn; they contest it with a disadvantage STR roll.
 
-**Performances:** *The Hook* — magic strings from your instrument pull a target towards you · *Curse of the Fallen Puppet* — for the next turn, the first 1d3 creatures that drop to 0 hp near you each take one action you command before death saves · *Lesser Message* — send a single-word message into the mind of a target you can see.
+**Performances:** *The Hook* — magic strings from your instrument pull a target towards you · *Curse of the Fallen Puppet* — for the next turn, the first 1d3 creatures that drop to 0 HP near you each take one action you command before death saves · *Lesser Message* — send a single-word message into the mind of a target you can see.
 
 ## Medicine Man
 
@@ -2881,7 +2881,7 @@ Medicine men offer less powerful healing than clerics but are far easier to find
 - **Serenade of Courage.** Boost your and your allies' damage for 1 turn by the number of successful hits the party has made.
 - **Hold On.** Your help on death saves counts as double help.
 - **Healing Inspiration.** All your inspiration also heals for the value of the inspiration die rolled.
-- **Healing Manipulation.** After healing a target, you have advantage on charisma rolls against them — friend or foe feels indebted for your kindness.
+- **Healing Manipulation.** After healing a target, you have advantage on CHA rolls against them — friend or foe feels indebted for your kindness.
 - **Ballad of the Fallen.** Once per combat, recall an ally or enemy you saw die to gain a random one of their abilities for 1d3 turns.
 
 **Performances:** *Mass Healing Song* — everything that hears it heals 1d4 · *Soothing Song* — everything that hears it has all active debuffs removed · *Lesser Message*.
@@ -2892,9 +2892,9 @@ Heroic tales bards are walking tomes of past battles — often exaggerated, but 
 
 - **Battle Recorder.** Enemies who know you're a heroic tales bard are less likely to target you — they want you to write down their victory.
 - **Writer's Flourish.** Three times per combat, an ally makes a flourishing blow that automatically hits for at least 50% of their potential damage that turn.
-- **From the Books.** Advantage on combat-related intelligence rolls, and on intelligence rolls while in combat.
+- **From the Books.** Advantage on combat-related INT rolls, and on INT rolls while in combat.
 - **Are You Sure?** Try to convince a target to take a different action on their turn — it'll make a better tale.
-- **It Went Like This.** With a passed charisma roll, a target believes your account of a combat, however improbable.
+- **It Went Like This.** With a passed CHA roll, a target believes your account of a combat, however improbable.
 
 **Performances:** *That's the Wrong Order* — once per combat, all participants reroll initiative · *Join the Winning Side* — twice per day, try to convince a target to fight on your side · *Lesser Message*.
 
@@ -2908,19 +2908,19 @@ Some think secret holders run every kingdom in the world, though there's little 
 - **Impersonate.** With a simple disguise and a brief conversation with a person, convince others you are them — opening greater secrets and secure locations.
 - **Shadow Control.** Once per day, convince a person to do whatever you say for 1 hour, as long as it doesn't directly harm them.
 
-**Performances:** *Cutting Words* — 1d4 damage and disadvantage on the target's next roll · *Mass Suggestion* — creatures that hear it make a charisma save or obey a single-word command (can't directly harm them) · *Lesser Message*.
+**Performances:** *Cutting Words* — 1d4 damage and disadvantage on the target's next roll · *Mass Suggestion* — creatures that hear it make a CHA save or obey a single-word command (can't directly harm them) · *Lesser Message*.
 
 ## Seducer
 
 Seducer bards manipulate through love, lust and desire, making it hard to act against them. In combat, their looks and smiles dissuade foes from attacking.
 
-- **Subtle Seduction.** A target makes an intelligence or wisdom save (your choice); on a fail you give them an inverted bardic inspiration, reducing a chosen roll.
-- **Charm.** Charm a target, passing a charisma save each turn to maintain each charm. Charmed enemies can't attack you.
+- **Subtle Seduction.** A target makes an intelligence or WIS save (your choice); on a fail you give them an inverted bardic inspiration, reducing a chosen roll.
+- **Charm.** Charm a target, passing a CHA save each turn to maintain each charm. Charmed enemies can't attack you.
 - **Helpless.** While unarmed, advantage on charisma, and enemies are less likely to target you.
 - **Anything You Want Me to Be.** Used with Alter Self, a target perceives you as their deepest desire — more willing to do as you say and unable to attack you until you deal 50 damage to them or 24 hours pass.
-- **Humana, Humana, Humana.** Apply one effect to a creature you've charmed: it can't cast verbal spells or relay information as it stutters in amazement; or it can't willingly move away from you; or it makes a wisdom save and, failing by more than 5, is paralysed for the charm's duration.
+- **Humana, Humana, Humana.** Apply one effect to a creature you've charmed: it can't cast verbal spells or relay information as it stutters in amazement; or it can't willingly move away from you; or it makes a WIS save and, failing by more than 5, is paralysed for the charm's duration.
 
-**Performances:** *Alter Self* (out of combat only) — alter your appearance for 24 hours or until performed again · *Mass Desire* (out of combat only) — all who hear it make a charisma save or attempt a task you request · *Lesser Message*.
+**Performances:** *Alter Self* (out of combat only) — alter your appearance for 24 hours or until performed again · *Mass Desire* (out of combat only) — all who hear it make a CHA save or attempt a task you request · *Lesser Message*.
 
 ## The Voice
 sixth: yes
@@ -2931,10 +2931,10 @@ Bards inspire. The voice is what happens when a bard's words stop being a perfor
 
 It costs them. Every use spends standing somewhere — a favour, a reputation, a truth they will not be able to tell later — and the oldest of them are owed nothing by anyone.
 
-- **Said and Done.** Speak a single command as an action. Every creature that hears and understands you rolls a wisdom save or obeys for one turn. Non-boss enemies save at disadvantage. Commands that would obviously kill the listener are refused.
+- **Said and Done.** Speak a single command as an action. Every creature that hears and understands you rolls a WIS save or obeys for one turn. Non-boss enemies save at disadvantage. Commands that would obviously kill the listener are refused.
 - **Weight.** Inspiration points increase to 6 per day, and a spent point may instead be given as a d6 penalty to an enemy's roll. Allies you inspire also become immune to fear, charm and morale effects for the turn.
 - **Take It Back (1/scene).** Unsay something. A statement you made — a promise, an insult, an order, a confession — was never said, and nobody present remembers it, though written records and absent parties remain.
-- **Whose Name Is Known.** In any settlement, you may claim standing you have not earned. You are recognised, credited and extended courtesy appropriate to a name you invoke. Sustaining the claim under scrutiny requires a charisma roll; failing it costs the real name too.
+- **Whose Name Is Known.** In any settlement, you may claim standing you have not earned. You are recognised, credited and extended courtesy appropriate to a name you invoke. Sustaining the claim under scrutiny requires a CHA roll; failing it costs the real name too.
 - **The Voice (1/day).** Say something the world has to accept. Declare a single fact about the current scene — that the guards were expecting you, that this man is a traitor, that the crowd is already on your side, that the duel is over. It becomes true. You permanently lose a point of standing somewhere in the world for it, and the GM decides where.
 
 # Trickster
@@ -2968,7 +2968,7 @@ Performer, distraction expert, deadly flash of colour.
 Fence tricksters turn a profit on everything that passes through their hands — stolen, smuggled or simply "found". They know the worth of any object and the buyer for any item, and can make almost anything disappear.
 
 - **Appraiser's Eye.** Instantly know the true value, origin and any hidden properties of an item you handle.
-- **Black Market.** In any settlement, find a buyer or seller for almost anything within a day at fair underground prices, with advantage on charisma rolls against criminal contacts. Once per settlement, sell loot for 25% more or buy for 25% less.
+- **Black Market.** In any settlement, find a buyer or seller for almost anything within a day at fair underground prices, with advantage on CHA rolls against criminal contacts. Once per settlement, sell loot for 25% more or buy for 25% less.
 - **Sticky Deck.** Cards you throw return to your deck at the end of the turn or scene, and any small object you palm vanishes into the deck to be drawn back later.
 - **Loaded Hand.** Once per combat, deal from the bottom of the deck — your next card counts as a face card of your choice (Jack, Queen or King) for its effect.
 - **Launder.** Disguise the origin of an item or person — forging provenance, filing off marks, altering a face's notoriety — so hot goods or wanted allies pass inspection.
@@ -3005,7 +3005,7 @@ They are still gambling — they are simply gambling with cities now, and the de
 - **Stacked (3/combat).** Before drawing, name a suit. Your draw is of that suit. Resets on a long rest.
 - **Face Cards.** Any card you draw of value 10 or higher may be treated as a jack; jacks may be treated as queens; queens as kings. Each upgrade costs one card discarded from your hand, and kings drawn naturally trigger the greater effect twice.
 - **The Long Hand.** During downtime, place a marker on a faction, a household or an institution — a debt, a rumour, a planted man, a forged letter. You may cash it at any later point for an outcome proportional to how long it has sat. Three markers active at once.
-- **Nobody Watches the Dealer.** In any situation involving negotiation, gambling, succession, inheritance or a contested claim, you may make a charisma roll to have been involved in setting it up. On a success, one term is already in your favour.
+- **Nobody Watches the Dealer.** In any situation involving negotiation, gambling, succession, inheritance or a contested claim, you may make a CHA roll to have been involved in setting it up. On a success, one term is already in your favour.
 - **Kingmaker (1/day).** Deal a hand for something that is not a fight. Name a person and a position — a throne, a guild seat, a command, a bounty, a noose. Draw five cards; the suits determine how it lands and the values determine how fast. The outcome arrives within days and the GM writes the consequences. It is never clean.
 
 # Runesmith
@@ -3062,7 +3062,7 @@ Flesh-rune smiths inscribe living skin. Their tattoos are slow to apply but last
 Some runes were sealed away for good reason. Smiths of the forbidden script use them anyway — words of unmaking and ruin that cost the caster as dearly as the target if handled poorly.
 
 - **Forbidden Rune.** A rune of devastating power (4d10 or a severe effect); when it triggers, you take 2d8 backlash unless you pass a check.
-- **Words of Unmaking.** A rune that strips a target of buffs, summons or one ability on a failed wisdom save.
+- **Words of Unmaking.** A rune that strips a target of buffs, summons or one ability on a failed WIS save.
 - **Greedy Glyph.** A rune that feeds on its victim — the more HP the target has, the more it deals.
 - **Contain the Backlash (Passive).** Once per combat, redirect a forbidden rune's backlash onto an adjacent enemy.
 - **The Last Word (1/day).** Inscribe a doomsday rune that takes a full turn to arm: 6d10 in 30 ft with a catastrophic effect, but you and allies in range take 3d8 and you can't inscribe for 1d3 turns after.
@@ -3116,7 +3116,7 @@ Titan skinwalkers wear the great beasts — bears, oxen, trolls and worse. They 
 Aberrant skinwalkers claim the things that should not be — chimerical horrors and things from deep caves and deeper planes. Their forms carry gifts no natural beast could offer.
 
 - **Unnatural Form.** Your roster can include aberrations and magical beasts; each grants two unnatural abilities (acid blood, a tail-stinger, extra eyes, a gaze attack) chosen per form.
-- **Horrifying.** On taking an aberrant form, enemies within 20 ft make a wisdom save or are frightened for 1d3 turns; frightened foes take +1d6 from you.
+- **Horrifying.** On taking an aberrant form, enemies within 20 ft make a WIS save or are frightened for 1d3 turns; frightened foes take +1d6 from you.
 - **Adaptive Flesh (Passive).** The first time each combat you take a damage type, gain immunity to it for the rest of the fight. Regenerate 1d8 at the start of each of your turns.
 - **Many Limbs.** In aberrant forms, make two extra attacks per turn; each natural weapon may target a different enemy.
 - **Become the Nightmare (3/combat).** Warp fully for 1d4 turns — sprout an extra natural weapon, gain every movement mode (climb, burrow, fly), and your attacks ignore all resistance and immunity.
@@ -3153,7 +3153,7 @@ The trade is straightforward and severe: a hollow no longer needs to kill a thin
 - **No Shape of My Own.** You have no true form. You cannot be identified, dispelled, polymorph-broken or returned to a base state, because there is nothing to return to. Effects that force a shapeshifter's true form show a shape of your choosing. Changing form costs nothing and is never an action.
 - **Seen Is Enough.** You may wear the form of any creature you have observed closely, without killing or claiming it. Forms taken this way grant movement, senses and natural attacks but only half the creature's stat block, until you have spent a full scene studying that kind of creature — after which it is yours in full, permanently.
 - **Shed.** Drop a worn form as a free action to shed damage with it. All damage taken while wearing that form is discarded, and the form is spent for the encounter. Usable once per form per combat, and you may hold as many forms ready as you have collected.
-- **Something Like It.** Wear a form you have not seen — described to you, painted, remembered by someone else, sworn to exist. It functions at half stat block and something about it is always wrong. Creatures who know the real thing recognise the error, and it unsettles them: wisdom save or disadvantage on their next turn.
+- **Something Like It.** Wear a form you have not seen — described to you, painted, remembered by someone else, sworn to exist. It functions at half stat block and something about it is always wrong. Creatures who know the real thing recognise the error, and it unsettles them: WIS save or disadvantage on their next turn.
 - **Nothing Left to Wear (1/day).** For 1d4+2 turns, be whatever the turn requires. Change form freely at any point, as often as you like, drawing on your whole collection and anything within sight, with no half-fidelity penalty and no cap. Nothing can hold, bind, restrain or contain you. When it ends, roll: on a failure you permanently lose one fact about who you were before — a name, a face, a language, a person you loved — and gain a permanent graft in its place. The player writes down what was lost. The character does not remember losing it.
 
 # Pirate
