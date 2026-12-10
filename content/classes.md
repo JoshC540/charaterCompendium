@@ -3,7 +3,6 @@
   Format:  # Category  →  ## Class name  →  "key: value" lines  →  blank line  →  description (markdown)
   Keys: hp, hit die, defence, weapons, trait, role, complexity (1 simple, 2 moderate, 3 involved)
   ### Guide (last): how it plays, races that suit it and sample builds, shown in its own box on the class page.
-  Take the "| **Draft guide… |" line out once it's signed off.
 -->
 
 # Melee
@@ -23,7 +22,6 @@ The soldier is your basic melee class.
 Gives +2 to melee and DEX saves to the soldier and the companions next to them, if they are standing in a battle line, capped at +4.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Front line, protector. **Complexity:** 1 of 3, simple.
 
@@ -50,7 +48,6 @@ The Berserker is high damage and strives to kill as many foes as possible before
 Once the berserker is below 50% HP all damage out is doubled and all damage received is halved. Unable to dodge while berserk.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Front line, damage. **Complexity:** 1 of 3, simple.
 
@@ -77,7 +74,6 @@ A gladiator is trained to be capable of using an assortment of weapons in order 
 The gladiator has +2 melee against any humanoid foe.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Front line, versatile. **Complexity:** 1 of 3, simple.
 
@@ -103,7 +99,6 @@ Wardancers in battle appear to flow between foes cutting them down.
 Allows the wardancer to take an additional attack action each turn.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Melee damage, mobile. **Complexity:** 1 of 3, simple.
 
@@ -129,7 +124,6 @@ Duelling is a practice as old as time itself and the duelists aim to master this
 The duelist will never be engaged by more than one foe at a given time. Their opponent can be buffed by allies during the duel.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Melee, single target. **Complexity:** 2 of 3, moderate.
 
@@ -156,7 +150,6 @@ Paladins are made to hold a line until the bitter end. They are the core of a sh
 Allows the paladin to select a teammate and pull all enemy attacks towards that ally to them. A WIS check is required to maintain this ability each turn, and the paladin is unable to dodge while using it.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Tank, protector. **Complexity:** 2 of 3, moderate.
 
@@ -183,7 +176,6 @@ Monks are said to have spent years studying both the art of combat and the teach
 Once per combat, should the monk's HP drop to 0, they will be able to continue to act for one additional turn before entering death saves. If healed during this time they will not die at the end of the effect.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Front line, self-sufficient. **Complexity:** 2 of 3, moderate.
 
@@ -209,7 +201,6 @@ Rogues excel at taking out a target with the element of surprise; due to their l
 At the end of their turns they roll a d4 and on a 4 they fade into the shadows, hiding from enemies during their turn. 1d2 to go into the shadows out of combat. When out of vision or not being looked for, you do not need to roll to enter the shadows out of combat.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Ambusher, single target. **Complexity:** 2 of 3, moderate.
 
@@ -233,7 +224,6 @@ complexity: 2
 For 5 turns, all physical damage is halved, your attacks bypass armour, and you are able to traverse through narrow walls and floors.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Melee damage, ethereal. **Complexity:** 2 of 3, moderate.
 
@@ -261,7 +251,6 @@ Any weapon they don't attack with on their turn may perform one of the following
 - **Defend** – grants advantage on dodge against the next attack, or it will attempt to destroy the next arrow shot at you
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Melee, attack and defend. **Complexity:** 3 of 3, involved.
 
@@ -288,7 +277,6 @@ Cavaliers are mounted warriors who fight as one with their steed.
 Grants a mount with its own stat block that shares their initiative and levels alongside them, gaining HP and a stat boost whenever the cavalier does. Should the mount fall, a new one may be bonded over a long rest.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Mounted striker. **Complexity:** 2 of 3, moderate.
 
@@ -316,7 +304,6 @@ Rangers are highly trained archers who can fire faster than any other archer.
 Allows the ranger to shoot 1d3 times a turn, dealing 50% damage.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Ranged damage. **Complexity:** 1 of 3, simple.
 
@@ -342,7 +329,6 @@ Hunters spend years in the forest hunting creatures of all shapes and sizes, mak
 Allows the hunter to spot the leader of a group in an instant. Gives the hunter +2 on all DEX rolls if engaged by the leader and +2 on ranged rolls against them.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Ranged, leader-killer. **Complexity:** 1 of 3, simple.
 
@@ -368,7 +354,6 @@ Wildsmen live their lives in the forests and woods, helping to maintain a balanc
 Grants them a companion creature and prevents them from being attacked by wild animals unless they provoke the animal or the animal is under the effects of magic.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Ranged with a companion. **Complexity:** 2 of 3, moderate.
 
@@ -394,7 +379,6 @@ Waywatchers are often tasked with single-handedly observing a location or pathwa
 Grants them perfect camouflage if they remain still for 1 hour, or 2 turns in combat. They also gain the effects of a long rest from a short rest and allow a party to bypass the long rest requirements.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Sniper, scout. **Complexity:** 2 of 3, moderate.
 
@@ -420,7 +404,6 @@ Trappers often work in tandem with hunters and trackers. They carry all sorts of
 Allows the trapper to construct a trap to catch any single foe or group of foes (up to 3 per trap, except bosses) if lured into it.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Control, setup. **Complexity:** 2 of 3, moderate.
 
@@ -446,7 +429,6 @@ Marksmen don't miss what they shoot at. They also happen to only use bows, even 
 Unless a ranged roll is a nat 1, they will hit the target on a failed roll for half damage.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Ranged, single target. **Complexity:** 1 of 3, simple.
 
@@ -472,7 +454,6 @@ Harriers bring their quarry to heel with thrown restraints rather than killing b
 Their bolas, nets and weighted lines entangle, trip or drag a target. A tangled foe is restrained and must pass a STR save to break free, with the difficulty scaling off the harrier's dexterity.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Control, ranged. **Complexity:** 2 of 3, moderate.
 
@@ -501,7 +482,6 @@ Mages are practitioners of the magics, and can wield them to great effect in com
 Allows them to detect all the magic around them.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Caster, damage and control. **Complexity:** 2 of 3, moderate.
 
@@ -528,7 +508,6 @@ Clerics are the counterparts of the monks; they instead focus on healing and spr
 The cleric heals for the value of the healing spell level used.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Healer, support caster. **Complexity:** 2 of 3, moderate.
 
@@ -555,7 +534,6 @@ Warlocks are mages who, for one reason or another, sought power through more dan
 Allows them to channel the entity they dealt with and summon a powerful spell of their chosen magic type.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Caster, burst damage. **Complexity:** 2 of 3, moderate.
 
@@ -582,7 +560,6 @@ Seers spend their time trying to predict what is to come.
 Allows the seer to roll 3 d20 at the start of the session and assign each value rolled to one of the d20s rolled during the session.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Support, fate-bender. **Complexity:** 3 of 3, involved.
 
@@ -609,7 +586,6 @@ Enhancers are known for their abilities to augment their allies, bolstering thei
 Allows the enhancer to pull a target's soul to an alternate plane, one which is inhabited by demons. All damage taken here feels real but has no lasting physical effects, unless the target is a mage. The enhancer will not be attacked by demons here unless they remain there for too long. While in this alternate plane both the target's and the caster's physical bodies are unconscious.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Buffer, debuffer. **Complexity:** 2 of 3, moderate.
 
@@ -636,7 +612,6 @@ Druids cannot be taught their magics — you are either born a druid or you're n
 Allows the druid to sense the alignment of both items and people. This sense is based on your perception of good and evil.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Caster, nature and shapes. **Complexity:** 2 of 3, moderate.
 
@@ -663,7 +638,6 @@ Shamans are magic wielders with the most natural teachings, generally being rais
 Allows the Shaman to cast a spell without using a spell slot, taking 15 mins per tier of the spell. This cast is cancelled if the shaman ends early or is attacked.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Caster, rituals. **Complexity:** 2 of 3, moderate.
 
@@ -690,7 +664,6 @@ Hemomancers wield their own life as a reagent, paying for power in blood rather 
 Lets them overpay any Rite, spending double its HP cost to double its effect. Spent blood returns over rests and can never carry them above their maximum HP.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Caster, blood for power. **Complexity:** 3 of 3, involved.
 
@@ -727,7 +700,6 @@ Battlefield control and tactical presence. Summoners call entities to fight for 
 - You may dismiss a summon freely on your turn.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Caster, controller. **Complexity:** 3 of 3, involved.
 
@@ -755,7 +727,6 @@ The tinkerer displays an affinity with all things mechanical, allowing them to d
 Allows the tinkerer to create a tool or piece of equipment with available material once per session.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Utility, inventor. **Complexity:** 3 of 3, involved.
 
@@ -792,7 +763,6 @@ You may tame beasts within your wildness ability. Beasts given orders will act a
 Most tames heal as follows: small creatures 1d4 each rest, medium creatures 1d8, large creatures 1d12 and huge creatures 1d20.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Companions, support. **Complexity:** 3 of 3, involved.
 
@@ -818,7 +788,6 @@ A skilled tracker is said to rival the tracking skills of a bloodhound, and is u
 Gives the Tracker +3 to perception while following a trail and makes the party immune to ambushes whilst hunting a target.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Scout, pursuer. **Complexity:** 1 of 3, simple.
 
@@ -844,7 +813,6 @@ If you need to destroy a large structure the siege master is the one for the job
 Allows the siege master to create one of the following: ballista, catapult, trebuchet, battering ram, scaling ladder or siege tower. They take 3 turns to make and there can only be one out at a time.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Artillery, demolition. **Complexity:** 3 of 3, involved.
 
@@ -870,7 +838,6 @@ Bards are storytellers, telling tales of what they claim transpired during their
 Spend an inspiration point to inspire a target, allowing them to add a 1d6 to a single roll (checks only). You have 3 inspiration points per day.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Support, social. **Complexity:** 3 of 3, involved.
 
@@ -907,7 +874,6 @@ Cards deal damage equal to the value on the card (face cards are worth 15 and ac
 - **Spades – Bonus damage:** minor +5, base +6 + 1d6, greater +8 + 1d10
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Chaos, luck. **Complexity:** 3 of 3, involved.
 
@@ -933,7 +899,6 @@ Runesmiths do not cast in the heat of the moment; their power is laid down ahead
 Lets them carve runes onto gear, allies, the ground or objects during a rest, each lying dormant until its trigger — a spoken word, a touch, an enemy crossing it — sets it off.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Preparation, traps and wards. **Complexity:** 3 of 3, involved.
 
@@ -959,7 +924,6 @@ Skinwalkers claim the skins of the creatures they slay and wear them as their ow
 Lets them take the full form of any creature whose skin they have claimed. In a worn form they gain that creature's stat block, movement and natural attacks while keeping their own HP, traits and subclass abilities. Changing form is a bonus action.
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Shapeshifter. **Complexity:** 3 of 3, involved.
 
@@ -985,7 +949,6 @@ Pirates throw themselves into danger and trust fortune to drag them back out.
 Reroll an attack, dodge or daring stunt and take the better result, three times a day — five when at sea. If the new roll lands a natural 20 they earn a moment of legend: disarming a foe, rallying allies or escaping certain doom in style (rule of cool, doubled).
 
 ### Guide
-| **Draft guide, waiting for the DM's sign-off.** |
 
 **Role:** Melee, daring. **Complexity:** 2 of 3, moderate.
 

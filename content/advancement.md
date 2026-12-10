@@ -46,8 +46,6 @@ Your number is a stat, so a lower number is better (5 is strong, 10 is ordinary,
   - **Advantage** and **disadvantage**: roll two d20s and keep the higher (advantage) or the lower (disadvantage), then add any bonuses. If you have both, they cancel out and you roll one d20. More than one source of advantage still gives only two dice.
   - **Saves can be modified:** a save is always against your own stat, but the effect that forces it can make it harder or easier (a "−2 WIS save" takes 2 off the roll).
 
-| **Draft, waiting for the DM's sign-off:** how advantage and disadvantage cancel, and the death save number (11). The rest of this page is confirmed. |
-
 ### Worked examples
 
   - **A check.** Ada has STR 8 and tries to force a stuck door: she needs 8 or more. She rolls a 7 and fails. With a crowbar giving +2, the same 7 becomes 9 and the door gives.
@@ -128,8 +126,6 @@ The words the rules use, in one place. Every class, feat, spell and item means e
   - **Dim light:** dusk, moonlight or the edge of a light. Anything in dim light counts as Hidden to those without darksight.
   - **Darksight:** within its range you see darkness as dim light, and dim light as bright.
 
-| **Draft, waiting for the DM's sign-off:** Action, Free action, Round, Initiative, Opportunity attack, Next to, Nearby, Battle line, Speed, Feet and metres, Per combat, Damage out, Auto-pass, Down, Death save, Stable, Dim light and Darksight are new wording that fills gaps. The rest was already in the rules or has been confirmed. |
-
 ## Status effects
 
 {{status-effects}}
@@ -157,8 +153,6 @@ On your turn you can **move** up to your speed and take **one action**. You may 
   - **Hide:** make a DEX check while out of sight or in dim light or darkness. Pass, and you are Hidden until you attack, shout or step into plain view.
   - **Use an item:** drink a potion, use a healing kit, light a torch, pull a lever, or anything else that takes a moment's work.
 
-| **Draft, waiting for the DM's sign-off:** this whole page is new wording that fills gaps in the rules. |
-
 ## Initiative and rounds
 
   - **Starting a fight:** everyone rolls initiative: a d20 plus any bonuses. The DM rolls for foes. Players can roll on their sheet and it goes straight into the combat tracker.
@@ -166,8 +160,6 @@ On your turn you can **move** up to your speed and take **one action**. You may 
   - **A round:** everyone takes one turn. Then a new round starts from the top. "For 3 turns" means three of the affected creature's own turns.
   - **Surprise:** if one side is caught completely unawares, the DM can rule it surprised. A surprised creature can't act or react in the first round.
   - **Summons and companions** act on their owner's turn or straight after it, as their rules say.
-
-| **Draft, waiting for the DM's sign-off:** tie-breaks and surprise are new wording. Initiative itself works as the site already rolls it. |
 
 ## Dodging and disengaging
 
@@ -178,8 +170,6 @@ On your turn you can **move** up to your speed and take **one action**. You may 
   - **Disengaging:** leaving the reach of a foe next to you lets it make an opportunity attack. To avoid that, take the Disengage action and roll your Disengage: pass, and nobody gets one this turn.
   - **Opportunity attacks:** one melee attack, made with the foe's reaction, as you leave its reach. It can be dodged like any other hit.
 
-| **Draft, waiting for the DM's sign-off:** disengaging and opportunity attacks are new wording. Dodging (a reaction; a pass takes no damage, a fail takes double; area attacks can't be dodged) is confirmed. |
-
 ## Ranges and cover
 
   - **Reach:** a melee weapon reaches foes next to you (5 ft). Polearms, spears and lances reach 10 ft.
@@ -188,8 +178,6 @@ On your turn you can **move** up to your speed and take **one action**. You may 
   - **Half cover** (a low wall, a barrel, another creature): +2 Defence.
   - **Three-quarters cover** (an arrow slit, a thick tree trunk): +5 Defence.
   - **Full cover:** you can't be targeted directly, though an area effect can still reach round the corner.
-
-| **Draft, waiting for the DM's sign-off:** reach, range and cover numbers are new wording. |
 
 ## Dropping to 0 HP
 
@@ -207,8 +195,6 @@ When your HP drops to 0 you are **down**: unconscious and prone. You drop what y
 
 Some races, classes and subclasses change these rules (the Monk's Divine Protection, or the Lost, who make no death saves). Their own rule wins.
 
-| **Draft, waiting for the DM's sign-off:** this whole page is new wording, built from what the classes and feats already say about death saves (11 to pass, help needing an INT roll, healing kits). |
-
 ## Resting
 
   - **Short rest:** 4 or more hours of rest. Roll your hit die and heal that much (the highest of your classes' hit dice), and per-rest uses come back. Your sheet does this for you.
@@ -216,8 +202,6 @@ Some races, classes and subclasses change these rules (the Monk's Divine Protect
   - **One long rest a day:** you only get a long rest's benefits once in any 24 hours.
   - **Interrupted:** an hour or more of fighting or hard work ends the rest; start again.
   - **Per combat** uses come back when the fight ends.
-
-| **Draft, waiting for the DM's sign-off:** what a long rest restores and the once-a-day limit are new wording. Short rests work as the sheet already does them. |
 
 ## Light and vision
 
@@ -237,8 +221,6 @@ Some races, classes and subclasses change these rules (the Monk's Divine Protect
 
 The battle map uses the same lights and darksight when the DM switches on walls and sight.
 
-| **Draft, waiting for the DM's sign-off:** dim light and darkness are new wording. The lights match the battle map. |
-
 ## Travel
 
 | Pace | A day on foot | While travelling |
@@ -250,8 +232,6 @@ The battle map uses the same lights and darksight when the DM switches on walls 
   - **Mounts:** a horse covers half as much again (×1.5). A cart or wagon goes no faster than on foot.
   - **Rough country** (forest, hills, swamp, snow) halves the distance.
   - **On the map:** measure a route on an Atlas map, then use the pace to work out the days. The DM moves the calendar on when the party arrives.
-
-| **Draft, waiting for the DM's sign-off:** the pace numbers are new. |
 
 # Levelling
 
