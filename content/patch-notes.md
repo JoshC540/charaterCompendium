@@ -7,6 +7,16 @@
 
 # 2026
 
+## 13 Dec 2026
+
+- **Enchanting runes:** 8 + 4 a tier drawn, chance = the share of them you use → 12 + 6 a tier drawn, and the chance counts against 8 + 4 a tier (12 runes at tier 1, 32 at tier 6), at most 95%; you need the same letters as before for the same odds, with more runes to pick them from
+- **Enchanting rank:** — → your Enchanting skill helps at the table: Trained redraws 1 rune, Expert up to 3, Master also gets a blank rune that stands for any letter, Grandmaster picks 1 rune outright and Legendary 2
+- **Inscriptions:** — → words that aren't in the word list are pointed out when you seal, and marked for your DM; made-up words are still allowed
+- **Holdings:** — → a new party page for the keeps, ships, shops, temples, guildhalls, airships, caravans, inns, wizard’s towers, arenas and theatres your party owns: staff, upgrades, a weekly income into the party purse every Cemesday, and asking your DM for an upgrade
+- **Mercenary company:** — → a holding of your own soldiers: quality (Green to Elite) sets their wages and bonus, morale falls when wages go unpaid, and the company can take a contract by itself on a d20 roll for the reward less a 20% cut
+- **Land and a title:** — → a manor with a title from Lord of a manor to Count, taxes each week less a 10% tithe to your liege, and the title is at risk if your standing with them falls to −2
+- **Hidden sanctum:** — → a secret place only a key or phrase opens: no income, no events, and nothing in it can be stolen
+
 ## 10 Dec 2026
 
 - **How rolls work:** "stats are roll-under" → one rule stated once: roll a d20 and get your number or more, with a table for every kind of roll and worked examples

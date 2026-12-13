@@ -1095,6 +1095,7 @@ window.HandbookTable = function (H) {
     else if (state.tab === 'story') { if (H.Story) H.Story.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'story.js didn’t load.')); }
     else if (state.tab === 'screen') screenView(box, meta);
     else if (state.tab === 'down') { if (H.Downtime) H.Downtime.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'downtime.js didn’t load.')); }
+    else if (state.tab === 'hold') { if (H.Holdings) H.Holdings.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'holdings.js didn’t load.')); }
     else if (state.tab === 'stand') { if (H.Standing) H.Standing.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'standing.js didn’t load.')); }
   }
   function renderDetail(pane) {

@@ -1,0 +1,54 @@
+/* Holdings (Party → Holdings, holdings.js): the party's keeps, ships, shops, temples and guildhalls. */
+.hd-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.hd-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.hd-card.hidden-h { border-style: dashed; }
+.hd-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.hd-top input { flex: 1 1 200px; }
+.hd-name { font-family: var(--head); font-size: 1.3rem; margin: 0; }
+.hd-kind { color: var(--gold-text); font-family: var(--head); font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
+.hd-tag { font-size: .85rem; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--ink-2); }
+.hd-about { margin: 0; color: var(--ink-2); font-style: italic; }
+.hd-notes { margin: 0; white-space: pre-wrap; }
+.hd-h { font-family: var(--head); font-size: 1rem; margin: 6px 0 0; }
+.hd-week { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0; }
+.hd-week > div { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 8px; background: var(--surface-2); }
+.hd-week dt { font-size: .82rem; color: var(--ink-2); }
+.hd-week dd { margin: 0; font-family: var(--head); font-weight: 700; }
+.hd-card .pos, .hd-card .pos dd { color: var(--race); }
+.hd-card .neg, .hd-card .neg dd { color: var(--accent); }
+.hd-staff { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; }
+.hd-st { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hd-st input.num { width: 70px; min-height: 36px; }
+.hd-ups { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.hd-ups li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.hd-ups li:last-child { border-bottom: 0; }
+.hd-ups li .mini, .hd-asks .mini { margin: 4px 6px 0 0; }
+.hd-cost { font-family: var(--head); color: var(--gold-text); }
+.hd-ask { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.hd-ask input { flex: 1 1 160px; min-height: 34px; }
+.hd-avail > summary, .hd-log > summary { cursor: pointer; font-family: var(--head); padding: 4px 0; }
+.hd-asks ul, .hd-log ul { margin: 4px 0 0; padding-left: 18px; }
+.hd-log li { margin: 2px 0; }
+.hd-log li.k-short { color: var(--accent); }
+.hd-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.hd-dm { border-top: 1px solid var(--line); padding-top: 8px; }
+.hd-evbox { border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px; background: var(--surface-2); }
+.hd-evbox p { margin: 4px 0; }
+.hd-draft { border-left: 3px solid var(--gold); padding: 6px 10px; background: var(--surface-2); margin: 0; }
+.hd-new { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; background: var(--surface); display: grid; gap: 8px; margin-top: 8px; }
+.hd-f { display: flex; flex-direction: column; gap: 4px; flex: 1 1 200px; max-width: 420px; }
+.hd-f.sm { flex: 0 1 140px; }
+.hd-card input.input, .hd-card textarea.input, .hd-new input.input, .hd-new select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); min-height: 38px; box-sizing: border-box; }
+.hd-card textarea.input { width: 100%; }
+@media (max-width: 640px) {
+  .hd-card { padding: 12px; }
+  .hd-week { grid-template-columns: 1fr; }
+}
+/* the kinds with rules of their own: a mercenary company, land and a title, a hidden sanctum */
+.hd-special { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 8px 10px; display: grid; gap: 4px; }
+.hd-special p { margin: 0; }
+.hd-special .mini { margin-left: 6px; }
+.hd-morale.m0, .hd-morale.m1 { color: var(--accent); }
+.hd-risk { color: var(--accent); font-weight: 600; }
+.hd-week.four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 640px) { .hd-week.four { grid-template-columns: 1fr 1fr; } }

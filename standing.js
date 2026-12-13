@@ -172,9 +172,57 @@ window.HandbookStanding = function (H) {
       cards.length ? el('div', { class: 'sd-list' }, ...cards) : el('p', { class: 'pl-none' }, dm ? 'No standing set yet. Add a faction below.' : 'Nothing to show yet.'),
       dm && notYet.length ? el('div', { class: 'sd-add' }, el('select', { class: 'select', 'aria-label': 'Add a faction', onchange: e => { addPick = e.target.value; render(); } },
         el('option', { value: '' }, '+ A faction from the Atlas…'), ...notYet.map(f => el('option', { value: f.id }, f.name + (f.revealed ? '' : ' (hidden in the Atlas)'))))) : null,
-      dm && !F.length ? el('p', { class: 'bs-fine' }, 'Add factions in the Atlas (kind: Faction) to track standing with them.') : null,
+      dm ? newFaction(F) : null,
       logView(id, c),
       dm ? namesBox() : null);
+  }
+
+  /* ---------- adding factions (DM): one at a time, or a starter set of the usual powers ---------- */
+  // the generic factions most towns and realms have; added to the Atlas hidden, so the DM reveals them in play
+  const GENERIC = [
+    ['The Crown', 'The ruler of the realm and the court around them: titles, laws and taxes come from here.'],
+    ['The City Watch', 'Guards, gaolers and magistrates who keep order in the towns, for better or worse.'],
+    ['The Merchants\u2019 Guild', 'Traders, bankers and caravan masters. They set prices, licences and who may sell where.'],
+    ['The Thieves\u2019 Guild', 'Pickpockets, fences, smugglers and the black market, with rules of their own.'],
+    ['The Temple', 'The priests and faithful of the land\u2019s great faith: healing, blessings and judgement.'],
+    ['The Mages\u2019 Circle', 'A college of wizards who license, teach and watch over the use of magic.'],
+    ['The Adventurers\u2019 Guild', 'The guild that posts contracts and ranks its members by deeds.'],
+    ['The Nobility', 'The great houses and their retainers, each with land, pride and old grudges.'],
+    ['The Common Folk', 'Farmers, labourers and townsfolk: the people who notice who helps them.'],
+    ['The Smiths\u2019 and Crafters\u2019 Guilds', 'Smiths, carpenters, weavers and the rest, who guard their trades and their prices.'],
+    ['The Assassins', 'A hidden order of killers for hire. Few admit to knowing them.'],
+    ['The Rangers', 'Wardens of the wild roads and forests, wary of towns and their ways.'],
+    ['The Cult', 'A secret faith that worships something better left alone.'],
+    ['The Mercenary Companies', 'Soldiers who fight for coin, loyal to the purse and each other.'],
+  ];
+  const nf = { name: '', summary: '', reveal: false, open: false };
+  async function addFaction(name, summary, revealed) {
+    const r = await sb().from('atlas').insert({ kind: 'faction', name: name.slice(0, 120), summary: (summary || '').slice(0, 20000), revealed: !!revealed, revealed_at: revealed ? new Date().toISOString() : null }).select('id').single();
+    return r;
+  }
+  function newFaction(F) {
+    const have = new Set(F.map(f => f.name.trim().toLowerCase()));
+    const missingGeneric = GENERIC.filter(([n]) => !have.has(n.toLowerCase()));
+    return el('div', { class: 'sd-new' },
+      el('h3', { class: 'cf-h' }, 'Add a faction'),
+      el('div', { class: 'sd-newrow' },
+        el('label', { class: 'tb-f' }, el('span', { class: 'k' }, 'Name'), el('input', { type: 'text', maxlength: '120', value: nf.name, placeholder: 'e.g. The Ashen Court', oninput: e => { nf.name = e.target.value; } })),
+        el('label', { class: 'tb-f' }, el('span', { class: 'k' }, 'Who they are (optional)'), el('input', { type: 'text', maxlength: '400', value: nf.summary, placeholder: 'One line for the Atlas', oninput: e => { nf.summary = e.target.value; } }))),
+      el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: nf.reveal, onchange: e => { nf.reveal = e.target.checked; } }), ' Players can see it in the Atlas now'),
+      el('div', { class: 'sd-newrow' },
+        el('button', { class: 'btn small primary', disabled: busy, onclick: async () => {
+          const n = nf.name.trim();
+          if (!n) { say('Name the faction.'); render(); return; }
+          if (have.has(n.toLowerCase())) { say(`${n} is already in the Atlas.`); render(); return; }
+          const r = await call(() => addFaction(n, nf.summary.trim(), nf.reveal), `Added ${n} to the Atlas${nf.reveal ? '' : ' (hidden)'}. Set the party\u2019s standing on its card.`);
+          if (r && r.data) { addPick = r.data.id; nf.name = ''; nf.summary = ''; nf.reveal = false; if (Atlas && Atlas.api) await Atlas.api.load(true); render(); }
+        } }, 'Add the faction'),
+        missingGeneric.length ? el('button', { class: 'btn small', disabled: busy, title: missingGeneric.map(([n]) => n).join(', '), onclick: async () => {
+          if (!confirm(`Add ${missingGeneric.length} generic factions to the Atlas, hidden from players? ${missingGeneric.map(([n]) => n).join(', ')}.`)) return;
+          const r = await call(() => sb().from('atlas').insert(missingGeneric.map(([name, summary]) => ({ kind: 'faction', name, summary, revealed: false }))), `Added ${missingGeneric.length} generic factions to the Atlas, hidden. Rename them to suit your world, and reveal them as the party meets them.`);
+          if (r && Atlas && Atlas.api) { await Atlas.api.load(true); render(); }
+        } }, `Add ${missingGeneric.length} generic factions`) : null),
+      el('p', { class: 'bs-fine' }, 'Factions live in the Atlas, where you can rename them, write more and reveal them. Generic ones are added hidden.'));
   }
 
   function factionCard(id, c, f) {

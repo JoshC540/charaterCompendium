@@ -53,3 +53,15 @@
   .en-tile { width: 30px; height: 34px; font-size: .95rem; }
 }
 @media (prefers-reduced-motion: reduce) { .en-tile, .en-meter > span, .en-wheelwrap { transition: none; } }
+/* v71: perks from the Enchanting rank (tap a rune to redraw or pick it), the blank rune, and the inscription check */
+button.en-tile { cursor: pointer; padding: 0; font: inherit; font-family: var(--head); font-weight: 700; font-size: 1.05rem; }
+button.en-tile:hover { border-color: var(--gold-text); }
+button.en-tile:focus-visible { outline: 2px solid var(--gold-text); outline-offset: 2px; }
+.en-tile.picked { box-shadow: 0 0 0 3px var(--gold); transform: translateY(-2px); }
+.en-tile.blank { border-style: dashed; color: var(--gold-text); }
+.en-perks { margin: 0 0 10px; }
+.en-perks .en-row { align-items: center; }
+.en-perks select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font: inherit; }
+mark.en-odd { background: none; color: var(--accent); text-decoration: underline wavy; text-underline-offset: 3px; }
+.en-oddnote { color: var(--accent); }
+@media (max-width: 640px) { button.en-tile { font-size: .95rem; } }

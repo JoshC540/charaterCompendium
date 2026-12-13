@@ -813,7 +813,7 @@ window.HandbookAtlas = function (H) {
     rows: () => rows,
     // a map's picture, for the battle map (null until the list and its private link are ready)
     picture: id => { if (rows === null && !loading) load(); const r = byId(id); if (!r || !hasPicture(r)) return null; const u = pictureOf(r); if (!u) signPictures(); return u; },
-    load: () => load(),
+    load: force => load(force),
     reveal: async (id, on) => {
       const res = await sb().from('atlas').update({ revealed: on }).eq('id', id);
       if (res.error) return friendly(res.error);

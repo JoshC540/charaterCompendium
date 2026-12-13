@@ -3273,8 +3273,11 @@ grant execute on function public.shop_terms(uuid, uuid) to authenticated;
 -- ============================================================================
 --  Enchanting (Crafting → Enchanting table). The runes game: the server draws the runes and
 --  spins the Wheel, so nobody can redraw or respin from the browser. Safe to run again.
---  Runes drawn: 8 + 4 a tier (12 at tier 1, 32 at tier 6); the player chooses how many are vowels.
---  The chance the enchantment binds is the share of the runes used in the inscription.
+--  Runes drawn: 12 + 6 a tier (18 at tier 1, 48 at tier 6); the player chooses how many are vowels.
+--  The chance the enchantment binds is the runes used in the inscription against the tier's mark (8 + 4 a tier,
+--  12 at tier 1, 32 at tier 6), at most 95%, so the Wheel always has a say.
+--  Enchanting rank (the soft skill, the character's own ranks plus the DM's) adds perks on the table:
+--  Trained redraws 1 rune, Expert up to 3, Master also gets a blank rune (any letter), Grandmaster picks 1 rune, Legendary 2.
 --  A binding waits for the DM (pending); a fading spends the reagent.
 -- ============================================================================
 create table if not exists public.item_enchants (
@@ -3288,7 +3291,7 @@ create table if not exists public.item_enchants (
   kind         text not null default 'perm' check (kind in ('perm', 'recharge', 'charges', 'single')),
   tier         int not null check (tier between 1 and 9),
   game         text not null default 'runes' check (length(game) <= 20),
-  letters      text check (letters is null or length(letters) <= 40),
+  letters      text check (letters is null or length(letters) <= 60),
   inscription  text check (inscription is null or length(inscription) <= 300),
   used         int,
   chance       numeric,
@@ -3300,6 +3303,10 @@ create table if not exists public.item_enchants (
   created_at   timestamptz not null default now(),
   answered_at  timestamptz
 );
+-- since v71: more runes (up to 49) and the Enchanting rank's perks
+alter table public.item_enchants add column if not exists perks jsonb not null default '{}'::jsonb;
+alter table public.item_enchants drop constraint if exists item_enchants_letters_check;
+alter table public.item_enchants add constraint item_enchants_letters_check check (letters is null or length(letters) <= 60);
 create index if not exists item_enchants_char_idx on public.item_enchants(character_id, status);
 create index if not exists item_enchants_camp_idx on public.item_enchants(campaign_id, status);
 alter table public.item_enchants enable row level security;
@@ -3331,11 +3338,34 @@ begin
 end $$;
 revoke all on function public._rune_draw(text, int) from public, anon, authenticated;
 
+-- the two satchels the runes come from (each letter as often as its weight)
+create or replace function public._rune_vowels() returns text language sql immutable as $$
+  select repeat('A', 15) || repeat('E', 21) || repeat('I', 13) || repeat('O', 13) || repeat('U', 5)
+$$;
+create or replace function public._rune_cons() returns text language sql immutable as $$
+  select repeat('B', 2) || repeat('C', 3) || repeat('D', 6) || repeat('F', 2) || repeat('G', 3) || repeat('H', 2) || 'JK' || repeat('L', 5) || repeat('M', 4)
+     || repeat('N', 8) || repeat('P', 4) || 'Q' || repeat('R', 9) || repeat('S', 9) || repeat('T', 9) || 'VWXYZ'
+$$;
+-- a character's Enchanting rank: their own ranks (data.lv.skills) plus the DM's (character_grants.data.skills), 0 to 5
+create or replace function public._enchant_rank(ch uuid) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare own int := 0; dm int := 0;
+begin
+  select coalesce(sum(case when v ~ '^[0-9]+$' then v::int else 0 end), 0) into own
+    from public.characters c, jsonb_each_text(case when jsonb_typeof(c.data->'lv'->'skills') = 'object' then c.data->'lv'->'skills' else '{}'::jsonb end) as e(k, v)
+   where c.id = ch and lower(e.k) = 'enchanting';
+  select coalesce(sum(case when (x->>'ranks') ~ '^[0-9]+$' then (x->>'ranks')::int else 0 end), 0) into dm
+    from public.character_grants g, jsonb_array_elements(case when jsonb_typeof(g.data->'skills') = 'array' then g.data->'skills' else '[]'::jsonb end) as x
+   where g.character_id = ch and lower(x->>'name') = 'enchanting';
+  return greatest(0, least(5, own + dm));
+end $$;
+revoke all on function public._rune_vowels(), public._rune_cons(), public._enchant_rank(uuid) from public, anon, authenticated;
+
 -- 1. choose the item and the enchantment, pay the reagent (or say it's in the pack), and cast the runes
 create or replace function public.enchant_draw(ch uuid, item text, item_label text, ench jsonb, tier_n int, vowels int, pack boolean default false)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare c uuid; cost bigint; n int; v int; k text; rid uuid; runes text; vs text; cs text; i int; j int; t text;
+declare c uuid; cost bigint; n int; v int; k text; rid uuid; runes text; vs text; cs text; i int; j int; t text; rk int; pk jsonb;
 begin
   select campaign_id into c from public.characters where id = ch;
   if c is null then raise exception 'Put the character in a campaign first'; end if;
@@ -3347,12 +3377,14 @@ begin
     raise exception 'Finish the runes already on the table first';
   end if;
   k := coalesce(ench->>'kind', 'perm'); if k not in ('perm', 'recharge', 'charges', 'single') then k := 'perm'; end if;
-  n := 8 + 4 * tier_n;
+  n := 12 + 6 * tier_n;
   v := greatest(0, least(n, coalesce(vowels, n * 2 / 5)));
-  vs := repeat('A', 15) || repeat('E', 21) || repeat('I', 13) || repeat('O', 13) || repeat('U', 5);
-  cs := repeat('B', 2) || repeat('C', 3) || repeat('D', 6) || repeat('F', 2) || repeat('G', 3) || repeat('H', 2) || 'JK' || repeat('L', 5) || repeat('M', 4)
-     || repeat('N', 8) || repeat('P', 4) || 'Q' || repeat('R', 9) || repeat('S', 9) || repeat('T', 9) || 'VWXYZ';
+  vs := public._rune_vowels(); cs := public._rune_cons();
   runes := public._rune_draw(vs, v) || public._rune_draw(cs, n - v);
+  rk := public._enchant_rank(ch);
+  if rk >= 3 then runes := runes || '?'; end if;   -- Master: a blank rune that stands for any letter
+  pk := jsonb_build_object('rank', rk, 'redraws', case when rk >= 2 then 3 when rk = 1 then 1 else 0 end,
+    'picks', case when rk >= 5 then 2 when rk = 4 then 1 else 0 end);
   for i in reverse length(runes)..2 loop   -- shuffle, so the vowels aren't all first
     j := 1 + floor(random() * i)::int;
     t := substr(runes, i, 1);
@@ -3367,11 +3399,40 @@ begin
     insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason)
     values (c, ch, -cost, 'spend', left(format('Enchanting reagent (tier %s) for %s', tier_n, item_label), 200));
   end if;
-  insert into public.item_enchants (campaign_id, character_id, item_id, item_name, name, effect, kind, tier, letters, reagent_cp, from_pack, status)
+  insert into public.item_enchants (campaign_id, character_id, item_id, item_name, name, effect, kind, tier, letters, reagent_cp, from_pack, status, perks)
   values (c, ch, left(item, 40), left(item_label, 120), left(trim(ench->>'name'), 80), left(nullif(trim(ench->>'effect'), ''), 600), k, tier_n,
-    runes, cost, coalesce(pack, false), 'drawn')
+    runes, cost, coalesce(pack, false), 'drawn', pk)
   returning id into rid;
-  return jsonb_build_object('id', rid, 'letters', runes, 'cost', cost);
+  return jsonb_build_object('id', rid, 'letters', runes, 'cost', cost, 'perks', pk);
+end $$;
+
+-- 1b. the Enchanting rank's perks, before sealing: redraw the rune at pos (1-based) from its own satchel,
+--     or (with a letter) pick what it becomes. Each use is counted down in perks.
+create or replace function public.enchant_tweak(eid uuid, pos int, letter text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare e public.item_enchants; pk jsonb; old text; nw text; lt text;
+begin
+  select * into e from public.item_enchants where id = eid for update;
+  if not found then raise exception 'Those runes aren''t on the table'; end if;
+  perform public._money_own(e.campaign_id, e.character_id);
+  if e.status <> 'drawn' then raise exception 'The Wheel has already turned for this one'; end if;
+  if pos is null or pos < 1 or pos > length(e.letters) then raise exception 'Choose one of your runes'; end if;
+  old := substr(e.letters, pos, 1);
+  if old = '?' then raise exception 'The blank rune can already be any letter'; end if;
+  pk := coalesce(e.perks, '{}'::jsonb);
+  lt := upper(trim(coalesce(letter, '')));
+  if lt = '' then
+    if coalesce((pk->>'redraws')::int, 0) < 1 then raise exception 'No redraws left'; end if;
+    nw := public._rune_draw(case when old in ('A', 'E', 'I', 'O', 'U') then public._rune_vowels() else public._rune_cons() end, 1);
+    pk := jsonb_set(pk, '{redraws}', to_jsonb((pk->>'redraws')::int - 1));
+  else
+    if lt !~ '^[A-Z]$' then raise exception 'Pick a letter from A to Z'; end if;
+    if coalesce((pk->>'picks')::int, 0) < 1 then raise exception 'No picks left'; end if;
+    nw := lt;
+    pk := jsonb_set(pk, '{picks}', to_jsonb((pk->>'picks')::int - 1));
+  end if;
+  update public.item_enchants set letters = overlay(letters placing nw from pos for 1), perks = pk where id = eid;
+  return jsonb_build_object('letters', overlay(e.letters placing nw from pos for 1), 'perks', pk, 'was', old, 'now', nw);
 end $$;
 
 -- 2. seal the inscription and spin the Wheel of Fate (once)
@@ -3389,17 +3450,18 @@ begin
   pool := upper(coalesce(e.letters, ''));
   for i in 1..length(w) loop
     pos := strpos(pool, substr(w, i, 1));
+    if pos = 0 then pos := strpos(pool, '?'); end if;   -- the blank rune stands in
     if pos = 0 then raise exception 'You call on a rune you don''t hold: %', substr(w, i, 1); end if;
     pool := overlay(pool placing '' from pos for 1);
   end loop;
   nused := length(w);
-  p := round(nused::numeric / greatest(1, length(e.letters)), 4);
+  p := least(0.95, round(nused::numeric / (8 + 4 * e.tier), 4));   -- against the tier's mark, at most 95%
   r := round(random()::numeric, 4);
   st := case when r < p then 'pending' else 'failed' end;
   update public.item_enchants set inscription = left(trim(txt), 300), used = nused, chance = p, roll = r, status = st,
     answered_at = case when st = 'failed' then now() end
   where id = eid;
-  return jsonb_build_object('status', st, 'chance', p, 'roll', r, 'used', nused, 'of', length(e.letters));
+  return jsonb_build_object('status', st, 'chance', p, 'roll', r, 'used', nused, 'of', length(e.letters), 'mark', 8 + 4 * e.tier);
 end $$;
 
 -- the DM approves (optionally at another tier, with a note) or turns it down (the reagent goes back to the purse)
@@ -3443,7 +3505,193 @@ begin
   else raise exception 'That enchantment is already settled';
   end if;
 end $$;
-revoke all on function public.enchant_draw(uuid, text, text, jsonb, int, int, boolean), public.enchant_seal(uuid, text),
+revoke all on function public.enchant_draw(uuid, text, text, jsonb, int, int, boolean), public.enchant_seal(uuid, text), public.enchant_tweak(uuid, int, text),
   public.enchant_answer(uuid, boolean, int, text), public.enchant_withdraw(uuid) from public, anon;
-grant execute on function public.enchant_draw(uuid, text, text, jsonb, int, int, boolean), public.enchant_seal(uuid, text),
+grant execute on function public.enchant_draw(uuid, text, text, jsonb, int, int, boolean), public.enchant_seal(uuid, text), public.enchant_tweak(uuid, int, text),
   public.enchant_answer(uuid, boolean, int, text), public.enchant_withdraw(uuid) to authenticated;
+
+-- ============================================================================
+--  Holdings (Party → Holdings, B16): a keep, ship, shop, temple or guildhall the party owns. Safe to run again.
+--  The catalogue (kinds, upgrades, staff wages, the event table) is content/holdings.json, marked Draft until Josh
+--  signs it off; the DM's browser reads it and sends the numbers, so only the DM can spend or settle.
+--  Money moves in and out of the party purse (money_tx with no character): buying, upgrades, the weekly income less
+--  wages every Cemesday (settled from the DM's browser as the calendar moves), and events.
+--  Players see their campaign's holdings the DM hasn't hidden, with the log, and can ask for an upgrade.
+-- ============================================================================
+create table if not exists public.holdings (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  kind        text not null check (kind ~ '^[a-z][a-z0-9_-]{0,29}$'),
+  name        text not null check (length(trim(name)) between 1 and 80),
+  notes       text check (notes is null or length(notes) <= 2000),
+  upgrades    jsonb not null default '[]'::jsonb check (jsonb_typeof(upgrades) = 'array' and length(upgrades::text) <= 4000),
+  staff       jsonb not null default '{}'::jsonb check (jsonb_typeof(staff) = 'object' and length(staff::text) <= 2000),
+  paid_day    int,
+  hidden      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists holdings_campaign_idx on public.holdings(campaign_id);
+-- what some kinds keep besides staff and upgrades: a company's quality and morale, a title's rank and liege, a sanctum's key
+alter table public.holdings add column if not exists extra jsonb not null default '{}'::jsonb;
+alter table public.holdings drop constraint if exists holdings_extra_check;
+alter table public.holdings add constraint holdings_extra_check check (jsonb_typeof(extra) = 'object' and length(extra::text) <= 2000);
+create table if not exists public.holding_log (
+  id          bigint generated always as identity primary key,
+  holding_id  uuid not null references public.holdings(id) on delete cascade,
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  kind        text not null check (kind in ('bought', 'granted', 'upgrade', 'income', 'short', 'event', 'asked', 'declined')),
+  text        text not null check (length(text) between 1 and 400),
+  amount_cp   bigint not null default 0,
+  game_day    int,
+  by_user     uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists holding_log_idx on public.holding_log(holding_id, id desc);
+create table if not exists public.holding_asks (
+  id          uuid primary key default gen_random_uuid(),
+  holding_id  uuid not null references public.holdings(id) on delete cascade,
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  upgrade     text not null check (upgrade ~ '^[a-z][a-z0-9_-]{0,39}$'),
+  note        text check (note is null or length(note) <= 400),
+  status      text not null default 'asked' check (status in ('asked', 'approved', 'declined', 'withdrawn')),
+  dm_note     text check (dm_note is null or length(dm_note) <= 400),
+  asked_by    uuid default auth.uid() references public.profiles(id) on delete set null,
+  created_at  timestamptz not null default now(),
+  answered_at timestamptz
+);
+create index if not exists holding_asks_idx on public.holding_asks(campaign_id, status);
+alter table public.holdings enable row level security;
+alter table public.holding_log enable row level security;
+alter table public.holding_asks enable row level security;
+revoke all on public.holdings, public.holding_log, public.holding_asks from anon;
+revoke insert, update, delete on public.holding_log, public.holding_asks from authenticated;
+drop policy if exists "holdings: the party reads" on public.holdings;
+drop policy if exists "holdings: DM keeps them" on public.holdings;
+drop policy if exists "holding log: the party reads" on public.holding_log;
+drop policy if exists "holding asks: the party reads" on public.holding_asks;
+create policy "holdings: the party reads" on public.holdings for select to authenticated using (public.is_admin() or (not hidden and public.is_member(campaign_id)));
+create policy "holdings: DM keeps them" on public.holdings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "holding log: the party reads" on public.holding_log for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.holdings h where h.id = holding_id and not h.hidden and public.is_member(h.campaign_id)));
+create policy "holding asks: the party reads" on public.holding_asks for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.holdings h where h.id = holding_id and not h.hidden and public.is_member(h.campaign_id)));
+
+create or replace function public._holding_dm() returns void language plpgsql stable security definer set search_path = public as $$
+begin if not public.is_admin() then raise exception 'Only the DM runs holdings'; end if; end $$;
+-- take cp from the party purse (raises if it can't pay)
+create or replace function public._holding_spend(c uuid, cp bigint, why text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(cp, 0) <= 0 then return; end if;
+  perform public._money_lock(c);
+  if public._money_balance(c, null) < cp then
+    raise exception 'The party purse is short: it has %, and this needs %', public._money_fmt(public._money_balance(c, null)), public._money_fmt(cp);
+  end if;
+  insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (c, null, -cp, 'spend', left(why, 200));
+end $$;
+revoke all on function public._holding_dm(), public._holding_spend(uuid, bigint, text) from public, anon, authenticated;
+
+-- the DM grants a holding (price 0) or sells it to the party (the price comes out of the party purse)
+create or replace function public.holding_make(c uuid, kind_k text, nm text, price_cp bigint, gday int default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare hid uuid;
+begin
+  perform public._holding_dm();
+  if not exists (select 1 from public.campaigns where id = c) then raise exception 'No such campaign'; end if;
+  if coalesce(trim(nm), '') = '' then raise exception 'Name the holding'; end if;
+  if coalesce(price_cp, 0) < 0 then raise exception 'The price can''t be below 0'; end if;
+  insert into public.holdings (campaign_id, kind, name, paid_day) values (c, kind_k, left(trim(nm), 80), gday) returning id into hid;
+  perform public._holding_spend(c, price_cp, format('Bought %s', left(trim(nm), 80)));
+  insert into public.holding_log (holding_id, campaign_id, kind, text, amount_cp, game_day)
+  values (hid, c, case when coalesce(price_cp, 0) > 0 then 'bought' else 'granted' end,
+    case when coalesce(price_cp, 0) > 0 then format('Bought for %s', public._money_fmt(price_cp)) else 'Granted by the DM' end, -coalesce(price_cp, 0), gday);
+  return hid;
+end $$;
+
+-- a player asks for an upgrade (one open ask per upgrade and holding)
+create or replace function public.holding_ask(hid uuid, up text, note text default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare h public.holdings; aid uuid;
+begin
+  select * into h from public.holdings where id = hid;
+  if not found or (h.hidden and not public.is_admin()) then raise exception 'That holding isn''t there'; end if;
+  perform public._money_member(h.campaign_id);
+  if h.upgrades ? up then raise exception 'That''s already built'; end if;
+  if exists (select 1 from public.holding_asks where holding_id = hid and upgrade = up and status = 'asked') then raise exception 'Someone has already asked for that'; end if;
+  insert into public.holding_asks (holding_id, campaign_id, upgrade, note) values (hid, h.campaign_id, up, left(nullif(trim(note), ''), 400)) returning id into aid;
+  return aid;
+end $$;
+create or replace function public.holding_withdraw(aid uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.holding_asks set status = 'withdrawn', answered_at = now() where id = aid and status = 'asked' and (asked_by = auth.uid() or public.is_admin());
+  if not found then raise exception 'That ask isn''t open'; end if;
+end $$;
+
+-- the DM builds an upgrade (paying its cost from the party purse), answering an ask if there is one
+create or replace function public.holding_build(hid uuid, up text, nm text, cost_cp bigint, aid uuid default null, gday int default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare h public.holdings;
+begin
+  perform public._holding_dm();
+  select * into h from public.holdings where id = hid for update;
+  if not found then raise exception 'That holding isn''t there'; end if;
+  if up !~ '^[a-z][a-z0-9_-]{0,39}$' then raise exception 'Not an upgrade'; end if;
+  if h.upgrades ? up then raise exception 'That''s already built'; end if;
+  if coalesce(cost_cp, 0) < 0 then raise exception 'The cost can''t be below 0'; end if;
+  perform public._holding_spend(h.campaign_id, cost_cp, format('%s for %s', left(coalesce(nm, up), 80), h.name));
+  update public.holdings set upgrades = upgrades || to_jsonb(up), updated_at = now() where id = hid;
+  update public.holding_asks set status = 'approved', answered_at = now() where holding_id = hid and upgrade = up and status = 'asked';
+  insert into public.holding_log (holding_id, campaign_id, kind, text, amount_cp, game_day)
+  values (hid, h.campaign_id, 'upgrade', left(format('Built: %s%s', coalesce(nm, up), case when coalesce(cost_cp, 0) > 0 then ' (' || public._money_fmt(cost_cp) || ')' else '' end), 400), -coalesce(cost_cp, 0), gday);
+end $$;
+create or replace function public.holding_decline(aid uuid, note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._holding_dm();
+  update public.holding_asks set status = 'declined', dm_note = left(nullif(trim(note), ''), 400), answered_at = now() where id = aid and status = 'asked';
+  if not found then raise exception 'That ask isn''t open'; end if;
+end $$;
+-- the DM takes an upgrade off (nothing comes back)
+create or replace function public.holding_unbuild(hid uuid, up text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._holding_dm();
+  update public.holdings set upgrades = coalesce((select jsonb_agg(x) from jsonb_array_elements(upgrades) x where x <> to_jsonb(up)), '[]'::jsonb), updated_at = now() where id = hid;
+end $$;
+
+-- money for the holding: the weekly settling (income less wages, worked out by the DM's browser for the Cemesdays
+-- passed, up to to_day) or an event. Money in goes to the party purse; money out comes from it, and if the purse
+-- can't cover it nothing is taken and the log says so.
+create or replace function public.holding_money(hid uuid, amount bigint, what text, kind_k text, gday int default null, to_day int default null) returns text
+language plpgsql security definer set search_path = public as $$
+declare h public.holdings; res text := 'paid';
+begin
+  perform public._holding_dm();
+  select * into h from public.holdings where id = hid for update;
+  if not found then raise exception 'That holding isn''t there'; end if;
+  if kind_k not in ('income', 'event') then raise exception 'Not a kind of holding money'; end if;
+  if coalesce(trim(what), '') = '' then raise exception 'Say what it''s for'; end if;
+  if kind_k = 'income' and to_day is not null and h.paid_day is not null and to_day <= h.paid_day then return 'already'; end if;
+  if coalesce(amount, 0) > 0 then
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (h.campaign_id, null, amount, 'deposit', left(format('%s: %s', h.name, what), 200));
+  elsif coalesce(amount, 0) < 0 then
+    perform public._money_lock(h.campaign_id);
+    if public._money_balance(h.campaign_id, null) < -amount then res := 'short';
+    else insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (h.campaign_id, null, amount, 'spend', left(format('%s: %s', h.name, what), 200));
+    end if;
+  end if;
+  insert into public.holding_log (holding_id, campaign_id, kind, text, amount_cp, game_day)
+  values (hid, h.campaign_id, case when res = 'short' then 'short' else kind_k end,
+    left(case when res = 'short' then format('%s (the party purse couldn''t cover %s)', what, public._money_fmt(-amount)) else what end, 400),
+    case when res = 'short' then 0 else coalesce(amount, 0) end, coalesce(gday, to_day));
+  if kind_k = 'income' and to_day is not null then update public.holdings set paid_day = to_day where id = hid; end if;
+  return res;
+end $$;
+revoke all on function public.holding_make(uuid, text, text, bigint, int), public.holding_ask(uuid, text, text), public.holding_withdraw(uuid),
+  public.holding_build(uuid, text, text, bigint, uuid, int), public.holding_decline(uuid, text), public.holding_unbuild(uuid, text),
+  public.holding_money(uuid, bigint, text, text, int, int) from public, anon;
+grant execute on function public.holding_make(uuid, text, text, bigint, int), public.holding_ask(uuid, text, text), public.holding_withdraw(uuid),
+  public.holding_build(uuid, text, text, bigint, uuid, int), public.holding_decline(uuid, text), public.holding_unbuild(uuid, text),
+  public.holding_money(uuid, bigint, text, text, int, int) to authenticated;

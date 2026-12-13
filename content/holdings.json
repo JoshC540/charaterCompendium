@@ -1,0 +1,2213 @@
+{
+ "draft": true,
+ "about": "Holdings (Party → Holdings). Draft numbers for Josh to sign off: prices, income and costs are in gp a week; wages are gp a week per person. Change anything here (or in Edit content) and the site follows.",
+ "kinds": [
+  {
+   "key": "keep",
+   "name": "Keep",
+   "price": 5000,
+   "income": 5,
+   "about": "A walled hall with a yard, a gate and a tower: somewhere to hold, defend and rule from.",
+   "upgrades": [
+    {
+     "key": "beacon",
+     "name": "Signal beacon",
+     "cost": 750,
+     "does": "Allies within a day see the fire and come; the party can call for help."
+    },
+    {
+     "key": "stables",
+     "name": "Stables",
+     "cost": 900,
+     "does": "Mounts kept, fed and shod at no cost while the party is home."
+    },
+    {
+     "key": "dungeon",
+     "name": "Cells",
+     "cost": 900,
+     "does": "Prisoners held safely until judged or ransomed."
+    },
+    {
+     "key": "granary",
+     "name": "Granary",
+     "cost": 1000,
+     "does": "The keep can hold out for a season; famine events do no harm."
+    },
+    {
+     "key": "tower",
+     "name": "Watchtower",
+     "cost": 1200,
+     "does": "Nothing comes within a day's ride unseen. The party hears of trouble before it arrives."
+    },
+    {
+     "key": "kennels",
+     "name": "Kennels and mews",
+     "cost": 1200,
+     "does": "Hounds and hawks: tracking and hunting from the keep are easier."
+    },
+    {
+     "key": "chapel",
+     "name": "Chapel",
+     "cost": 1500,
+     "does": "A priest in residence: a long rest here also ends one curse or disease, once a downtime break."
+    },
+    {
+     "key": "forge",
+     "name": "Forge",
+     "cost": 1800,
+     "does": "Smithing at the holding with no forge rent."
+    },
+    {
+     "key": "mill",
+     "name": "Mill",
+     "cost": 1800,
+     "does": "Tenants grind their grain here: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "armoury",
+     "name": "Armoury",
+     "cost": 2100,
+     "does": "Gear kept and mended: the garrison and the party re-arm here free."
+    },
+    {
+     "key": "gatehouse",
+     "name": "Gatehouse and portcullis",
+     "cost": 2400,
+     "does": "The gate holds: an attack on the keep must break it first, and the party gets a round of warning."
+    },
+    {
+     "key": "hall",
+     "name": "Great hall",
+     "cost": 2700,
+     "does": "Feasts and audiences: hosting a faction here, standing with it rises more easily."
+    },
+    {
+     "key": "barracks",
+     "name": "Barracks",
+     "cost": 3000,
+     "does": "Room for a garrison. Guards here also keep the road safe: +10 gp a week in tolls.",
+     "income": 10
+    },
+    {
+     "key": "secret",
+     "name": "Secret passage",
+     "cost": 3000,
+     "does": "A hidden way out (and in) that only the party knows."
+    },
+    {
+     "key": "moat",
+     "name": "Moat",
+     "cost": 3600,
+     "does": "Climbing or siege towers at the walls are at disadvantage."
+    },
+    {
+     "key": "walls",
+     "name": "Stone curtain wall",
+     "cost": 4500,
+     "does": "Raiders and rivals think twice: re-roll a result of 1 to 3 on the event table once."
+    },
+    {
+     "key": "farms",
+     "name": "Tenant farms",
+     "cost": 4500,
+     "does": "Rents from the land around: +30 gp a week.",
+     "income": 30
+    },
+    {
+     "key": "market",
+     "name": "Market charter",
+     "cost": 6000,
+     "does": "A weekly market at the gate: +35 gp a week, and a kept shop opens there.",
+     "income": 35
+    },
+    {
+     "key": "wards",
+     "name": "Warding stones",
+     "cost": 24000,
+     "does": "Teleportation and scrying into the keep fail unless the party allows them."
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "ship",
+   "name": "Ship",
+   "price": 3000,
+   "income": 0,
+   "about": "A sea-going vessel with a crew to sail her: transport, trade and a home that moves.",
+   "upgrades": [
+    {
+     "key": "fishing",
+     "name": "Fishing nets",
+     "cost": 300,
+     "does": "The crew feeds itself and sells the surplus: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "crow",
+     "name": "Crow's nest",
+     "cost": 350,
+     "does": "Ships and land are spotted twice as far off."
+    },
+    {
+     "key": "boats",
+     "name": "Rowing boats",
+     "cost": 450,
+     "does": "Two boats to land a party where there is no harbour."
+    },
+    {
+     "key": "brig",
+     "name": "Brig",
+     "cost": 600,
+     "does": "Prisoners and stowaways kept below."
+    },
+    {
+     "key": "galley",
+     "name": "Galley",
+     "cost": 750,
+     "does": "Hot food at sea: the crew stays loyal on long voyages."
+    },
+    {
+     "key": "cabin",
+     "name": "Captain's cabin",
+     "cost": 900,
+     "does": "A proper room to rest and plan in: a long rest aboard counts as one in an inn."
+    },
+    {
+     "key": "shrine",
+     "name": "Shrine to the sea god",
+     "cost": 1000,
+     "does": "One storm a voyage passes the ship by."
+    },
+    {
+     "key": "surgeon",
+     "name": "Surgeon's berth",
+     "cost": 1200,
+     "does": "Wounds tended at sea: a long rest aboard heals as in a temple."
+    },
+    {
+     "key": "sails",
+     "name": "Fine sails",
+     "cost": 1500,
+     "does": "Travel by sea takes a quarter less time."
+    },
+    {
+     "key": "passengers",
+     "name": "Passenger berths",
+     "cost": 1500,
+     "does": "Paying passengers on every voyage: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "library",
+     "name": "Chart room",
+     "cost": 1800,
+     "does": "Charts of every port visited: research about the sea and coasts in downtime is easier."
+    },
+    {
+     "key": "smuggle",
+     "name": "Smugglers' compartment",
+     "cost": 1800,
+     "does": "Hidden cargo passes any search short of magic."
+    },
+    {
+     "key": "figurehead",
+     "name": "Blessed figurehead",
+     "cost": 2100,
+     "does": "Storms at sea do half the harm, and sailors sign on gladly."
+    },
+    {
+     "key": "hold",
+     "name": "Cargo hold",
+     "cost": 2400,
+     "does": "Trade runs between ports while the party is ashore: +40 gp a week.",
+     "income": 40
+    },
+    {
+     "key": "ram",
+     "name": "Ram",
+     "cost": 2700,
+     "does": "The ship can ram: a hit does heavy damage to another ship."
+    },
+    {
+     "key": "flag",
+     "name": "Letter of marque",
+     "cost": 3000,
+     "does": "Licensed to take enemy ships: a captured ship or cargo is the party's to keep or sell."
+    },
+    {
+     "key": "ballistae",
+     "name": "Ballistae",
+     "cost": 3600,
+     "does": "The ship can fight back: pirates and sea beasts are an even match."
+    },
+    {
+     "key": "hull",
+     "name": "Reinforced hull",
+     "cost": 4500,
+     "does": "The ship takes half damage from rocks, rams and siege weapons."
+    },
+    {
+     "key": "diving",
+     "name": "Diving bell",
+     "cost": 5400,
+     "does": "Wrecks and the seabed can be explored safely."
+    },
+    {
+     "key": "wind",
+     "name": "Bound wind",
+     "cost": 18000,
+     "does": "A wind spirit in the sails: the ship never lies becalmed and sails against the wind."
+    }
+   ]
+  },
+  {
+   "key": "shop",
+   "name": "Shop",
+   "price": 1000,
+   "income": 30,
+   "about": "A shop on a busy street with rooms above: steady coin, and an ear to the town's gossip.",
+   "upgrades": [
+    {
+     "key": "sign2",
+     "name": "Painted sign",
+     "cost": 150,
+     "does": "Known up and down the street: +3 gp a week.",
+     "income": 3
+    },
+    {
+     "key": "stall",
+     "name": "Market stall",
+     "cost": 350,
+     "does": "A second pitch on market days: +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "garden",
+     "name": "Herb garden",
+     "cost": 450,
+     "does": "Herbs for remedies and the market: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "ledger",
+     "name": "Account books and clerk desk",
+     "cost": 450,
+     "does": "Thefts by staff are caught; the strongroom and books agree."
+    },
+    {
+     "key": "cellar",
+     "name": "Cellar",
+     "cost": 600,
+     "does": "Cool, dark storage: brewing and alchemy keep for twice as long."
+    },
+    {
+     "key": "cart",
+     "name": "Delivery cart",
+     "cost": 600,
+     "does": "Goods delivered across town: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "display",
+     "name": "Glass display cases",
+     "cost": 750,
+     "does": "Fine goods on show: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "shopfront",
+     "name": "Shopfront",
+     "cost": 900,
+     "does": "A proper window and sign: +25 gp a week.",
+     "income": 25
+    },
+    {
+     "key": "backroom",
+     "name": "Back room",
+     "cost": 900,
+     "does": "Private dealings: the black market will trade here."
+    },
+    {
+     "key": "courier",
+     "name": "Courier contract",
+     "cost": 900,
+     "does": "Letters and parcels sent from the shop reach any town on the map at half the usual time."
+    },
+    {
+     "key": "apprentice",
+     "name": "Apprentices' loft",
+     "cost": 1000,
+     "does": "Apprentices learn the trade and help at the counter: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "rooms",
+     "name": "Rooms to let",
+     "cost": 1200,
+     "does": "Travellers' coin and travellers' tales: +10 gp a week, and a rumour each downtime break.",
+     "income": 10
+    },
+    {
+     "key": "lounge",
+     "name": "Tasting room",
+     "cost": 1400,
+     "does": "Customers linger and buy: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "workshop",
+     "name": "Workshop",
+     "cost": 1500,
+     "does": "Crafting at the shop with no workshop rent; goods made here sell for a little more: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "vault",
+     "name": "Strongroom",
+     "cost": 1500,
+     "does": "Thefts on the event table take nothing."
+    },
+    {
+     "key": "catalogue",
+     "name": "Mail-order catalogue",
+     "cost": 1800,
+     "does": "Orders from other towns by courier: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "guild",
+     "name": "Merchant guild membership",
+     "cost": 2400,
+     "does": "Guild prices on stock: buying at the market costs 10% less for the party."
+    },
+    {
+     "key": "enchanter",
+     "name": "Enchanter's bench",
+     "cost": 3600,
+     "does": "Enchanting at the shop with no workshop rent; reagents keep in its cupboard."
+    },
+    {
+     "key": "wards",
+     "name": "Warding glyphs",
+     "cost": 4500,
+     "does": "Burglars are marked by a glowing glyph; thefts are caught."
+    },
+    {
+     "key": "second",
+     "name": "Second shop",
+     "cost": 7500,
+     "does": "A branch across town: +35 gp a week.",
+     "income": 35
+    }
+   ]
+  },
+  {
+   "key": "temple",
+   "name": "Temple",
+   "price": 2000,
+   "income": 15,
+   "about": "A house of a god with a congregation: offerings, healing and the faithful's goodwill.",
+   "upgrades": [
+    {
+     "key": "garden",
+     "name": "Cloister garden",
+     "cost": 450,
+     "does": "Herbs and quiet: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "vestry",
+     "name": "Vestry",
+     "cost": 600,
+     "does": "Robes and holy symbols for every acolyte and the party."
+    },
+    {
+     "key": "font",
+     "name": "Holy water font",
+     "cost": 750,
+     "does": "Holy water for the party, free, a flask each a downtime break."
+    },
+    {
+     "key": "shrine",
+     "name": "Shrine to the patron",
+     "cost": 900,
+     "does": "Pilgrims come: +10 gp a week in offerings.",
+     "income": 10
+    },
+    {
+     "key": "bells",
+     "name": "Bell tower",
+     "cost": 1200,
+     "does": "The whole district hears the bells: standing with the town rises more easily."
+    },
+    {
+     "key": "choir",
+     "name": "Choir",
+     "cost": 1200,
+     "does": "Services draw crowds: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "almshouse",
+     "name": "Almshouse",
+     "cost": 1500,
+     "does": "The poor are fed: standing with the town and the common folk rises."
+    },
+    {
+     "key": "festival",
+     "name": "Festival grounds",
+     "cost": 1500,
+     "does": "Holy days fill the streets: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "infirmary",
+     "name": "Infirmary",
+     "cost": 1800,
+     "does": "Wounds and sickness tended: recovering in downtime here takes half the time."
+    },
+    {
+     "key": "altar",
+     "name": "Gilded altar",
+     "cost": 1800,
+     "does": "Rites performed here are grand: +5 gp a week in offerings.",
+     "income": 5
+    },
+    {
+     "key": "pilgrim",
+     "name": "Pilgrims' hostel",
+     "cost": 1800,
+     "does": "Pilgrims lodge and pay: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "school",
+     "name": "Temple school",
+     "cost": 2100,
+     "does": "Children taught letters and scripture: Theology training here takes a quarter less time."
+    },
+    {
+     "key": "library",
+     "name": "Scriptorium",
+     "cost": 2400,
+     "does": "Copied texts and old records: research in downtime is easier here."
+    },
+    {
+     "key": "stained",
+     "name": "Stained glass windows",
+     "cost": 2400,
+     "does": "Light and beauty: pilgrims stay longer, +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "catacombs",
+     "name": "Catacombs",
+     "cost": 2700,
+     "does": "Burial for the faithful (+6 gp a week), and the dead lie quiet.",
+     "income": 6
+    },
+    {
+     "key": "reliquary",
+     "name": "Reliquary",
+     "cost": 4500,
+     "does": "A guarded home for holy relics, and a draw for pilgrims: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "order",
+     "name": "Order of guardians",
+     "cost": 6000,
+     "does": "A small holy order guards the temple and answers the party once a downtime break."
+    },
+    {
+     "key": "oracle",
+     "name": "Oracle's chamber",
+     "cost": 7500,
+     "does": "Once a downtime break, ask the god a question; the DM answers in a vision."
+    },
+    {
+     "key": "spring",
+     "name": "Healing spring",
+     "cost": 12000,
+     "does": "Water that heals: a long rest here clears every status."
+    },
+    {
+     "key": "sanctuary",
+     "name": "Sanctuary ward",
+     "cost": 18000,
+     "does": "No one can be harmed on holy ground unless they strike first."
+    }
+   ]
+  },
+  {
+   "key": "guildhall",
+   "name": "Guildhall",
+   "price": 4000,
+   "income": 20,
+   "about": "A hall for a company of adventurers: dues, recruits and a name the guild board knows.",
+   "upgrades": [
+    {
+     "key": "sigil",
+     "name": "Guild sigil and banner",
+     "cost": 450,
+     "does": "Members wear the sigil: folk know who they are dealing with."
+    },
+    {
+     "key": "board",
+     "name": "Notice board",
+     "cost": 600,
+     "does": "Folk bring their troubles here: +15 gp a week in dues, and a contract each downtime break.",
+     "income": 15
+    },
+    {
+     "key": "stables",
+     "name": "Stables",
+     "cost": 900,
+     "does": "Mounts kept, fed and shod at no cost while the party is home."
+    },
+    {
+     "key": "scribe",
+     "name": "Scribes' desk",
+     "cost": 900,
+     "does": "Contracts written up: the party can post its own contracts on the board."
+    },
+    {
+     "key": "trophy",
+     "name": "Trophy hall",
+     "cost": 1200,
+     "does": "Proof of deeds on the walls: guild standing rises more easily, and recruits come."
+    },
+    {
+     "key": "tavern",
+     "name": "Common room and bar",
+     "cost": 1500,
+     "does": "Adventurers drink here: +12 gp a week, and a rumour each downtime break.",
+     "income": 12
+    },
+    {
+     "key": "map",
+     "name": "Map room",
+     "cost": 1500,
+     "does": "Travel planned from here is a quarter faster."
+    },
+    {
+     "key": "hall",
+     "name": "Meeting hall",
+     "cost": 1800,
+     "does": "Somewhere to host factions: standing with a faction you host rises more easily."
+    },
+    {
+     "key": "dorms",
+     "name": "Dormitories",
+     "cost": 1800,
+     "does": "Members lodge and pay: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "infirm",
+     "name": "Infirmary",
+     "cost": 1800,
+     "does": "Recovering in downtime here takes half the time."
+    },
+    {
+     "key": "forge",
+     "name": "Armoury and forge",
+     "cost": 2100,
+     "does": "Smithing at the holding with no forge rent, and gear kept in repair."
+    },
+    {
+     "key": "bestiary",
+     "name": "Monster trophies and notes",
+     "cost": 2100,
+     "does": "Lore checks about monsters made here are easier."
+    },
+    {
+     "key": "yard",
+     "name": "Training yard",
+     "cost": 2400,
+     "does": "Training a soft skill in downtime takes a quarter less time here."
+    },
+    {
+     "key": "library",
+     "name": "Archive",
+     "cost": 2400,
+     "does": "Maps, bestiaries and old reports: research in downtime is easier here."
+    },
+    {
+     "key": "vaultg",
+     "name": "Members' vault",
+     "cost": 2700,
+     "does": "Members keep their valuables here: +8 gp a week in fees, and thefts take nothing.",
+     "income": 8
+    },
+    {
+     "key": "alchemy",
+     "name": "Alchemy lab",
+     "cost": 3000,
+     "does": "Alchemy at the hall with no workshop rent."
+    },
+    {
+     "key": "arena",
+     "name": "Sparring arena",
+     "cost": 4500,
+     "does": "Bouts for coin: +20 gp a week, and combat training takes less time.",
+     "income": 20
+    },
+    {
+     "key": "outpost",
+     "name": "Field outpost",
+     "cost": 5400,
+     "does": "A second, smaller hall in another region: the party can rest and resupply there."
+    },
+    {
+     "key": "charter",
+     "name": "Royal charter",
+     "cost": 9000,
+     "does": "The crown recognises the guild: +25 gp a week, and doors open at court.",
+     "income": 25
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "airship",
+   "name": "Airship",
+   "price": 20000,
+   "income": 0,
+   "about": "A ship that sails the sky: travel that ignores terrain, and a fortress that moves.",
+   "upgrades": [
+    {
+     "key": "ladders",
+     "name": "Rope ladders and winches",
+     "cost": 300,
+     "does": "The party and cargo come and go without landing."
+    },
+    {
+     "key": "ballast",
+     "name": "Sand ballast and trim",
+     "cost": 450,
+     "does": "The ship holds steady in a storm; crew rolls to stay aboard are easier."
+    },
+    {
+     "key": "galley",
+     "name": "Galley",
+     "cost": 750,
+     "does": "Hot food aloft: the crew stays loyal on long voyages."
+    },
+    {
+     "key": "cabin",
+     "name": "Captain's cabin",
+     "cost": 900,
+     "does": "A proper room to rest and plan in: a long rest aboard counts as one in an inn."
+    },
+    {
+     "key": "deck",
+     "name": "Observation deck",
+     "cost": 1200,
+     "does": "The land is mapped as you fly: Atlas places within a day of the route are revealed to the DM's choice."
+    },
+    {
+     "key": "cold",
+     "name": "Warded cabins",
+     "cost": 1200,
+     "does": "Cold and thin air at height do no harm to those aboard."
+    },
+    {
+     "key": "chutes",
+     "name": "Feather-fall cloaks",
+     "cost": 1500,
+     "does": "Everyone aboard drifts down safely if the ship falls."
+    },
+    {
+     "key": "envelope",
+     "name": "Spare envelope",
+     "cost": 1800,
+     "does": "A torn lift bag is replaced in an hour, not a week."
+    },
+    {
+     "key": "passengers",
+     "name": "Passenger gondola",
+     "cost": 2100,
+     "does": "Wealthy passengers pay to fly: +25 gp a week.",
+     "income": 25
+    },
+    {
+     "key": "cargo",
+     "name": "Cargo bay",
+     "cost": 2400,
+     "does": "Light, costly goods flown between cities: +45 gp a week.",
+     "income": 45
+    },
+    {
+     "key": "harpoon",
+     "name": "Harpoon guns",
+     "cost": 2700,
+     "does": "Flying beasts and other airships can be hooked and held."
+    },
+    {
+     "key": "stealth",
+     "name": "Cloud-grey canvas",
+     "cost": 3600,
+     "does": "The ship is hard to spot against the sky; it can arrive unseen."
+    },
+    {
+     "key": "bombard",
+     "name": "Bombard",
+     "cost": 4500,
+     "does": "Drops fire on the ground below; sieges from the air become possible."
+    },
+    {
+     "key": "armour",
+     "name": "Armoured hull",
+     "cost": 4800,
+     "does": "The ship takes half damage from spells and siege weapons."
+    },
+    {
+     "key": "dock",
+     "name": "Sky dock",
+     "cost": 6000,
+     "does": "A mooring tower at the party's home: the ship is kept and repaired free."
+    },
+    {
+     "key": "cannons",
+     "name": "Broadside batteries",
+     "cost": 7500,
+     "does": "The ship can fight another airship as an equal."
+    },
+    {
+     "key": "charter",
+     "name": "Sky charter",
+     "cost": 9000,
+     "does": "Licensed to land in any city of the realm: no tolls, no questions: +20 gp a week in courier work.",
+     "income": 20
+    },
+    {
+     "key": "core",
+     "name": "Levitation core",
+     "cost": 15000,
+     "does": "The ship can hover in place and rise or sink straight up, without wind."
+    },
+    {
+     "key": "speed",
+     "name": "Bound storm",
+     "cost": 18000,
+     "does": "A storm spirit in the rigging: air travel takes half the time."
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle aboard: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "caravan",
+   "name": "Caravan",
+   "price": 2500,
+   "income": 25,
+   "about": "Wagons, beasts and drovers on the road between towns: trade, and a home that travels.",
+   "upgrades": [
+    {
+     "key": "covers",
+     "name": "Oiled wagon covers",
+     "cost": 150,
+     "does": "Goods arrive dry: rain and storm events do no harm to cargo."
+    },
+    {
+     "key": "spare",
+     "name": "Spare wheels and axles",
+     "cost": 300,
+     "does": "A broken wagon is mended in an hour, not a day."
+    },
+    {
+     "key": "cook",
+     "name": "Cook wagon",
+     "cost": 450,
+     "does": "Hot food on the road: drovers stay loyal on long hauls."
+    },
+    {
+     "key": "tents",
+     "name": "Pavilion tents",
+     "cost": 600,
+     "does": "A comfortable camp anywhere: a long rest on the road counts as one in an inn."
+    },
+    {
+     "key": "shrine",
+     "name": "Road shrine wagon",
+     "cost": 750,
+     "does": "Travellers bless the caravan; one bad event a downtime break can be re-rolled."
+    },
+    {
+     "key": "beasts",
+     "name": "Fresh draught beasts",
+     "cost": 900,
+     "does": "The caravan moves a quarter faster on roads."
+    },
+    {
+     "key": "map",
+     "name": "Trade route maps",
+     "cost": 900,
+     "does": "Routes between Atlas towns are known: travel by road is a quarter faster."
+    },
+    {
+     "key": "wagon",
+     "name": "Extra wagon",
+     "cost": 1200,
+     "does": "More goods on every run: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "strongbox",
+     "name": "Iron strongbox",
+     "cost": 1200,
+     "does": "Thefts on the event table take nothing."
+    },
+    {
+     "key": "outriders",
+     "name": "Outriders",
+     "cost": 1500,
+     "does": "Scouts ride ahead: ambushes on the road are spotted in time."
+    },
+    {
+     "key": "wagon2",
+     "name": "Second extra wagon",
+     "cost": 1800,
+     "does": "Still more goods: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "stage",
+     "name": "Travelling stage",
+     "cost": 1800,
+     "does": "Players and musicians perform on arrival: +10 gp a week, and news from every town.",
+     "income": 10
+    },
+    {
+     "key": "smuggle",
+     "name": "False floors",
+     "cost": 1800,
+     "does": "Hidden cargo passes any search short of magic."
+    },
+    {
+     "key": "guards",
+     "name": "Caravan guard contract",
+     "cost": 2100,
+     "does": "A standing guard company rides along; road fights have allies."
+    },
+    {
+     "key": "licence",
+     "name": "Trade licences",
+     "cost": 2400,
+     "does": "No tolls at city gates: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "menagerie",
+     "name": "Menagerie wagon",
+     "cost": 2700,
+     "does": "Strange beasts shown for coin in each town: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "exotic",
+     "name": "Exotic goods contacts",
+     "cost": 3000,
+     "does": "Spices, silks and rare dyes from far towns: +25 gp a week.",
+     "income": 25
+    },
+    {
+     "key": "armoured",
+     "name": "Armoured wagons",
+     "cost": 3600,
+     "does": "Bandits think twice; thefts on the event table take half."
+    },
+    {
+     "key": "waystation",
+     "name": "Waystation",
+     "cost": 6000,
+     "does": "A walled stop on the road the caravan owns: rest, repairs and a kept shop there."
+    },
+    {
+     "key": "portal",
+     "name": "Wagon of holding",
+     "cost": 24000,
+     "does": "One wagon is bigger inside than out: carry ten times as much."
+    }
+   ]
+  },
+  {
+   "key": "inn",
+   "name": "Inn or tavern",
+   "price": 1500,
+   "income": 35,
+   "about": "Rooms, a common room and a cellar: steady coin, rumours, and a place where the world comes to the party.",
+   "upgrades": [
+    {
+     "key": "sign",
+     "name": "Painted sign",
+     "cost": 150,
+     "does": "Known for miles: +3 gp a week.",
+     "income": 3
+    },
+    {
+     "key": "board",
+     "name": "Notice board",
+     "cost": 300,
+     "does": "Folk post jobs here: a contract each downtime break."
+    },
+    {
+     "key": "hearth",
+     "name": "Great hearth",
+     "cost": 450,
+     "does": "The warmest room in town: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "bouncer",
+     "name": "Bouncer's post",
+     "cost": 450,
+     "does": "Brawls end fast; fights on the event table do no damage."
+    },
+    {
+     "key": "cellar",
+     "name": "Deep cellar",
+     "cost": 600,
+     "does": "Ale and wine keep well: +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "stage",
+     "name": "Musicians' stage",
+     "cost": 600,
+     "does": "Bards play here: +6 gp a week, and a rumour each downtime break.",
+     "income": 6
+    },
+    {
+     "key": "garden",
+     "name": "Beer garden",
+     "cost": 750,
+     "does": "Summer crowds: +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "kitchen",
+     "name": "Kitchen and cook",
+     "cost": 900,
+     "does": "Food worth the walk: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "stables",
+     "name": "Stables",
+     "cost": 900,
+     "does": "Travellers' mounts kept for a fee: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "private",
+     "name": "Private rooms",
+     "cost": 900,
+     "does": "Deals done in quiet: factions meet here, and the party can listen in."
+    },
+    {
+     "key": "rooms",
+     "name": "More rooms",
+     "cost": 1200,
+     "does": "Six more beds: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "gaming",
+     "name": "Gaming room",
+     "cost": 1200,
+     "does": "Dice and cards: +12 gp a week, and debts that become hooks.",
+     "income": 12
+    },
+    {
+     "key": "cellarway",
+     "name": "Smugglers' cellar door",
+     "cost": 1200,
+     "does": "Goods come and go unseen; the black market trades here."
+    },
+    {
+     "key": "bath",
+     "name": "Bathhouse",
+     "cost": 1500,
+     "does": "Hot baths: +8 gp a week, and a long rest here clears one level of exhaustion.",
+     "income": 8
+    },
+    {
+     "key": "vault",
+     "name": "Strongroom",
+     "cost": 1500,
+     "does": "Thefts on the event table take nothing."
+    },
+    {
+     "key": "brewery",
+     "name": "Brewhouse",
+     "cost": 1800,
+     "does": "Its own ale, sold to other taverns too: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "suites",
+     "name": "Fine suites",
+     "cost": 2400,
+     "does": "Rich travellers stay here: +18 gp a week.",
+     "income": 18
+    },
+    {
+     "key": "famous",
+     "name": "Famous house",
+     "cost": 4500,
+     "does": "Songs are sung about it: travellers come from afar, +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "chapter",
+     "name": "Second inn",
+     "cost": 7500,
+     "does": "A sister inn in another town: +35 gp a week.",
+     "income": 35
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle in the cellar: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "tower",
+   "name": "Wizard’s tower",
+   "price": 12000,
+   "income": 0,
+   "about": "A tower of study and making: a library, a circle and a workroom for magic.",
+   "upgrades": [
+    {
+     "key": "desk",
+     "name": "Study and desk",
+     "cost": 300,
+     "does": "Somewhere to work: research in downtime is a little easier."
+    },
+    {
+     "key": "familiar",
+     "name": "Familiar's roost",
+     "cost": 600,
+     "does": "Familiars rest and recover here twice as fast."
+    },
+    {
+     "key": "garden",
+     "name": "Herb and reagent garden",
+     "cost": 900,
+     "does": "Basic enchanting reagents grow here: one free each downtime break."
+    },
+    {
+     "key": "stairs",
+     "name": "Endless stair",
+     "cost": 1200,
+     "does": "The tower is taller inside than out: room for any upgrade."
+    },
+    {
+     "key": "apprentices",
+     "name": "Apprentices' quarters",
+     "cost": 1500,
+     "does": "Students pay to learn: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "vessels",
+     "name": "Spell vessel shelves",
+     "cost": 1800,
+     "does": "Stored spells keep here without fading."
+    },
+    {
+     "key": "lightning",
+     "name": "Lightning rod",
+     "cost": 1800,
+     "does": "Storms charge the tower: one free spell vessel refill each downtime break."
+    },
+    {
+     "key": "library",
+     "name": "Library",
+     "cost": 2400,
+     "does": "Research in downtime is easier here."
+    },
+    {
+     "key": "commissions",
+     "name": "Commissions",
+     "cost": 2400,
+     "does": "Townsfolk pay for small magics: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "lab",
+     "name": "Alchemy laboratory",
+     "cost": 3000,
+     "does": "Alchemy here with no workshop rent."
+    },
+    {
+     "key": "vault",
+     "name": "Arcane vault",
+     "cost": 3000,
+     "does": "Thefts on the event table take nothing, and dangerous items are held safely."
+    },
+    {
+     "key": "workshop",
+     "name": "Enchanter's workshop",
+     "cost": 3600,
+     "does": "Enchanting here with no workshop rent, and one extra rune drawn at the enchanting table."
+    },
+    {
+     "key": "observatory",
+     "name": "Observatory",
+     "cost": 3600,
+     "does": "Astrology training here takes a quarter less time, and omens can be read."
+    },
+    {
+     "key": "circle_s",
+     "name": "Summoning circle",
+     "cost": 4500,
+     "does": "Summoning spells cast here last twice as long."
+    },
+    {
+     "key": "wards",
+     "name": "Warding glyphs",
+     "cost": 4500,
+     "does": "Uninvited creatures that enter are marked and slowed."
+    },
+    {
+     "key": "scry",
+     "name": "Scrying pool",
+     "cost": 6000,
+     "does": "Once a downtime break, look in on a person or place; the DM describes what is seen."
+    },
+    {
+     "key": "library2",
+     "name": "Great library",
+     "cost": 7500,
+     "does": "Rare texts on every school: research about magic always finds something."
+    },
+    {
+     "key": "golem",
+     "name": "Stone guardian",
+     "cost": 9000,
+     "does": "A golem guards the door; it fights for the tower."
+    },
+    {
+     "key": "portal",
+     "name": "Planar door",
+     "cost": 30000,
+     "does": "A door to one other plane, chosen when it is built."
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "arena",
+   "name": "Arena",
+   "price": 6000,
+   "income": 40,
+   "about": "Sand, stands and a crowd: bouts for coin and fame.",
+   "upgrades": [
+    {
+     "key": "sand",
+     "name": "Fresh sand and drains",
+     "cost": 450,
+     "does": "The floor stays good: fewer injuries, +3 gp a week.",
+     "income": 3
+    },
+    {
+     "key": "benches",
+     "name": "More benches",
+     "cost": 600,
+     "does": "Bigger crowds: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "herald",
+     "name": "Heralds and criers",
+     "cost": 600,
+     "does": "Bouts announced across town: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "stalls",
+     "name": "Food stalls",
+     "cost": 750,
+     "does": "Pies and ale for the crowd: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "awning",
+     "name": "Awnings",
+     "cost": 900,
+     "does": "Shade in summer, cover in rain: weather events do no harm."
+    },
+    {
+     "key": "cells",
+     "name": "Fighters' cells",
+     "cost": 900,
+     "does": "Fighters live on site; the arena keeps its own stable of gladiators."
+    },
+    {
+     "key": "gates",
+     "name": "Lion gates",
+     "cost": 1200,
+     "does": "A grand entrance: +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "betting",
+     "name": "Betting booth",
+     "cost": 1500,
+     "does": "Wagers on every bout: +18 gp a week.",
+     "income": 18
+    },
+    {
+     "key": "statues",
+     "name": "Victors' statues",
+     "cost": 1500,
+     "does": "The party's deeds in stone: standing with the town rises more easily."
+    },
+    {
+     "key": "kennels",
+     "name": "Beast pens",
+     "cost": 1800,
+     "does": "Beasts for the bouts: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "infirmary",
+     "name": "Infirmary",
+     "cost": 1800,
+     "does": "Wounds tended: recovering in downtime here takes half the time."
+    },
+    {
+     "key": "box",
+     "name": "Noble's box",
+     "cost": 2100,
+     "does": "The rich watch in comfort: +12 gp a week, and faction leaders come to see.",
+     "income": 12
+    },
+    {
+     "key": "armoury",
+     "name": "Armoury",
+     "cost": 2100,
+     "does": "Gear for every bout; the party re-arms here free."
+    },
+    {
+     "key": "yard",
+     "name": "Training yard",
+     "cost": 2400,
+     "does": "Combat training here takes a quarter less time."
+    },
+    {
+     "key": "tunnels",
+     "name": "Undercroft tunnels",
+     "cost": 2700,
+     "does": "Beasts and fighters appear from below; secret meetings too."
+    },
+    {
+     "key": "champion",
+     "name": "Resident champion",
+     "cost": 3000,
+     "does": "A famed fighter draws crowds: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "tournament",
+     "name": "Annual tournament",
+     "cost": 4500,
+     "does": "Once a year a tournament draws the realm: standing with the town rises, and a windfall event."
+    },
+    {
+     "key": "water",
+     "name": "Flooding sluices",
+     "cost": 6000,
+     "does": "The arena floods for sea battles: +20 gp a week on festival weeks.",
+     "income": 20
+    },
+    {
+     "key": "wards",
+     "name": "Spell wards",
+     "cost": 7500,
+     "does": "Magic in the arena can't harm the crowd; mage duels are possible."
+    },
+    {
+     "key": "second",
+     "name": "Second arena",
+     "cost": 15000,
+     "does": "A smaller ring in another town: +30 gp a week.",
+     "income": 30
+    }
+   ]
+  },
+  {
+   "key": "theatre",
+   "name": "Theatre",
+   "price": 4000,
+   "income": 30,
+   "about": "A stage, a company and an audience: plays for coin, and the town's ear.",
+   "upgrades": [
+    {
+     "key": "curtain",
+     "name": "Velvet curtain",
+     "cost": 300,
+     "does": "A proper stage: +3 gp a week.",
+     "income": 3
+    },
+    {
+     "key": "posters",
+     "name": "Posters and criers",
+     "cost": 450,
+     "does": "Shows announced across town: +4 gp a week.",
+     "income": 4
+    },
+    {
+     "key": "bar",
+     "name": "Foyer bar",
+     "cost": 750,
+     "does": "Drinks before and after: +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "seats",
+     "name": "Cushioned seats",
+     "cost": 900,
+     "does": "Bigger audiences: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "rehearsal",
+     "name": "Rehearsal rooms",
+     "cost": 900,
+     "does": "Performance training here takes a quarter less time."
+    },
+    {
+     "key": "lamps",
+     "name": "Limelight lamps",
+     "cost": 1200,
+     "does": "Night shows: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "masks",
+     "name": "Mask collection",
+     "cost": 1200,
+     "does": "Masks of every face: a disguise here is hard to see through."
+    },
+    {
+     "key": "wardrobe",
+     "name": "Wardrobe",
+     "cost": 1500,
+     "does": "Costumes for anything: disguises for the party, free."
+    },
+    {
+     "key": "music",
+     "name": "Orchestra pit",
+     "cost": 1500,
+     "does": "Music for every show: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "scenery",
+     "name": "Scenery workshop",
+     "cost": 1800,
+     "does": "Grand sets: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "playwright",
+     "name": "Resident playwright",
+     "cost": 1800,
+     "does": "New plays every season: +10 gp a week, and plays can sway the town.",
+     "income": 10
+    },
+    {
+     "key": "boxes",
+     "name": "Private boxes",
+     "cost": 2100,
+     "does": "Nobles watch here: +12 gp a week, and a chance to meet them.",
+     "income": 12
+    },
+    {
+     "key": "flies",
+     "name": "Fly tower and trapdoors",
+     "cost": 2400,
+     "does": "Gods descend and demons rise: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "school",
+     "name": "Acting school",
+     "cost": 2400,
+     "does": "Students pay to learn: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "secret",
+     "name": "Hidden passages",
+     "cost": 2700,
+     "does": "Ways behind the walls: spies and the party move unseen."
+    },
+    {
+     "key": "company",
+     "name": "Touring company",
+     "cost": 3000,
+     "does": "Plays in other towns: +15 gp a week, and news from each.",
+     "income": 15
+    },
+    {
+     "key": "patron",
+     "name": "Noble patron",
+     "cost": 3600,
+     "does": "A noble backs the theatre: +15 gp a week, and their name protects it.",
+     "income": 15
+    },
+    {
+     "key": "illusion",
+     "name": "Illusion stage",
+     "cost": 6000,
+     "does": "Shows with real magic: +25 gp a week.",
+     "income": 25
+    },
+    {
+     "key": "premiere",
+     "name": "Royal premiere",
+     "cost": 9000,
+     "does": "The crown comes to a first night: +20 gp a week, and doors open at court.",
+     "income": 20
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle under the stage: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "company",
+   "name": "Mercenary company",
+   "price": 3000,
+   "income": 0,
+   "special": "company",
+   "about": "Soldiers the party hires and leads: they fight beside you, or take contracts of their own.",
+   "upgrades": [
+    {
+     "key": "banner",
+     "name": "Company banner",
+     "cost": 300,
+     "does": "Folk know the colours: recruits come, and morale holds a step better when wages are late."
+    },
+    {
+     "key": "runner",
+     "name": "Messenger birds",
+     "cost": 450,
+     "does": "Word from the company reaches the party in a day."
+    },
+    {
+     "key": "tents",
+     "name": "Field tents",
+     "cost": 600,
+     "does": "A dry camp anywhere: the company rests well on campaign."
+    },
+    {
+     "key": "quarter",
+     "name": "Quartermaster",
+     "cost": 900,
+     "does": "Supplies keep up: the company marches a quarter faster."
+    },
+    {
+     "key": "chaplain",
+     "name": "Chaplain",
+     "cost": 900,
+     "does": "A priest marches with them: morale can’t fall below Shaken."
+    },
+    {
+     "key": "drill",
+     "name": "Drill sergeant",
+     "cost": 1200,
+     "does": "Raw recruits learn fast: training the company up a quality takes half the time."
+    },
+    {
+     "key": "scouts",
+     "name": "Scouts",
+     "cost": 1200,
+     "does": "The company sees trouble first: +1 to its contract rolls."
+    },
+    {
+     "key": "wagons",
+     "name": "Baggage train",
+     "cost": 1500,
+     "does": "Wagons for food and kit: the company can march for a month without resupply."
+    },
+    {
+     "key": "paymaster",
+     "name": "Paymaster",
+     "cost": 1500,
+     "does": "Accounts kept: a contract pays the company’s cut at 15% instead of 20%."
+    },
+    {
+     "key": "healers",
+     "name": "Company healers",
+     "cost": 2400,
+     "does": "Fewer losses: a failed contract costs an eighth of the troops, not a quarter."
+    },
+    {
+     "key": "horses",
+     "name": "Remounts",
+     "cost": 2400,
+     "does": "Spare horses: cavalry never goes short."
+    },
+    {
+     "key": "charter",
+     "name": "Company charter",
+     "cost": 2700,
+     "does": "Licensed to fight in the realm: contracts offered by the Crown and the guilds."
+    },
+    {
+     "key": "armour",
+     "name": "Better armour",
+     "cost": 3000,
+     "does": "Every soldier in mail: +1 to its contract rolls."
+    },
+    {
+     "key": "weapons",
+     "name": "Fine weapons",
+     "cost": 3000,
+     "does": "Steel worth the name: +1 to its contract rolls."
+    },
+    {
+     "key": "ballistae",
+     "name": "Field ballistae",
+     "cost": 3600,
+     "does": "Bolt throwers on carts: big beasts and fortifications fall faster."
+    },
+    {
+     "key": "engineers",
+     "name": "Siege engineers",
+     "cost": 4500,
+     "does": "Rams, ladders and sappers: the company can take walls."
+    },
+    {
+     "key": "elite",
+     "name": "Champion",
+     "cost": 4500,
+     "does": "A famous captain leads the line: +2 to its contract rolls."
+    },
+    {
+     "key": "hall",
+     "name": "Company hall",
+     "cost": 6000,
+     "does": "A home base: recruits, stores and a place to rest between contracts."
+    },
+    {
+     "key": "wards",
+     "name": "War wards",
+     "cost": 7500,
+     "does": "Battle-mages’ wards: enemy spells against the company are weaker."
+    },
+    {
+     "key": "standard",
+     "name": "Enchanted standard",
+     "cost": 9000,
+     "does": "A banner that steels hearts: the company never routs, and allies nearby are braver."
+    }
+   ]
+  },
+  {
+   "key": "manor",
+   "name": "Land and a title",
+   "price": 10000,
+   "income": 0,
+   "special": "title",
+   "about": "Land granted by a liege, with tenants, taxes and a title: a seat at court, and duties to match.",
+   "events": [
+    {
+     "roll": 4,
+     "name": "The liege calls a levy",
+     "text": "Your liege calls a levy: send troops, or pay four weeks’ taxes.",
+     "weeks": -4
+    },
+    {
+     "roll": 13,
+     "name": "Summoned to court",
+     "text": "Your liege summons you to court. Refusing would be noticed."
+    }
+   ],
+   "upgrades": [
+    {
+     "key": "heraldry",
+     "name": "Arms and heraldry",
+     "cost": 600,
+     "does": "Your own coat of arms: nobles treat you as one of them."
+    },
+    {
+     "key": "woods",
+     "name": "Hunting woods",
+     "cost": 750,
+     "does": "Game for the table and the market: +5 gp a week.",
+     "income": 5
+    },
+    {
+     "key": "house",
+     "name": "Manor house repairs",
+     "cost": 900,
+     "does": "A home fit for the title: guests of rank can be received."
+    },
+    {
+     "key": "reeve",
+     "name": "Reeve and bailiff",
+     "cost": 900,
+     "does": "Rents collected on time: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "court",
+     "name": "Manor court",
+     "cost": 1200,
+     "does": "You judge disputes on your land: standing with the common folk rises more easily."
+    },
+    {
+     "key": "school",
+     "name": "Village school",
+     "cost": 1200,
+     "does": "Children taught letters: in time, clerks and stewards from your own land."
+    },
+    {
+     "key": "roads",
+     "name": "Mended roads",
+     "cost": 1500,
+     "does": "Travel and trade on your land: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "church",
+     "name": "Parish church",
+     "cost": 1500,
+     "does": "A priest for your tenants: morale on your land holds in bad times."
+    },
+    {
+     "key": "mill",
+     "name": "Mill",
+     "cost": 1800,
+     "does": "Tenants grind their grain here: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "militia",
+     "name": "Village militia",
+     "cost": 1800,
+     "does": "Tenants trained to fight: a levy can be met with men, not coin."
+    },
+    {
+     "key": "walls",
+     "name": "Village palisade",
+     "cost": 2100,
+     "does": "Raiders think twice: re-roll a 1 to 3 on the event table once."
+    },
+    {
+     "key": "fields",
+     "name": "New fields cleared",
+     "cost": 2400,
+     "does": "More tenants farm the land: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "feast",
+     "name": "Great feasts",
+     "cost": 2400,
+     "does": "Feasts for neighbours and your liege: standing with your liege rises more easily."
+    },
+    {
+     "key": "bridge",
+     "name": "Toll bridge",
+     "cost": 3000,
+     "does": "Travellers pay to cross: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "vineyard",
+     "name": "Vineyard",
+     "cost": 3600,
+     "does": "Wine for the table and to sell: +18 gp a week.",
+     "income": 18
+    },
+    {
+     "key": "horses",
+     "name": "Horse breeding",
+     "cost": 4500,
+     "does": "Fine mounts bred on your land: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "market",
+     "name": "Market charter",
+     "cost": 6000,
+     "does": "A weekly market: +35 gp a week, and a kept shop opens there.",
+     "income": 35
+    },
+    {
+     "key": "seal",
+     "name": "Royal seal",
+     "cost": 9000,
+     "does": "The Crown knows your name: +25 gp a week, and doors open at court.",
+     "income": 25
+    },
+    {
+     "key": "castle",
+     "name": "Small castle",
+     "cost": 24000,
+     "does": "A true seat of power: the title can rise a step faster."
+    },
+    {
+     "key": "circle",
+     "name": "Teleportation circle",
+     "cost": 75000,
+     "does": "A permanent circle: anyone who knows its sigil can arrive here."
+    }
+   ]
+  },
+  {
+   "key": "sanctum",
+   "name": "Hidden sanctum",
+   "price": 20000,
+   "income": 0,
+   "special": "sanctum",
+   "noEvents": true,
+   "about": "A pocket of space reached by a key or a spoken phrase: it can’t be found, robbed or followed into.",
+   "upgrades": [
+    {
+     "key": "lights",
+     "name": "Starlit ceiling",
+     "cost": 450,
+     "does": "A sky of your choosing overhead."
+    },
+    {
+     "key": "hearth",
+     "name": "Ever-burning hearth",
+     "cost": 600,
+     "does": "Always warm, always lit."
+    },
+    {
+     "key": "beds",
+     "name": "Beds of rest",
+     "cost": 900,
+     "does": "A long rest here takes four hours."
+    },
+    {
+     "key": "vault",
+     "name": "Treasure room",
+     "cost": 1200,
+     "does": "Anything kept here can’t be found or scried."
+    },
+    {
+     "key": "stable",
+     "name": "Pocket stable",
+     "cost": 1200,
+     "does": "Mounts and companions kept here, fed and safe."
+    },
+    {
+     "key": "larder",
+     "name": "Bottomless larder",
+     "cost": 1500,
+     "does": "Food and water for the party, without end."
+    },
+    {
+     "key": "guest",
+     "name": "Guest rooms",
+     "cost": 1500,
+     "does": "Room for allies, prisoners or the hunted."
+    },
+    {
+     "key": "armoury",
+     "name": "Armoury",
+     "cost": 1800,
+     "does": "Gear hung and mended while you sleep."
+    },
+    {
+     "key": "garden",
+     "name": "Endless garden",
+     "cost": 2100,
+     "does": "Herbs and reagents grow here: one free Basic reagent each downtime break."
+    },
+    {
+     "key": "library",
+     "name": "Quiet library",
+     "cost": 2400,
+     "does": "Research in downtime is easier here."
+    },
+    {
+     "key": "servants",
+     "name": "Unseen servants",
+     "cost": 2700,
+     "does": "Invisible hands clean, cook and fetch."
+    },
+    {
+     "key": "workshop",
+     "name": "Workshop",
+     "cost": 3000,
+     "does": "Crafting here with no workshop rent."
+    },
+    {
+     "key": "wards",
+     "name": "Locking wards",
+     "cost": 3000,
+     "does": "The key or phrase can be changed, shutting out anyone who has it."
+    },
+    {
+     "key": "circle",
+     "name": "Summoning circle",
+     "cost": 3600,
+     "does": "Summoning spells cast here last twice as long."
+    },
+    {
+     "key": "bath",
+     "name": "Healing pool",
+     "cost": 4500,
+     "does": "A long rest here clears every status."
+    },
+    {
+     "key": "door2",
+     "name": "Second door",
+     "cost": 4500,
+     "does": "A second way in, tied to another key or phrase in another place."
+    },
+    {
+     "key": "window",
+     "name": "Scrying window",
+     "cost": 6000,
+     "does": "Once a downtime break, look in on a person or place."
+    },
+    {
+     "key": "anchor",
+     "name": "Planar anchor",
+     "cost": 9000,
+     "does": "The sanctum can’t be banished, dispelled or cut off from the world."
+    },
+    {
+     "key": "time",
+     "name": "Slow time",
+     "cost": 12000,
+     "does": "A day here is an hour outside: downtime work goes eight times as fast, once a downtime break."
+    },
+    {
+     "key": "portal",
+     "name": "Planar door",
+     "cost": 30000,
+     "does": "A door to one other plane, chosen when it is built."
+    }
+   ]
+  }
+ ],
+ "staff": [
+  {
+   "key": "servant",
+   "name": "Servant",
+   "wage": 1,
+   "about": "Cooks, cleans and keeps the place."
+  },
+  {
+   "key": "labourer",
+   "name": "Labourer",
+   "wage": 1,
+   "about": "Fetches, carries and mends."
+  },
+  {
+   "key": "guard",
+   "name": "Guard",
+   "wage": 3,
+   "about": "Watches the gate and the goods."
+  },
+  {
+   "key": "sailor",
+   "name": "Sailor",
+   "wage": 2,
+   "about": "Crews a ship."
+  },
+  {
+   "key": "clerk",
+   "name": "Clerk or shop hand",
+   "wage": 2,
+   "about": "Keeps the books and serves at the counter."
+  },
+  {
+   "key": "acolyte",
+   "name": "Acolyte",
+   "wage": 1,
+   "about": "Tends the temple and its faithful."
+  },
+  {
+   "key": "artisan",
+   "name": "Artisan",
+   "wage": 4,
+   "about": "Makes goods to sell, or works the forge."
+  },
+  {
+   "key": "steward",
+   "name": "Steward",
+   "wage": 5,
+   "about": "Runs the place while the party is away."
+  },
+  {
+   "key": "captain",
+   "name": "Captain",
+   "wage": 10,
+   "about": "Commands a ship or a garrison."
+  },
+  {
+   "key": "aircrew",
+   "name": "Airship crew",
+   "wage": 4,
+   "about": "Works the lift, the sails and the lines."
+  },
+  {
+   "key": "drover",
+   "name": "Drover",
+   "wage": 1,
+   "about": "Drives the wagons and minds the beasts."
+  },
+  {
+   "key": "barkeep",
+   "name": "Barkeep or cook",
+   "wage": 2,
+   "about": "Serves and feeds the guests."
+  },
+  {
+   "key": "apprentice",
+   "name": "Apprentice mage",
+   "wage": 6,
+   "about": "Studies and helps with the work."
+  },
+  {
+   "key": "performer",
+   "name": "Performer",
+   "wage": 3,
+   "about": "Acts, sings or plays."
+  },
+  {
+   "key": "gladiator",
+   "name": "Gladiator",
+   "wage": 5,
+   "about": "Fights in the arena."
+  },
+  {
+   "key": "infantry",
+   "name": "Infantry",
+   "wage": 3,
+   "troop": true,
+   "about": "Spear, shield and steady feet."
+  },
+  {
+   "key": "archer",
+   "name": "Archer",
+   "wage": 3,
+   "troop": true,
+   "about": "Bows or crossbows, from behind the line."
+  },
+  {
+   "key": "cavalry",
+   "name": "Cavalry",
+   "wage": 6,
+   "troop": true,
+   "about": "Mounted soldiers, horse and keep included."
+  },
+  {
+   "key": "battlemage",
+   "name": "Battle-mage",
+   "wage": 15,
+   "troop": true,
+   "about": "A war caster: fire, wards and fear."
+  }
+ ],
+ "events": [
+  {
+   "roll": 1,
+   "name": "Fire",
+   "text": "A fire breaks out. Repairs cost 10% of the holding's price.",
+   "costPct": 10
+  },
+  {
+   "roll": 2,
+   "name": "Theft",
+   "text": "A thief makes off with a week's income.",
+   "weeks": -1
+  },
+  {
+   "roll": 3,
+   "name": "Storm damage",
+   "text": "Wind and rain do their worst. Repairs cost 5% of the holding's price.",
+   "costPct": 5
+  },
+  {
+   "roll": 4,
+   "name": "Staff walk out",
+   "text": "Unhappy staff walk out. Half the staff leave unless wages rise or someone talks them round."
+  },
+  {
+   "roll": 5,
+   "name": "A creditor calls",
+   "text": "Someone claims the last owner owed them. They want 50 gp, or trouble.",
+   "gp": -50
+  },
+  {
+   "roll": 6,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 7,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 8,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 9,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 10,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 11,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 12,
+   "name": "Local trouble",
+   "text": "A feud, a sickness or a missing child in the neighbourhood: folk look to the party for help."
+  },
+  {
+   "roll": 13,
+   "name": "An official visit",
+   "text": "A tax collector, guild inspector or noble's agent comes to look the place over."
+  },
+  {
+   "roll": 14,
+   "name": "A quiet week",
+   "text": "Nothing out of the ordinary."
+  },
+  {
+   "roll": 15,
+   "name": "A visitor with news",
+   "text": "A traveller stays the night and shares a rumour worth following."
+  },
+  {
+   "roll": 16,
+   "name": "A plea for help",
+   "text": "Someone arrives asking for the party by name. A hook for the next session."
+  },
+  {
+   "roll": 17,
+   "name": "Good trade",
+   "text": "Business is brisk: an extra week's income.",
+   "weeks": 1
+  },
+  {
+   "roll": 18,
+   "name": "A patron's gift",
+   "text": "A grateful local sends a gift worth 100 gp.",
+   "gp": 100
+  },
+  {
+   "roll": 19,
+   "name": "A recruit",
+   "text": "A capable hireling offers to work for half wages for a month."
+  },
+  {
+   "roll": 20,
+   "name": "Windfall",
+   "text": "Something valuable turns up in the cellar, the hold or the collection box: 250 gp.",
+   "gp": 250
+  }
+ ],
+ "quality": [
+  {
+   "name": "Green",
+   "mult": 1,
+   "bonus": 0
+  },
+  {
+   "name": "Seasoned",
+   "mult": 1.5,
+   "bonus": 2
+  },
+  {
+   "name": "Veteran",
+   "mult": 2,
+   "bonus": 4
+  },
+  {
+   "name": "Elite",
+   "mult": 3,
+   "bonus": 6
+  }
+ ],
+ "morale": [
+  "Broken",
+  "Shaken",
+  "Steady",
+  "Keen",
+  "Loyal"
+ ],
+ "company": {
+  "cut": 20,
+  "lossOnFail": 25,
+  "targets": {
+   "1": 18,
+   "2": 16,
+   "3": 14,
+   "4": 12,
+   "5": 10
+  },
+  "otherTarget": 14
+ },
+ "titles": [
+  {
+   "name": "Lord of a manor",
+   "income": 40
+  },
+  {
+   "name": "Baron",
+   "income": 80
+  },
+  {
+   "name": "Viscount",
+   "income": 150
+  },
+  {
+   "name": "Count",
+   "income": 300
+  }
+ ],
+ "tithe": 10
+}
