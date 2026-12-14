@@ -1,0 +1,27 @@
+{
+  "draft": true,
+  "about": "Fates, the push-your-luck card game (Party → Fates): the fate deck, the special cards and the rules numbers. Set \"draft\" to false once they’re signed off. House players are the same ones as in Embers, set up on the Embers page.",
+  "rules": {
+    "target": 40,
+    "maxSeats": 6,
+    "caughtPenalty": 5
+  },
+  "omens": [
+    { "key": "raven", "name": "Raven" },
+    { "key": "moon", "name": "Moon" },
+    { "key": "serpent", "name": "Serpent" },
+    { "key": "crown", "name": "Crown" },
+    { "key": "rose", "name": "Rose" },
+    { "key": "key", "name": "Key" }
+  ],
+  "values": [1, 2, 3, 4, 5, 6],
+  "specials": [
+    { "key": "ward", "name": "The Ward", "count": 2, "value": 0, "text": "Keep it in your pot. The next time your pot would be lost, the Ward is spent instead and the card that broke it is thrown away." },
+    { "key": "wanderer", "name": "The Wanderer", "count": 2, "value": 3, "text": "Worth 3. It has no omen, so it never clashes." },
+    { "key": "wind", "name": "Ill Wind", "count": 2, "value": 0, "text": "Your highest card in the pot blows away." },
+    { "key": "lantern", "name": "The Lantern", "count": 2, "value": 0, "text": "Look at the top card of the deck before you choose to draw or bank." },
+    { "key": "doom", "name": "Doom", "count": 1, "value": 0, "text": "Your pot is lost, unless a Ward saves it." },
+    { "key": "fortune", "name": "Fortune", "count": 1, "value": 0, "text": "If you bank this turn, your pot counts double." }
+  ],
+  "skills": ["Novice", "Regular", "Sharp", "Card shark"]
+}

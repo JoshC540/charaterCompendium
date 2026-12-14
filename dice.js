@@ -92,7 +92,7 @@ window.HandbookDice = function (H) {
     if (!c) return el('section', { class: 'dc' }, el('h3', { class: 'pl-h' }, 'Dice'),
       el('p', { class: 'd-note' }, 'Rolls go to your table’s dice log once this character is in a campaign. Your DM adds characters to a campaign in Party money.'));
     const key = opts.key || c + '|' + (opts.charId || 'dm');
-    if (!ui.has(key)) ui.set(key, { mode: 'normal', bonus: 0, expr: '', label: '', last: null, busy: false, msg: '', halve: null, secret: false });
+    if (!ui.has(key)) ui.set(key, { mode: 'normal', bonus: 0, def: 0, expr: '', label: '', last: null, busy: false, msg: '', halve: null, secret: false });
     const U = ui.get(key);
     const st = opts.statuses || {};
     const exh = Math.min(5, Number(st.exhaustion) || 0), frozen = Number(st.freeze) > 0;
@@ -131,18 +131,30 @@ window.HandbookDice = function (H) {
         el('span', { class: 'n' }, String(U.last.total)),
         el('span', { class: 't' }, el('strong', {}, U.last.what + (o ? ` · ${outcomeText(o)}` : '')), el('span', { class: 'bs-fine' }, describe(U.last))));
     })() : null;
-    const statBtns = (opts.stats || []).filter(s => s.v != null && s.v !== '').map(s => el('button', { type: 'button', class: 'dc-stat', disabled: U.busy, title: `Roll a d20: ${s.v} or more succeeds`, onclick: () => roll(`${s.k} check`, 'd20', Number(s.v)) },
-      el('span', { class: 'k' }, s.k), el('span', { class: 'v' }, String(s.v))));
+    // the odds of each roll, with this roller's advantage, bonus and statuses counted (odds.js)
+    const O = window.HandbookOdds;
+    const oddsOpts = dis => ({ mode: dis ? withDis(effMode) : effMode, bonus: effBonus, exh: exh >= 3 && exh <= 4 ? exh : 0 });
+    const oddsFull = (need, dis) => O ? O.text(need, oddsOpts(dis)) : '';
+    const oddsPct = (need, dis) => O ? O.pct(O.chance(need, oddsOpts(dis))) : '';
+    const statBtns = (opts.stats || []).filter(s => s.v != null && s.v !== '').map(s => el('button', { type: 'button', class: 'dc-stat', disabled: U.busy,
+      title: `Roll a d20: ${s.v} or more succeeds${O ? ` (you need ${oddsFull(Number(s.v))}${O.modeText(oddsOpts(false))})` : ''}`, 'aria-label': `Roll ${s.k}: ${s.v} or more${O ? `, ${oddsPct(Number(s.v))} chance` : ''}`, onclick: () => roll(`${s.k} check`, 'd20', Number(s.v)) },
+      el('span', { class: 'k' }, s.k), el('span', { class: 'v' }, String(s.v)), O ? el('span', { class: 'odds' }, oddsPct(Number(s.v))) : null));
+    const tdef = Math.max(0, Math.min(30, Number(U.def) || 0));
     const atkRows = (opts.attacks || []).map(a => el('div', { class: 'dc-atk' },
       el('span', { class: 'nm' }, a.name, a.dis ? el('span', { class: 'dc-untr' }, 'Not trained: disadvantage') : null),
-      a.need != null ? el('button', { type: 'button', class: 'btn small', disabled: U.busy, title: `Roll a d20: ${a.need} or more, plus the target’s Defence${a.dis ? ', with disadvantage (not trained)' : ''}`, onclick: () => roll(`${a.name}: to hit${a.dis ? ' (not trained)' : ''}`, 'd20', Number(a.need), !!a.dis) }, `To hit · ${a.stat} ${a.need}`) : el('span', { class: 'bs-fine' }, `Roll ${a.stat} first`),
+      a.need != null ? el('button', { type: 'button', class: 'btn small', disabled: U.busy,
+        title: `Roll a d20: ${a.need} or more, plus the target’s Defence${tdef ? ` (${tdef}): ${Number(a.need) + tdef} or more` : ''}${a.dis ? ', with disadvantage (not trained)' : ''}${O ? `. You need ${oddsFull(Number(a.need) + tdef, !!a.dis)}` : ''}`,
+        onclick: () => roll(`${a.name}: to hit${tdef ? ` (Defence ${tdef})` : ''}${a.dis ? ' (not trained)' : ''}`, 'd20', Number(a.need) + tdef, !!a.dis) },
+        `To hit · ${a.stat} ${a.need}${tdef ? ` + ${tdef}` : ''}`, O ? el('span', { class: 'odds' }, ` · ${oddsPct(Number(a.need) + tdef, !!a.dis)}`) : null) : el('span', { class: 'bs-fine' }, `Roll ${a.stat} first`),
       a.dice ? el('button', { type: 'button', class: 'btn small', disabled: U.busy, onclick: () => roll(`${a.name}: damage`, a.dice, null) }, `Damage · ${a.dice}`) : null));
     const free = () => { const ex = (U.expr || '').trim(); if (!ex) { U.msg = 'Type the dice first, like 2d6+3.'; H.render(); return; } roll((U.label || '').trim() || ex, ex, null); };
     return el('section', { class: 'dc' },
       opts.title === '' ? null : el('h3', { class: 'pl-h' }, opts.title || 'Dice'),
       notes.length ? el('ul', { class: 'dc-notes' }, ...notes.map(t => el('li', {}, t))) : null,
       el('div', { class: 'dc-bar' }, seg,
-        el('label', { class: 'dc-bonus' }, 'Bonus ', el('input', { type: 'number', class: 'num', value: String(U.bonus || 0), min: '-20', max: '20', 'aria-label': 'Bonus to the roll', onchange: e => { U.bonus = Number(e.target.value) || 0; } }))),
+        el('label', { class: 'dc-bonus' }, 'Bonus ', el('input', { type: 'number', class: 'num', value: String(U.bonus || 0), min: '-20', max: '20', 'aria-label': 'Bonus to the roll', onchange: e => { U.bonus = Number(e.target.value) || 0; H.render(); } })),
+        atkRows.length ? el('label', { class: 'dc-bonus' }, 'Target’s Defence ', el('input', { type: 'number', class: 'num', value: String(U.def || 0), min: '0', max: '30', 'aria-label': 'Target’s Defence, for your attacks', onchange: e => { U.def = Math.max(0, Math.min(30, Number(e.target.value) || 0)); H.render(); } })) : null),
+      O ? el('p', { class: 'dc-oddsnote bs-fine' }, `The odds count your advantage, bonus and statuses${atkRows.length ? ', and the target’s Defence for attacks' : ''}. A natural 20 always succeeds and a natural 1 always fails.`) : null,
       atkRows.length ? el('div', { class: 'dc-atks', role: 'group', 'aria-label': 'Your attacks' }, ...atkRows) : null,
       statBtns.length ? el('div', { class: 'dc-stats', role: 'group', 'aria-label': 'Roll a check' }, ...statBtns) : null,
       el('div', { class: 'dc-free' },

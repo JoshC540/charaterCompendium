@@ -7,6 +7,13 @@
 
 # 2026
 
+## 14 Dec 2026
+
+- **Character sheet numbers:** just the total → tap any number (max HP, Defence, Min hit, Renown, I.M.P., a stat, an attack, spell uses) to see everything that makes it up
+- **Roll buttons:** the number you need → the number you need and your chance, such as "12 or more, 45%", counting advantage, disadvantage, your bonus and statuses
+- **Attack rolls:** your stat → your stat plus the target's Defence, which you can type in, with the chance shown
+- **Hero's saga:** — → each character's story so far, written from their Marks, honours, legendary items, contracts, standing, downtime, Guild tier and Renown; open it from the character's ⋯ menu, copy it to share or print it
+
 ## 13 Dec 2026
 
 - **Enchanting runes:** 8 + 4 a tier drawn, chance = the share of them you use → 12 + 6 a tier drawn, and the chance counts against 8 + 4 a tier (12 runes at tier 1, 32 at tier 6), at most 95%; you need the same letters as before for the same odds, with more runes to pick them from
@@ -16,6 +23,9 @@
 - **Mercenary company:** — → a holding of your own soldiers: quality (Green to Elite) sets their wages and bonus, morale falls when wages go unpaid, and the company can take a contract by itself on a d20 roll for the reward less a 20% cut
 - **Land and a title:** — → a manor with a title from Lord of a manor to Count, taxes each week less a 10% tithe to your liege, and the title is at risk if your standing with them falls to −2
 - **Hidden sanctum:** — → a secret place only a key or phrase opens: no income, no events, and nothing in it can be stolen
+- **Mine or quarry:** — → a new holding with big income and dangers of its own (cave-ins, things from below, a rich vein)
+- **Vineyard or orchard:** — → a new holding that earns little most of the year and pays well every week of the autumn harvest
+- **Recipes:** every recipe known → 18 recipes (tier 3 and up, and the spell vessels) have to be found first: from a teacher, a recipe book or scroll, or by taking one apart; anyone can still commission them
 
 ## 10 Dec 2026
 

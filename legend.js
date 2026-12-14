@@ -138,7 +138,7 @@ window.HandbookLegend = function (H) {
   function offNow(p, id) { const t = liveOf(p, id).off; return t && Date.parse(t) > Date.now() ? t : null; }
   function effects(items, p, maxHp, ch) {
     if (!p) { const first = (items || []).find(it => it && it.leg && itemOf(it.leg)); p = first && H.Play ? H.Play.get(itemOf(first.leg).ch) : null; }
-    const out = { weapons: {}, def: 0, minHit: 0, thp: 0, stats: {}, hp: 0, imp: 0, speed: 0, spellUses: 0, resist: [], immune: [], statusImmune: [], notes: [], waiting: [], list: [], used: 0, sets: {} };
+    const out = { weapons: {}, def: 0, minHit: 0, thp: 0, stats: {}, hp: 0, imp: 0, speed: 0, spellUses: 0, resist: [], immune: [], statusImmune: [], notes: [], waiting: [], list: [], used: 0, sets: {}, src: [] };
     // each item once (a second inventory line for the same item, from giving it again, counts for nothing),
     // and only items this character holds
     const seenLeg = new Set();
@@ -152,6 +152,8 @@ window.HandbookLegend = function (H) {
       const ok = met(m, row, form);
       const txt = `${from}: ${modText(m, row)}`;
       if (ok === false || ok === null) { if (m.cond !== 'always') out.waiting.push(txt); return; }
+      // where each number comes from, for the sheet's breakdowns (creator.js: whyOf)
+      if (['def', 'minHit', 'thp', 'stat', 'hp', 'imp', 'spellUses'].includes(m.k)) out.src.push({ k: m.k, stat: m.stat || '', v: num(m.v), from });
       switch (m.k) {
         case 'dice': case 'dmg': case 'crit': {
           if (!it) { out.notes.push(txt); return; }
@@ -179,7 +181,7 @@ window.HandbookLegend = function (H) {
     for (const { it, row } of rows) {
       const d = row.data;
       out.list.push({ it, row });
-      if (row.bound) out.used += d.imp;
+      if (row.bound) { out.used += d.imp; out.src.push({ k: 'used', v: num(d.imp), from: d.name || it.name }); }
       if (!it.on || !row.bound || row.refuses || offNow(p, it.leg)) continue;
       for (const m of d.mods) apply(m, row, it, d.name || it.name);
       if (row.set && !setsDone.has(row.set.id)) {

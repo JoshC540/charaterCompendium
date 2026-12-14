@@ -696,7 +696,7 @@
     let tick = 0;
     function afterRender() {
       document.body.classList.toggle('ux-playing', playing());
-      document.body.classList.toggle('ux-party-page', ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'story', 'cal', 'atlas'].includes(state.tab));   // the party pages' phone sizing (ux.css 19)
+      document.body.classList.toggle('ux-party-page', ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'embers', 'fates', 'masks', 'story', 'cal', 'atlas'].includes(state.tab));   // the party pages' phone sizing (ux.css 19)
       document.body.classList.toggle('cx-comparing', state.tab === 'chars' && state.char === 'party' && !!document.querySelector('.cx-party'));   // Compare everyone takes the width
       // the DM's Start session card, on the usual home page while no session runs
       if (state.tab === 'all' && !state.q && user() && dmSide()) {

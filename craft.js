@@ -424,6 +424,7 @@ window.HandbookCraft = function (H) {
     box.replaceChildren(el('div', { class: 'cf' },
       el('p', { class: 'd-note cf-intro' }, 'Pick an item, its materials and the quality you want, for an estimate of what it costs to have it made or to make it yourself, and what it’s worth.'),
       el('div', { class: 'cf-grid' }, form, res),
+      Recipes ? Recipes.box(S.item) : null,
       Enchant ? Enchant.box() : null));
     document.title = 'Crafting · Player’s Handbook';
   }
@@ -435,6 +436,8 @@ window.HandbookCraft = function (H) {
   // the enchanting table (enchant.js): the runes game; also gives the sheet its enchantment lines (window.hbEnchant)
   const Enchant = window.HandbookEnchant ? window.HandbookEnchant({ el, render, Notes: H.Notes, Creator: H.Creator, coins }) : null;
   if (Enchant) window.hbEnchant = Enchant;
+  // recipes that must be found (recipes.js)
+  const Recipes = window.HandbookRecipes ? window.HandbookRecipes({ el, render, Notes: H.Notes, data: () => data }) : null;
 
   const api = {
     ready: () => { if (!data) load(); return !!data; },
@@ -442,6 +445,9 @@ window.HandbookCraft = function (H) {
     estimate: opts => { if (!data) { load(); return null; } try { return calc({ item: 'longsword', q: 2, mats: {}, qty: 1, rank: 1, rent: true, tools: {}, artisan: '', ...opts }); } catch (e) { return null; } },
     skillsOf: item => data && data.recipes[item] ? skillsOf(data.recipes[item], { item }) : [],
     RANKS, when, coins, matName,
+    // can this character make it? true, false, or null while their recipes load (recipes.js)
+    knows: (ch, item) => (Recipes ? Recipes.knows(ch, item) : true),
+    hidden: item => (Recipes ? Recipes.hidden(item) : false),
   };
 
   return { renderList, init: () => {}, ...api };

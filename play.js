@@ -306,6 +306,8 @@ window.HandbookPlay = function (H) {
           el('span', { class: 'left' }, `${x.max - used} left`));
       })),
       edit ? el('div', { class: 'pl-rests' }, el('button', { class: 'mini', onclick: () => change(id, 0, { spellUsed: {} }) }, 'New day: spell uses back')) : null,
+      sl.some(x => x.why && x.why.length) ? el('details', { class: 'pl-why' }, el('summary', {}, 'Where these come from'),
+        el('ul', {}, ...sl.map(x => el('li', {}, `Tier ${x.tier}, ${x.max} a day: `, (x.why || []).map(([a, b]) => `${a} ${b}`).join('; '))))) : null,
       el('p', { class: 'bs-fine' }, 'From your class’s daily limits. Tier 1 spells have none.')) : null;
 
     const noteBox = opts.compact ? null : el('section', { class: 'pl-sec' }, el('h2', {}, 'Table notes'),
@@ -335,7 +337,7 @@ window.HandbookPlay = function (H) {
       chk ? el('div', { class: 'pl-conc-chk', role: 'alert' },
         el('p', {}, `Hit for ${chk.dmg} while concentrating: make a WIS check${opts.wis != null ? ` (${opts.wis} or more)` : ''}${chk.half ? ', at disadvantage (half your max HP or more)' : ''}. Fail, and ${conc.name} ends.`),
         edit ? el('div', { class: 'pl-conc-btns' },
-          opts.campaign ? el('button', { type: 'button', class: 'btn small primary', disabled: C.busy, onclick: concRoll }, C.busy ? 'Rolling…' : `Roll WIS${chk.half ? ' (disadvantage)' : ''}`) : null,
+          opts.campaign ? el('button', { type: 'button', class: 'btn small primary', disabled: C.busy, onclick: concRoll }, C.busy ? 'Rolling…' : `Roll WIS${chk.half ? ' (disadvantage)' : ''}${opts.wis != null && window.HandbookOdds ? ` · ${window.HandbookOdds.text(Number(opts.wis), { mode: chk.half ? 'dis' : 'normal' })}` : ''}`) : null,
           el('button', { type: 'button', class: 'btn small', onclick: () => { C.msg = ''; change(id, 0, { concCheck: null }); } }, 'It held'),
           el('button', { type: 'button', class: 'btn small ghost', onclick: () => { C.msg = ''; change(id, 0, { concCheck: null, conc: null }); } }, 'Lost it')) : null) : null,
       C.msg ? el('p', { class: 'bs-fine', role: 'status' }, C.msg) : null,

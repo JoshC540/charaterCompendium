@@ -60,7 +60,7 @@
     if (A.cur.readOnly) return el('div', { class: 'cc-modebar cx-modebar' },
       A.canPlay() ? el('div', { class: 'cc-seg', role: 'tablist', 'aria-label': 'View' }, seg('sheet', 'Character', onPage), seg('play', 'Play', A.mode === 'play')) : null,
       el('button', { class: 'btn small', onclick: () => A.printSheet(c) }, 'Download PDF'),
-      el('button', { class: 'btn small', onclick: () => A.downloadDocx(c) }, 'Download Word'), A.admin() ? A.menu() : null);
+      el('button', { class: 'btn small', onclick: () => A.downloadDocx(c) }, 'Download Word'), A.admin() ? A.menu() : A.sagaButton());
     if (A.mode === 'guide') {
       return el('div', { class: 'cc-modebar cx-modebar' },
         el('span', { class: 'cc-guide-tag' }, 'New character'),
@@ -177,9 +177,11 @@
         fact(A, 'Class', classes || 'None yet', 'Class'),
         fact(A, 'Level', String(d.L), 'Basics', ` · Renown ${d.R}`),
         fact(A, 'Languages', A.langsOf(c, d) || '—'),
-        fact(A, 'I.M.P.', `${d.impUsed} of ${d.imp} used`, null),
+        fact(A, 'I.M.P.', A.whyBtn('imp', `${d.impUsed} of ${d.imp} used`, `I.M.P. ${d.impUsed} of ${d.imp} used`, null, 'cx'), null),
+        fact(A, 'Renown', A.whyBtn('renown', String(d.R), `Renown ${d.R}`, null, 'cx'), null),
         c.age ? fact(A, 'Age', c.age, 'Basics') : null,
         fact(A, 'Drawbacks and quirks', traits.length ? traits.join(', ') : 'None', 'Drawbacks and quirks')),
+      A.whyPanel(c, d, ['imp', 'renown'], 'cx'),
       editable(A) && !A.lvlup ? el('div', { class: 'cx-next' },
         el('div', {}, el('h3', { class: 'cc-h3' }, `Level ${N} gives`), el('ul', { class: 'cx-gains' }, ...next.map(g => el('li', {}, g)))),
         el('button', { class: 'btn primary', onclick: () => { S.step = 0; A.startLevelUp(); } }, `Level up to ${N}`)) : null,
@@ -191,31 +193,37 @@
   function combat(A, c, d, by) {
     const { el } = A;
     const ed = editable(A);
-    const tile = s => el(ed ? 'button' : 'div', ed ? { type: 'button', class: 'cx-stat' + (s.final == null ? ' empty' : ''), onclick: () => openSec(A, 'Stats'), 'aria-label': `${s.k} ${s.final == null ? 'not rolled' : s.final}: change stats` } : { class: 'cx-stat' },
-      el('span', { class: 'k' }, s.k), el('span', { class: 'v' }, s.final == null ? '—' : String(s.final)));
+    // a stat: tap the number to see what makes it up (the Stats chip above changes them)
+    const tile = s => s.final == null && ed
+      ? el('button', { type: 'button', class: 'cx-stat empty', onclick: () => openSec(A, 'Stats'), 'aria-label': `${s.k} not rolled: change stats` }, el('span', { class: 'k' }, s.k), el('span', { class: 'v' }, '—'))
+      : el('div', { class: 'cx-stat' + (s.final == null ? ' empty' : '') }, el('span', { class: 'k' }, s.k),
+        el('span', { class: 'v' }, s.final == null ? '—' : A.whyBtn('stat:' + s.k, String(s.final), `${s.k} ${s.final}`, null, 'cx')));
     const st = ks => el('div', { class: 'cx-stats' }, ...d.stats.filter(s => ks.includes(s.k)).map(tile));
     const sv = k => { const s = d.stats.find(x => x.k === k); return s && s.final != null ? s.final : '—'; };
     const live = A.H.Play && A.cur.id ? A.H.Play.get(A.cur.id) : null;
     const atk = d.attacks;
     return areaBox(A, c, d, by, AREAS[1], [
       el('div', { class: 'cx-vitals' },
-        el('div', {}, el('span', { class: 'k' }, 'Max HP'), el('span', { class: 'v' }, String(live && live.max || d.hp))),
-        el('div', {}, el('span', { class: 'k' }, 'Defence'), el('span', { class: 'v' }, `+${d.defence | 0}`)),
-        el('div', {}, el('span', { class: 'k' }, 'Min hit'), el('span', { class: 'v' }, String(d.minHit || 0))),
+        el('div', {}, el('span', { class: 'k' }, 'Max HP'), el('span', { class: 'v' }, A.whyBtn('hp', String(live && live.max || d.hp), `Max HP ${live && live.max || d.hp}`, null, 'cx'))),
+        el('div', {}, el('span', { class: 'k' }, 'Defence'), el('span', { class: 'v' }, A.whyBtn('def', `+${d.defence | 0}`, `Defence +${d.defence | 0}`, null, 'cx'))),
+        el('div', {}, el('span', { class: 'k' }, 'Min hit'), el('span', { class: 'v' }, A.whyBtn('minhit', String(d.minHit || 0), `Min hit ${d.minHit || 0}`, null, 'cx'))),
         el('div', {}, el('span', { class: 'k' }, 'Armour temp HP'), el('span', { class: 'v' }, String(d.armourThp || 0))),
         el('div', {}, el('span', { class: 'k' }, 'Hit die'), el('span', { class: 'v' }, A.bestDie(d) || '—'))),
+      A.whyPanel(c, d, ['hp', 'def', 'minhit'], 'cx'),
       el('h3', { class: 'cc-h3' }, 'Stats'), st(A.BASE_STATS),
       el('h3', { class: 'cc-h3' }, 'Combat stats'), st(A.COMBAT_STATS),
-      el('p', { class: 'hint' }, 'Roll-under: lower is better.'),
+      A.whyPanel(c, d, ['stat:'], 'cx'),
+      el('p', { class: 'hint' }, 'Roll-under: lower is better. Tap a number to see where it comes from.'),
       el('h3', { class: 'cc-h3' }, 'Attacks'),
       atk.length ? el('div', { class: 'cx-atks', role: 'table', 'aria-label': 'Attacks' },
         el('div', { class: 'cx-atk head', role: 'row' }, ...['Attack', 'Hits on', 'Damage', 'Notes'].map(t => el('span', { role: 'columnheader' }, t))),
-        ...atk.map(a => el('div', { class: 'cx-atk' + (a.untrained ? ' untrained' : ''), role: 'row' },
+        ...atk.map((a, i) => el('div', { class: 'cx-atk' + (a.untrained ? ' untrained' : ''), role: 'row' },
           el('span', { role: 'cell', class: 'nm' }, a.name.trim() || 'Attack'),
-          el('span', { role: 'cell' }, `${a.stat} ${sv(a.stat)}`, a.untrained ? el('span', { class: 'cx-warn' }, ' disadvantage') : null),
-          el('span', { role: 'cell', class: 'dmg' }, a.dice || '—'),
+          el('span', { role: 'cell' }, A.whyBtn('atk:' + i, `${a.stat} ${sv(a.stat)}`, `${a.name.trim() || 'Attack'}: hits on ${a.stat} ${sv(a.stat)}`, null, 'cx'), a.untrained ? el('span', { class: 'cx-warn' }, ' disadvantage') : null),
+          el('span', { role: 'cell', class: 'dmg' }, a.dice ? A.whyBtn('atk:' + i, a.dice, `${a.name.trim() || 'Attack'}: damage ${a.dice}`, null, 'cx') : '—'),
           el('span', { role: 'cell', class: 'nt' }, a.notes || ''))))
         : el('p', { class: 'hint' }, 'No attacks yet. Put on a weapon under Gear, or add a spell or unarmed strike.'),
+      A.whyPanel(c, d, ['atk:'], 'cx'),
       A.canPlay() ? el('div', { class: 'cx-row' }, el('button', { class: 'btn small', onclick: () => { A.mode = 'play'; A.render(); A.toTop(); } }, 'Roll these in Play')) : null,
     ]);
   }

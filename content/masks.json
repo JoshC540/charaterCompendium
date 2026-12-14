@@ -1,0 +1,19 @@
+{
+  "draft": true,
+  "about": "Masks, the bluffing card game (Party → Masks): the masks, the deck and the rules numbers. Set \"draft\" to false once they’re signed off. House players are the same ones as in Embers, set up on the Embers page.",
+  "rules": {
+    "hand": 5,
+    "maxSeats": 5,
+    "eachMask": 6,
+    "fools": 6
+  },
+  "masks": [
+    { "key": "thief", "name": "Thief", "plural": "Thieves" },
+    { "key": "priest", "name": "Priest", "plural": "Priests" },
+    { "key": "knight", "name": "Knight", "plural": "Knights" },
+    { "key": "queen", "name": "Queen", "plural": "Queens" },
+    { "key": "king", "name": "King", "plural": "Kings" }
+  ],
+  "fool": { "key": "fool", "name": "Fool", "plural": "Fools", "text": "Wild: a Fool counts as whatever mask is bid." },
+  "skills": ["Novice", "Regular", "Sharp", "Card shark"]
+}

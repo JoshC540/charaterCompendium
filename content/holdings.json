@@ -1,6 +1,6 @@
 {
  "draft": true,
- "about": "Holdings (Party → Holdings). Draft numbers for Josh to sign off: prices, income and costs are in gp a week; wages are gp a week per person. Change anything here (or in Edit content) and the site follows.",
+ "about": "Holdings (Party → Holdings): prices, income and costs are in gp a week; wages are gp a week per person. Set \"draft\" to false once they’re signed off. Change anything here (or in Edit content) and the site follows.",
  "kinds": [
   {
    "key": "keep",
@@ -1507,6 +1507,379 @@
    ]
   },
   {
+   "key": "mine",
+   "name": "Mine or quarry",
+   "price": 8000,
+   "income": 60,
+   "about": "A seam of ore, gems or good stone, and the folk who dig it out. Big income, but the deep places are dangerous.",
+   "events": [
+    {
+     "roll": 1,
+     "name": "Cave-in",
+     "text": "A tunnel collapses. Repairs cost 10% of the mine’s price, and a third of the miners are hurt or trapped until someone digs them out.",
+     "costPct": 10
+    },
+    {
+     "roll": 2,
+     "name": "Something from below",
+     "text": "The miners broke into a hollow, and something came up out of it. Work stops until it is dealt with: no income this week.",
+     "weeks": -1
+    },
+    {
+     "roll": 3,
+     "name": "Flooded workings",
+     "text": "Water breaks into the lower tunnels. Pumping it out costs 5% of the mine’s price.",
+     "costPct": 5
+    },
+    {
+     "roll": 5,
+     "name": "Claim dispute",
+     "text": "A rival says the seam runs under their land, and takes it to the courts. Settle for 100 gp, or fight it.",
+     "gp": -100
+    },
+    {
+     "roll": 17,
+     "name": "A rich vein",
+     "text": "The miners strike a rich vein: four weeks’ income at once.",
+     "weeks": 4
+    },
+    {
+     "roll": 19,
+     "name": "Something old",
+     "text": "The picks break into a buried chamber, sealed long ago. What is inside is for the DM to decide."
+    }
+   ],
+   "upgrades": [
+    {
+     "key": "lamps",
+     "name": "Safety lamps",
+     "cost": 300,
+     "does": "Fewer accidents below: a cave-in costs half.",
+     "halves": [
+      1
+     ]
+    },
+    {
+     "key": "canary",
+     "name": "Canaries and bellows",
+     "cost": 450,
+     "does": "Bad air is caught early: miners are never lost to it."
+    },
+    {
+     "key": "carts",
+     "name": "Rails and carts",
+     "cost": 600,
+     "does": "Ore moves faster: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "shoring",
+     "name": "Timber shoring",
+     "cost": 900,
+     "does": "Strong props: re-roll a 1 to 3 on the event table once.",
+     "reroll": true
+    },
+    {
+     "key": "camp",
+     "name": "Miners’ camp",
+     "cost": 900,
+     "does": "Huts, a cook and a well: miners stay, and hiring is easy."
+    },
+    {
+     "key": "pumps",
+     "name": "Pumps",
+     "cost": 1200,
+     "does": "Floods are drained fast: a flood costs nothing.",
+     "cancels": [
+      3
+     ]
+    },
+    {
+     "key": "assay",
+     "name": "Assay office",
+     "cost": 1200,
+     "does": "Ore is weighed and graded honestly: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "shrine",
+     "name": "Shrine to the deep",
+     "cost": 1200,
+     "does": "The miners pray before going down: morale holds when things go wrong."
+    },
+    {
+     "key": "guards",
+     "name": "Guard post",
+     "cost": 1500,
+     "does": "Guards at the mouth: a claim dispute goes nowhere and costs nothing.",
+     "cancels": [
+      5
+     ]
+    },
+    {
+     "key": "powder",
+     "name": "Blasting powder store",
+     "cost": 1500,
+     "does": "Rock broken faster: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "smelter",
+     "name": "Smelter",
+     "cost": 1800,
+     "does": "Ore smelted on site sells for more: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "cutter",
+     "name": "Gem cutter’s bench",
+     "cost": 2100,
+     "does": "Rough stones cut before they are sold: +15 gp a week.",
+     "income": 15
+    },
+    {
+     "key": "road",
+     "name": "Mine road",
+     "cost": 2400,
+     "does": "Wagons reach the mine in any weather: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "forge",
+     "name": "Forge",
+     "cost": 2700,
+     "does": "Smiths at the mine: Smithing here with no forge rent, and the party’s own metal at cost."
+    },
+    {
+     "key": "shaft",
+     "name": "Second shaft",
+     "cost": 3000,
+     "does": "A new seam opened: +25 gp a week.",
+     "income": 25
+    },
+    {
+     "key": "winch",
+     "name": "Steam winch",
+     "cost": 3600,
+     "does": "Deeper digging without more hands: +20 gp a week.",
+     "income": 20
+    },
+    {
+     "key": "wardstones",
+     "name": "Wardstones",
+     "cost": 4500,
+     "does": "Runes at the deep tunnels: things from below can’t pass them.",
+     "cancels": [
+      2
+     ]
+    },
+    {
+     "key": "deep",
+     "name": "Delve deeper",
+     "cost": 6000,
+     "does": "The richest seams lie deep: +40 gp a week, but something from below comes up on a 2 or 4.",
+     "income": 40,
+     "remap": {
+      "4": 2
+     }
+    },
+    {
+     "key": "golem",
+     "name": "Digging golem",
+     "cost": 9000,
+     "does": "A stone servant digs without rest: +35 gp a week.",
+     "income": 35
+    },
+    {
+     "key": "rare",
+     "name": "Rare metal seam",
+     "cost": 15000,
+     "does": "The miners find a seam of a rare metal (the DM chooses which): +60 gp a week, and the party buys it at cost.",
+     "income": 60
+    }
+   ]
+  },
+  {
+   "key": "vineyard",
+   "name": "Vineyard or orchard",
+   "price": 5000,
+   "income": 0,
+   "harvest": 120,
+   "seasons": [
+    2
+   ],
+   "about": "Vines or fruit trees, a press and a cellar. It earns nothing most of the year, then pays well every week of the autumn harvest.",
+   "events": [
+    {
+     "roll": 1,
+     "name": "Blight",
+     "text": "A blight spreads through the vines. Replanting costs 10% of the price.",
+     "costPct": 10
+    },
+    {
+     "roll": 3,
+     "name": "Hailstorm",
+     "text": "Hail strips the vines bare. The next harvest week pays nothing.",
+     "weeks": -1
+    },
+    {
+     "roll": 16,
+     "name": "A fine vintage",
+     "text": "This year’s wine is the talk of the town: two weeks’ income at once.",
+     "weeks": 2
+    },
+    {
+     "roll": 18,
+     "name": "A noble’s order",
+     "text": "A noble house orders a whole cask for a wedding: +150 gp.",
+     "gp": 150
+    }
+   ],
+   "upgrades": [
+    {
+     "key": "trellis",
+     "name": "New trellises",
+     "cost": 300,
+     "does": "Healthier vines: +10 gp a harvest week.",
+     "harvest": 10
+    },
+    {
+     "key": "beehives",
+     "name": "Beehives",
+     "cost": 450,
+     "does": "Honey to sell all year (+3 gp a week), and better fruit.",
+     "income": 3
+    },
+    {
+     "key": "press",
+     "name": "Wine press",
+     "cost": 600,
+     "does": "Pressed on site, not sold as fruit: +20 gp a harvest week.",
+     "harvest": 20
+    },
+    {
+     "key": "pickers",
+     "name": "Pickers’ huts",
+     "cost": 600,
+     "does": "Seasonal pickers come back each year: the harvest is never lost to a lack of hands."
+    },
+    {
+     "key": "cellar",
+     "name": "Cool cellar",
+     "cost": 900,
+     "does": "Wine keeps and is sold through the year: +6 gp a week.",
+     "income": 6
+    },
+    {
+     "key": "walls",
+     "name": "Stone terraces",
+     "cost": 900,
+     "does": "The hillside holds: re-roll a 1 to 3 on the event table once."
+    },
+    {
+     "key": "cider",
+     "name": "Cider house",
+     "cost": 1200,
+     "does": "Windfalls become cider: +4 gp a week.",
+     "income": 4
+    },
+    {
+     "key": "cooper",
+     "name": "Cooperage",
+     "cost": 1200,
+     "does": "Barrels made on site: +6 gp a harvest week.",
+     "harvest": 6
+    },
+    {
+     "key": "field2",
+     "name": "More rows planted",
+     "cost": 1500,
+     "does": "More vines: +25 gp a harvest week.",
+     "harvest": 25
+    },
+    {
+     "key": "tasting",
+     "name": "Tasting room",
+     "cost": 1500,
+     "does": "Travellers stop to buy: +8 gp a week.",
+     "income": 8
+    },
+    {
+     "key": "vault",
+     "name": "Strongroom",
+     "cost": 1500,
+     "does": "The good vintages are locked away: thefts on the event table take nothing."
+    },
+    {
+     "key": "nets",
+     "name": "Netting and smudge pots",
+     "cost": 1800,
+     "does": "Frost and birds kept off: a hailstorm costs nothing.",
+     "cancels": [
+      3
+     ]
+    },
+    {
+     "key": "brandy",
+     "name": "Still for brandy",
+     "cost": 2100,
+     "does": "Strong spirits keep for years: +10 gp a week.",
+     "income": 10
+    },
+    {
+     "key": "label",
+     "name": "The house label",
+     "cost": 2400,
+     "does": "A name buyers know: +20 gp a harvest week.",
+     "harvest": 20
+    },
+    {
+     "key": "feast",
+     "name": "Harvest festival",
+     "cost": 2700,
+     "does": "Folk come from miles around at harvest: +25 gp a harvest week, and standing with the town rises.",
+     "harvest": 25
+    },
+    {
+     "key": "orchard",
+     "name": "Orchard of rare fruit",
+     "cost": 3600,
+     "does": "Fruit that grows nowhere else: +12 gp a week.",
+     "income": 12
+    },
+    {
+     "key": "druid",
+     "name": "Druid’s blessing",
+     "cost": 4500,
+     "does": "A druid tends the land: blight never takes hold.",
+     "cancels": [
+      1
+     ]
+    },
+    {
+     "key": "estate",
+     "name": "Second estate",
+     "cost": 7500,
+     "does": "Another vineyard in a warmer valley: +60 gp a harvest week.",
+     "harvest": 60
+    },
+    {
+     "key": "royal",
+     "name": "Royal warrant",
+     "cost": 9000,
+     "does": "The Crown buys your wine: +40 gp a harvest week, and doors open at court.",
+     "harvest": 40
+    },
+    {
+     "key": "everfruit",
+     "name": "Ever-fruiting vines",
+     "cost": 24000,
+     "does": "Magic in the roots: the vines fruit all year, so every week is a harvest week.",
+     "allSeasons": true
+    }
+   ]
+  },
+  {
    "key": "company",
    "name": "Mercenary company",
    "price": 3000,
@@ -2013,6 +2386,16 @@
    "about": "Fights in the arena."
   },
   {
+   "key": "miner",
+   "name": "Miner",
+   "wage": 2
+  },
+  {
+   "key": "vintner",
+   "name": "Vintner or picker",
+   "wage": 1
+  },
+  {
    "key": "infantry",
    "name": "Infantry",
    "wage": 3,
@@ -2052,7 +2435,8 @@
    "roll": 2,
    "name": "Theft",
    "text": "A thief makes off with a week's income.",
-   "weeks": -1
+   "weeks": -1,
+   "theft": true
   },
   {
    "roll": 3,
@@ -2209,5 +2593,7 @@
    "income": 300
   }
  ],
- "tithe": 10
+ "tithe": 10,
+ "seasons_note": "A kind with \"seasons\" (0 spring, 1 summer, 2 autumn, 3 winter) earns its \"harvest\", and each upgrade’s \"harvest\", only in weeks whose Cemesday falls in one of those seasons. \"income\" is earned every week.",
+ "events_note": "Upgrades can change the event table: \"reroll\" re-rolls a 1 to 3 once, \"cancels\" lists rolls that cost nothing, \"halves\" rolls that cost half, \"remap\" turns one roll into another. A strongroom (\"vault\") stops events marked \"theft\"."
 }

@@ -139,7 +139,10 @@
       { tab: 'jobs', g: 'party', label: 'Contracts', words: 'contracts jobs quests bounties board' },
       { tab: 'stand', g: 'party', label: 'Standing', words: 'standing reputation renown factions guilds' },
       { tab: 'down', g: 'party', label: 'Downtime', words: 'downtime break training between sessions' },
-      { tab: 'hold', g: 'party', label: 'Holdings', words: 'holdings stronghold keep castle ship airship caravan inn tavern tower arena theatre shop temple guildhall base home property' },
+      { tab: 'embers', g: 'party', label: 'Embers', words: 'embers cards card game deck tavern gamble play dice game minigame', game: true },
+      { tab: 'fates', g: 'party', label: 'Fates', words: 'fates fate deck card game push your luck omens tavern gamble play minigame', game: true },
+      { tab: 'masks', g: 'party', label: 'Masks', words: 'masks bluff bluffing liar call card game court cards tavern gamble play minigame', game: true },
+      { tab: 'hold', g: 'party', label: 'Holdings', words: 'holdings stronghold keep castle ship airship caravan inn tavern tower arena theatre mine quarry vineyard orchard shop temple guildhall base home property' },
       { tab: 'story', g: 'party', label: 'Story', words: 'story quests timeline hall of heroes' },
       { tab: 'cal', g: 'party', label: 'Calendar', words: 'calendar date day season' },
       { tab: 'atlas', g: 'party', label: 'Atlas', words: 'atlas map places locations people lore' },
@@ -170,7 +173,7 @@
       adv: 'Core rules, levelling, feats, soft skills and status effects.', god: 'The pantheon: thrones, courts and the old gods.',
       craft: 'Materials, recipes and how crafting works.', finals: 'Final classes, once the DM has opened them.', patch: 'What changed in the handbook, and when.',
       party: 'Who is in the party, at a glance.', bank: 'The party purse: coin in and out, and who holds what.', shops: 'Buy and sell at the shops the DM has opened.',
-      jobs: 'Contracts on the board: take one, see its reward.', stand: 'Your standing with factions and guilds.', down: 'Plan crafting, training, work and research between sessions.', hold: 'The keeps, ships, inns, towers and halls your party owns.',
+      jobs: 'Contracts on the board: take one, see its reward.', stand: 'Your standing with factions and guilds.', down: 'Plan crafting, training, work and research between sessions.', hold: 'The keeps, ships, inns, towers and halls your party owns.', embers: 'Embers, the tavern card game: your cards, your deck, and a game.', fates: 'Fates, a push-your-luck card game: draw, bank, and don’t let the omens clash.', masks: 'Masks, a bluffing card game: bid on the hidden hands, or call a liar.',
       story: 'The story so far: quests, timeline and the hall of heroes.', cal: 'The campaign calendar: today, seasons and events.', atlas: 'Places, people and lore the party has found.',
       session: 'Run the night: the party live, table dice, downtime and handouts.', fight: 'Initiative, turns, HP and statuses for every fighter.',
       beast: 'The bestiary volumes.', encounter: 'Build an encounter and check how hard it is.', legend: 'Make and hand out legendary items.',
@@ -186,7 +189,7 @@
     ];
     const VOLS = ['beast', 'vol2', 'vol3', 'vol4'];
     const pageOf = tab => PAGES.find(p => p.tab === tab) || (VOLS.includes(tab) ? PAGES.find(p => p.tab === 'beast') : null);
-    const pageVisible = p => (!p.dm || isDM()) && (!p.finals || isDM() || state.tab === 'finals' || (M().Finals && M().Finals.visible()));
+    const pageVisible = p => (!p.dm || isDM()) && (!p.finals || isDM() || state.tab === 'finals' || (M().Finals && M().Finals.visible())) && (!p.game || isDM() || state.tab === p.tab || (M().Games && M().Games.visible(p.tab)));
     const groupOf = tab => { const p = pageOf(tab); return p ? GROUP.find(g => g.g === p.g) : null; };
 
     /* ---------- filters that remember themselves ---------- */
@@ -891,7 +894,7 @@
         side = el('aside', { id: 'ux-side', class: 'ux-side', 'aria-label': 'Site menu' });
         document.body.prepend(side);
       }
-      const s = [state.tab, state.sel, state.char, state.q ? 1 : 0, JSON.stringify(pins), JSON.stringify(recent.slice(0, 6)), (chars || []).length, isDM(), JSON.stringify(filt), JSON.stringify(shut), M().Finals && M().Finals.visible()].join('|');
+      const s = [state.tab, state.sel, state.char, state.q ? 1 : 0, JSON.stringify(pins), JSON.stringify(recent.slice(0, 6)), (chars || []).length, isDM(), JSON.stringify(filt), JSON.stringify(shut), M().Finals && M().Finals.visible(), M().Games && ['embers', 'fates', 'masks'].map(g => M().Games.visible(g) ? 1 : 0).join('')].join('|');
       if (s === sig) return;
       sig = s;
       const fa = document.activeElement, fk = fa && side.contains(fa) ? fa.getAttribute('data-uxk') : null;

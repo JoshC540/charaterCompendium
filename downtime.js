@@ -433,7 +433,7 @@ window.HandbookDowntime = function (H) {
       if (!D) fields.push(el('p', { class: 'bs-fine' }, 'Opening the item list…'));
       else {
         const groups = new Map();
-        for (const iid of Object.keys(D.recipes)) { const it = D.byId.get(iid); if (!it) continue; const g = it.vessel ? 'Spell vessels' : (D.categories[it.cat] || it.cat); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
+        for (const iid of Object.keys(D.recipes)) { const it = D.byId.get(iid); if (!it) continue; if (Craft.knows && Craft.knows(f.ch, iid) === false && iid !== f.item) continue; const g = it.vessel ? 'Spell vessels' : (D.categories[it.cat] || it.cat); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(it); }
         const rec = D.recipes[f.item] || {};
         const matSel = cls => {
           const all = D.items.filter(i => i.mat === cls).sort((a, x) => (a.cp / (a.kg || 1)) - (x.cp / (x.kg || 1)));
@@ -441,6 +441,7 @@ window.HandbookDowntime = function (H) {
           return field(D.materialLabels[cls], el('select', { class: 'select', onchange: e => { f.mats = { ...f.mats, [cls]: e.target.value }; render(); } }, ...all.map(m => el('option', { value: m.id, selected: m.id === cur }, Craft.matName(m)))));
         };
         const sk = Craft.skillsOf(f.item);
+        if (Craft.knows && Craft.knows(f.ch, f.item) === false) fields.push(el('p', { class: 'notice cf-warn' }, 'This recipe has to be found first: they don’t know how to make it yet (see Crafting → Recipes to be found).'));
         fields.push(
           field('Item', el('select', { class: 'select', onchange: e => { f.item = e.target.value; f.mats = {}; f.days = ''; render(); } },
             ...[...groups].map(([g, list]) => el('optgroup', { label: g }, ...list.map(it => el('option', { value: it.id, selected: it.id === f.item }, it.name))))), null, true),

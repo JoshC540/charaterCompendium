@@ -483,7 +483,7 @@
         for (const a of gear.attacks) {
           const w = LX.weapons[a.id]; if (!w) continue;
           const extra = [...w.dice, ...(w.dmg ? [String(w.dmg)] : [])];
-          if (extra.length && a.dice) a.dice = [a.dice, ...extra].join('+').replace(/\+-/g, '-');
+          if (extra.length && a.dice) { a.dice = [a.dice, ...extra].join('+').replace(/\+-/g, '-'); a.parts = [...(a.parts || []), { from: 'Legendary powers', t: extra.join('+') }]; }
           const bits = [w.crit ? `crits on ${w.crit}+` : '', ...w.notes];
           if (bits.filter(Boolean).length) a.notes = [a.notes, ...bits].filter(Boolean).join(', ');
           a.legend = true;
@@ -502,6 +502,104 @@
         dmFeats: GR.feats.map(x => ({ ...(featList().find(f => f.name === x.name) || { name: x.name, tier: 0, effect: x.text || '' }), given: true, gid: x.id })),
         dmSkills,
       };
+    }
+
+    /* ================= where a number comes from (M30) =================
+       Every number on the sheet can be tapped to show what makes it up. whyOf works it out from derived(); whyBtn is
+       the tappable number; whyPanel shows the open breakdown under the group of numbers it belongs to. */
+    const WHY = { key: '', id: null, at: '' };
+    const RENOWN_TITLES = [[1, 'Starting adventurer'], [2, 'Local hero'], [3, 'District hero'], [4, 'National hero'], [6, 'International hero'], [8, 'Dimensional hero'], [11, 'Interdimensional hero']];
+    const renownTitle = R => (RENOWN_TITLES.filter(t => R >= t[0]).pop() || RENOWN_TITLES[0])[1];
+    function whyOf(c, d, key) {
+      const LX = d.legend, src = LX ? LX.src || [] : [];
+      const legLines = (k, stat) => src.filter(x => x.k === k && (!stat || x.stat === stat)).map(x => [`${x.from} (legendary)`, k === 'stat' ? sgn(-x.v) : sgn(x.v)]);
+      if (key === 'hp') {
+        const lines = [];
+        if (d.r) lines.push([`Race: ${d.r.name}`, sgn(d.hpRace)]);
+        for (const x of d.slots) if (x.cls) lines.push([`${x.i ? 'Extra class' : 'Class'}: ${x.label}`, sgn(num(x.cls.meta.hp))]);
+        if (d.hpRolled) lines.push(['Rolled for class-wide benefits', sgn(d.hpRolled)]);
+        if (d.hdRolled) lines.push(['Hit dice rolled at level-ups', sgn(d.hdRolled)]);
+        for (const b of d.hpBits) lines.push([b.from, sgn(b.n)]);
+        if (num(c.hpAdjust)) lines.push(['Extra HP (Notes)', sgn(num(c.hpAdjust))]);
+        lines.push(...legLines('hp'));
+        const live = cur && cur.id && H.Play ? H.Play.get(cur.id) : null;
+        return { title: 'Max HP', total: String(d.hp), lines, note: live && live.max && live.max !== d.hp ? `At the table your max HP is ${live.max} just now (the DM or an effect changed it).` : '' };
+      }
+      if (key === 'def') {
+        const best = d.slots.filter(x => x.cls).map(x => ({ x, n: num(String(x.cls.meta.defence || '').replace('+', '')) })).sort((a, b) => b.n - a.n)[0];
+        const lines = [];
+        if (best && best.n) lines.push([`Class: ${best.x.label}${d.slots.filter(x => x.cls).length > 1 ? ' (your best class Defence)' : ''}`, sgn(best.n)]);
+        for (const w of d.gear.worn) if (w.def) lines.push([`${w.name}${w.q && w.q !== 'Normal' ? ` (${w.q})` : ''}${w.dmSet ? ', set by the DM' : ''}`, sgn(w.def)]);
+        if (d.gear.dmArm && d.gear.dmArm.def) lines.push(['Extra armour from the DM', sgn(d.gear.dmArm.def)]);
+        lines.push(...legLines('def'));
+        return { title: 'Defence', total: sgn(d.defence | 0), lines, note: 'Added to an enemy’s roll to hit you.' };
+      }
+      if (key === 'minhit') {
+        const lines = d.gear.worn.filter(w => w.minHit).map(w => [w.name, String(w.minHit)]);
+        if (d.gear.dmArm && d.gear.dmArm.minHit) lines.push(['Extra from the DM', sgn(d.gear.dmArm.minHit)]);
+        lines.push(...legLines('minHit'));
+        return { title: 'Min hit', total: String(d.minHit | 0), lines, note: 'The highest piece of armour counts, plus anything added on top.' };
+      }
+      if (key === 'imp') {
+        const raw = parseInt(String(metaOf(c, d.r, 'imp') || '').replace(/[^0-9-]/g, ''), 10);
+        const lines = [];
+        if (d.r) lines.push([`Race: ${d.r.name}`, isNaN(raw) ? '0' : String(raw)]);
+        if (num(d.grants.imp)) lines.push(['From the DM', sgn(num(d.grants.imp))]);
+        lines.push(...legLines('imp'));
+        const used = src.filter(x => x.k === 'used').map(x => [`Bound: ${x.from}`, String(x.v)]);
+        return { title: 'I.M.P.', total: String(d.imp), lines, used, note: `${d.impUsed} of ${d.imp} used by bound items. I.M.P. stays between 0 and 10.` };
+      }
+      if (key === 'renown') return { title: 'Renown', total: String(d.R), lines: [[`Level ${d.L}`, `1 + ${d.L} ÷ 10, rounded down`]], note: `Known as: ${renownTitle(d.R)}.` };
+      if (key.startsWith('stat:')) {
+        const k = key.slice(5), st = d.stats.find(x => x.k === k);
+        if (!st) return null;
+        const lines = [];
+        if (st.base == null) return { title: k, total: '—', lines: [], note: 'Not rolled yet.' };
+        lines.push(['Rolled', String(st.base)]);
+        for (const q of d.qSel) { const n = num((q.mods || {})[k]); if (n) lines.push([`${q.name} (quirk)`, sgn(n)]); }
+        if (num(c.adjust[k])) lines.push(['Adjusted by hand', sgn(num(c.adjust[k]))]);
+        if (st.lvlMod) lines.push(['Level-up improvements', sgn(st.lvlMod)]);
+        lines.push(...legLines('stat', k));
+        const O = window.HandbookOdds;
+        return { title: k, total: String(st.final), lines, note: `Lower is better. ${O ? `On a d20 you need ${O.text(st.final)}; with advantage ${O.pct(O.chance(st.final, { mode: 'adv' }))}, with disadvantage ${O.pct(O.chance(st.final, { mode: 'dis' }))}.` : `Roll ${st.final} or more on a d20.`} The stat can’t go below ${RULES.statFloor}.` };
+      }
+      if (key.startsWith('atk:')) {
+        const a = d.attacks[num(key.slice(4))];
+        if (!a) return null;
+        const st = d.stats.find(x => x.k === a.stat), need = st && st.final != null ? st.final : null;
+        const O = window.HandbookOdds;
+        const lines = [[`To hit: your ${a.stat}`, need == null ? 'not rolled' : `${need} or more`], ['Plus the target’s Defence', '+ Defence']];
+        if (a.untrained) lines.push(['Not trained with it', 'disadvantage']);
+        for (const p of a.parts || (a.dice ? [{ from: a.gear ? a.name : 'Written on the sheet', t: a.dice }] : [])) lines.push([`Damage: ${p.from}`, p.t]);
+        return { title: a.name.trim() || 'Attack', total: a.dice || '—', lines, note: [need != null && O ? `Against Defence 0 you need ${O.text(need, { mode: a.untrained ? 'dis' : 'normal' })}; each point of Defence adds 1.` : '', a.notes ? `Notes: ${a.notes}.` : ''].filter(Boolean).join(' ') };
+      }
+      if (key.startsWith('uses:')) {
+        const t = num(key.slice(5)), u = spellUses(c, d).find(x => x.tier === t);
+        if (!u) return null;
+        return { title: `Tier ${t} spell uses`, total: `${u.max} a day`, lines: u.why, note: 'Your best class limit for that tier counts, then feats add to it.' };
+      }
+      return null;
+    }
+    // a tappable number: opens or closes its breakdown
+    function whyBtn(key, content, label, cls, at) {
+      at = at || 'sheet';
+      const on = WHY.key === key && WHY.id === (cur && cur.id) && WHY.at === at;
+      return el('button', { type: 'button', class: 'cc-why' + (on ? ' on' : '') + (cls ? ' ' + cls : ''), 'aria-expanded': String(on), 'aria-label': `${label}: where it comes from`,
+        title: 'Where this comes from', onclick: e => { e.stopPropagation(); WHY.key = on ? '' : key; WHY.id = cur && cur.id; WHY.at = at; render(); } }, content);
+    }
+    // the open breakdown, if it belongs to one of these keys (or a key starting with one ending in ':')
+    function whyPanel(c, d, keys, at) {
+      if (!WHY.key || WHY.id !== (cur && cur.id) || WHY.at !== (at || 'sheet')) return null;
+      if (!keys.some(k => k.endsWith(':') ? WHY.key.startsWith(k) : WHY.key === k)) return null;
+      let w = null;
+      try { w = whyOf(c, d, WHY.key); } catch (e) { w = null; }
+      if (!w) return null;
+      return el('div', { class: 'cc-whyp', role: 'region', 'aria-label': `Where ${w.title} comes from` },
+        el('div', { class: 'cc-whyh' }, el('strong', {}, `${w.title}: ${w.total}`), el('button', { type: 'button', class: 'mini', onclick: () => { WHY.key = ''; render(); } }, 'Close')),
+        w.lines.length ? el('table', { class: 'cc-whyt' }, el('tbody', {}, ...w.lines.map(([k, v]) => el('tr', {}, el('th', { scope: 'row' }, k), el('td', {}, v))),
+          el('tr', { class: 'tot' }, el('th', { scope: 'row' }, 'Total'), el('td', {}, w.total)))) : null,
+        w.used && w.used.length ? el('p', { class: 'bs-fine' }, 'Used by: ' + w.used.map(([k, v]) => `${k.replace(/^Bound: /, '')} (${v})`).join(', ')) : null,
+        w.note ? el('p', { class: 'bs-fine' }, w.note) : null);
     }
 
     function summaryOf(c) {
@@ -733,6 +831,7 @@
           el('button', { onclick: e => { e.target.closest('details').open = false; printSheet(cur.data); } }, 'Download PDF'),
           el('button', { onclick: e => { e.target.closest('details').open = false; downloadDocx(cur.data); } }, 'Download Word'),
           spellCardList(cur.data).length ? el('button', { onclick: e => { e.target.closest('details').open = false; printSpellCards(cur.data); } }, 'Print spell cards') : null,
+          H.saga && H.saga() ? el('button', { onclick: e => { e.target.closest('details').open = false; openSaga(); } }, 'Hero’s saga') : null,
           cur.id && cur.campaign_id && (!cur.readOnly || admin()) ? el('button', { onclick: e => { e.target.closest('details').open = false; RT.open = true; render(); } }, 'Retire or mark as fallen…') : null,
           canDel ? el('button', { class: 'danger', onclick: () => { confirmDel = true; render(); } }, 'Delete character…') : null));
     }
@@ -768,13 +867,39 @@
     });
 
     const canPlay = () => !!(H.Play && cur && cur.id);
+    /* ---- a hero's saga (saga.js): the character's story so far, from what the site records ---- */
+    let sagaFrom = 'sheet';
+    function openSaga() { if (mode !== 'saga') sagaFrom = mode; mode = 'saga'; if (H.saga && H.saga()) H.saga().clearNote(); render(); toTop(); }
+    const sagaButton = () => (H.saga && H.saga() ? el('button', { class: 'btn small', onclick: openSaga }, 'Hero’s saga') : null);
+    function sagaFacts(c, d, id, camp) {
+      const GR = d.grants || {};
+      const legend = (c.items || []).filter(it => it && it.leg).map(it => {
+        const row = H.Legend && H.Legend.itemOf ? H.Legend.itemOf(it.leg) : null;
+        return { name: (row && row.data && row.data.name) || it.name || 'A legendary item', bound: !!(row && row.bound) };
+      });
+      return {
+        id: id || null, camp: camp || null, name: c.name || '', level: num(c.level),
+        race: d.r ? (d.r2 ? `${d.r.name} / ${d.r2.name}` : d.r.name) : '',
+        classes: d.slots.filter(x => x.cls).map(x => x.label),
+        renown: d.R, title: renownTitle(d.R), background: String(c.background || '').trim(),
+        marks: (GR.marks || []).map(m => ({ name: m.name, deed: m.deed || '', text: m.text || '', at: m.at || '' })),
+        feats: (GR.feats || []).map(x => ({ name: x.name })), other: (GR.other || []).map(x => ({ name: x.name })),
+        legend,
+      };
+    }
+    function sagaView(c, d) {
+      const S = H.saga && H.saga();
+      if (!S) return el('p', { class: 'd-note' }, 'The saga couldn’t load.');
+      return S.view(sagaFacts(c, d, cur.id, cur.campaign_id), () => { mode = sagaFrom === 'saga' || (cur.readOnly && sagaFrom !== 'play') ? 'sheet' : sagaFrom; render(); toTop(); });
+    }
+
     function modeBar(c, d) {
       if (CHARUX()) return window.HandbookCharUX.modeBar(API(), c, d);
       const segBtn = (m, label) => el('button', { class: 'cc-seg-b', role: 'tab', 'aria-selected': String(mode === m), onclick: () => { if (mode !== m) { mode = m; render(); toTop(); } } }, label);
       if (cur.readOnly) return el('div', { class: 'cc-modebar' },
         canPlay() ? el('div', { class: 'cc-seg', role: 'tablist', 'aria-label': 'View' }, segBtn('sheet', 'Sheet'), segBtn('play', 'Play')) : null,
         el('button', { class: 'btn small', onclick: () => printSheet(c) }, 'Download PDF'),
-        el('button', { class: 'btn small', onclick: () => downloadDocx(c) }, 'Download Word'), admin() ? menu() : null);
+        el('button', { class: 'btn small', onclick: () => downloadDocx(c) }, 'Download Word'), admin() ? menu() : sagaButton());
       if (mode === 'guide') {
         const n = guideSteps(c, d).length;
         return el('div', { class: 'cc-modebar' },
@@ -898,7 +1023,7 @@
           'Start a new character, or open one you’ve saved.'));
         return true;
       }
-      if (cur.readOnly && mode !== 'play') mode = 'sheet';
+      if (cur.readOnly && mode !== 'play' && mode !== 'saga') mode = 'sheet';
       if (H.Legend && cur.id && cur.data && Array.isArray(cur.data.items) && cur.data.items.some(it => it && it.leg)) H.Legend.need(cur.id);   // legendary items' numbers
       if (mode === 'play' && !canPlay()) mode = 'sheet';
       const c = cur.data;
@@ -920,6 +1045,7 @@
               mode === 'guide' || mode === 'play' ? null : portraitButtons(c))),
           mode === 'guide' ? null : vitals(c, d),
           modeBar(c, d)),
+        mode === 'guide' ? null : whyPanel(c, d, ['hp', 'def', 'minhit', 'renown'], 'head'),
         levelNotice(d),
         inboxNotice(c),
         reqNotice(),
@@ -930,6 +1056,7 @@
       ];
       let body;
       if (mode === 'play') body = [playView(c, d)];
+      else if (mode === 'saga') body = [sagaView(c, d)];
       else if (CHARUX() && (mode === 'sheet' || mode === 'levelup' || mode === 'guide')) body = window.HandbookCharUX.body(API(), c, d);
       else if (mode === 'sheet') {
         const sh = sheet(c, d);
@@ -1317,12 +1444,12 @@
       const temp = L && L.temp != null ? L.temp : d.armourThp;
       const v = (k, val, sub) => el('div', { class: 'cc-vital' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, val), sub ? el('span', { class: 'sub' }, sub) : null);
       return el('div', { class: 'cc-vitals' },
-        v('Hit points', el('span', {}, String(hp), el('small', {}, ` / ${max}`))),
+        v('Hit points', el('span', {}, String(hp), el('small', {}, ' / ', whyBtn('hp', String(max), `Max HP ${max}`, 'in', 'head')))),
         temp ? v('Temp HP', String(temp)) : null,
-        v('Defence', `+${d.defence | 0}`),
-        d.minHit ? v('Min hit', String(d.minHit)) : null,
+        v('Defence', whyBtn('def', `+${d.defence | 0}`, `Defence +${d.defence | 0}`, 'in', 'head')),
+        d.minHit ? v('Min hit', whyBtn('minhit', String(d.minHit), `Min hit ${d.minHit}`, 'in', 'head')) : null,
         bestDie(d) ? v('Hit die', bestDie(d)) : null,
-        v('Renown', String(d.R)));
+        v('Renown', whyBtn('renown', String(d.R), `Renown ${d.R}`, 'in', 'head')));
     }
 
     // a markdown bullet list as sheet lines: "- **Name.** text" keeps its name, plain bullets become bullet lines
@@ -1574,22 +1701,22 @@
     // Classes whose text sets no limits get none. Deep Well adds a tier 2 use; Archmagus adds one to every tier and
     // makes tiers 1 and 2 at will.
     function spellUses(c, d) {
-      const lim = new Map(), perAll = {};
+      const lim = new Map(), perAll = {}, src = new Map();   // src: tier → [[where from, how many]], for the sheet's breakdowns
       for (const slot of d.slots) {
         if (!slot.g || !c.buys.general[slot.g.key]) continue;
         const line = String(slot.g.intro || '').split('\n').find(l => /Tier\s*\d+\s*:\s*\d+\s*\/\s*day/i.test(l));
         if (!line) continue;
         const per = {};
         for (const m of line.matchAll(/Tier\s*(\d+)\s*:\s*(\d+)\s*\/\s*day/gi)) { per[+m[1]] = +m[2]; perAll[+m[1]] = Math.max(perAll[+m[1]] || 0, +m[2]); }
-        for (const sub of slot.g.items) for (const tier of c.buys.tiers[sub.id] || []) if (per[tier]) lim.set(tier, Math.max(lim.get(tier) || 0, per[tier]));
+        for (const sub of slot.g.items) for (const tier of c.buys.tiers[sub.id] || []) if (per[tier] && per[tier] > (lim.get(tier) || 0)) { lim.set(tier, per[tier]); src.set(tier, [[`${slot.g.title || slot.label}: Tier ${tier} spells`, `${per[tier]} a day`]]); }
       }
       // a custom spell uses its tier's daily uses, like any spell of that tier
-      for (const x of d.grants.customs) if (x.kind === 'spell' && perAll[x.tier]) lim.set(x.tier, Math.max(lim.get(x.tier) || 0, perAll[x.tier]));
+      for (const x of d.grants.customs) if (x.kind === 'spell' && perAll[x.tier] && perAll[x.tier] > (lim.get(x.tier) || 0)) { lim.set(x.tier, perAll[x.tier]); src.set(x.tier, [[`Custom spell from the DM (Tier ${x.tier})`, `${perAll[x.tier]} a day`]]); }
       if (!lim.size) return [];
       const feats = [...Object.values(c.lv.feats || {}), ...(d.dmFeats || []).map(f => f.name)];
-      if (feats.includes('Deep Well') && lim.has(2)) lim.set(2, lim.get(2) + 1);
-      if (feats.includes('Archmagus')) { for (const [k, v] of lim) lim.set(k, v + 1); lim.delete(1); lim.delete(2); }
-      return [...lim].sort((a, b) => a[0] - b[0]).map(([tier, max]) => ({ tier, max: Math.min(20, max) }));
+      if (feats.includes('Deep Well') && lim.has(2)) { lim.set(2, lim.get(2) + 1); src.get(2).push(['Deep Well (feat)', '+1']); }
+      if (feats.includes('Archmagus')) { for (const [k, v] of lim) { lim.set(k, v + 1); src.get(k).push(['Archmagus (feat)', '+1']); } lim.delete(1); lim.delete(2); }
+      return [...lim].sort((a, b) => a[0] - b[0]).map(([tier, max]) => ({ tier, max: Math.min(20, max), why: src.get(tier) || [] }));
     }
     // the spells this character knows that need concentration (content/concentration.md)
     function knownSpellsOf(c, d) {
@@ -2614,7 +2741,7 @@
       let def = 0, minHit = 0, thp = 0;
       // what the DM made up comes first, so DM armour takes its place on the body
       for (const x of GR.gear) {
-        if (x.kind === 'weapon') { attacks.push({ id: 'G' + x.id, name: x.name, stat: x.stat, dice: x.dice, gear: true, dm: true, notes: [x.hands === 2 ? 'two-handed' : '', x.notes || '', 'from the DM'].filter(Boolean).join(', ') }); continue; }
+        if (x.kind === 'weapon') { attacks.push({ id: 'G' + x.id, name: x.name, stat: x.stat, dice: x.dice, parts: [{ from: 'From the DM', t: x.dice }], gear: true, dm: true, notes: [x.hands === 2 ? 'two-handed' : '', x.notes || '', 'from the DM'].filter(Boolean).join(', ') }); continue; }
         if (bySlot[x.slot]) continue;
         bySlot[x.slot] = x.name;
         def += x.def; minHit = Math.max(minHit, x.minHit); thp += x.thp;
@@ -2629,7 +2756,8 @@
         if (q === 'Broken') { ignored.push(`${nm} is broken, so it doesn’t count until it’s repaired`); continue; }
         if (g.kind === 'weapon') {
           const dice = tw && tw.dice != null ? tw.dice : g.dice ? (sh ? `${g.dice}+${sh}` : g.dice) : '';
-          attacks.push({ id: it.id, name: nm, stat: tw && tw.stat || g.stat, dice, gear: true, untrained: !isTrained(g, T), ...(tw ? { dmSet: true } : {}),
+          const parts = tw && tw.dice != null ? [{ from: 'Set by the DM', t: tw.dice }] : g.dice ? [{ from: nm, t: g.dice }, ...(sh ? [{ from: `${q} quality`, t: `+${sh}` }] : [])] : [];
+          attacks.push({ id: it.id, name: nm, stat: tw && tw.stat || g.stat, dice, parts, gear: true, untrained: !isTrained(g, T), ...(tw ? { dmSet: true } : {}),
             notes: [g.matStep && !g.matFx ? g.matName : '', g.hands === 2 ? 'two-handed' : '', g.notes || '', sh && !(tw && tw.dice != null) ? `${q}: +${sh} damage` : '', tw && tw.notes || '', tw ? 'numbers set by the DM' : ''].filter(Boolean).join(', ')
               + (g.matFx ? `. ${g.matName}: ${g.matFx}` : '') });
         } else if (g.kind === 'armour') {
@@ -3194,20 +3322,22 @@
       const out = { title: c.name || 'Unnamed character', subtitle: summaryOf(c), blocks: [] };
       const row = keys => d.stats.filter(s => keys.includes(s.k)).map(s => [s.k, s.final == null ? '—' : String(s.final)]);
       const st = row(BASE_STATS), cs = row(COMBAT_STATS);
-      out.blocks.push({ h: 'Stats', table: [['Stat', ...st.map(s => s[0])], ['Score', ...st.map(s => s[1])]] });
-      out.blocks.push({ h: 'Combat stats', table: [['Stat', ...cs.map(s => s[0])], ['Score', ...cs.map(s => s[1])]], note: 'Roll-under: lower is better.' });
+      out.blocks.push({ h: 'Stats', table: [['Stat', ...st.map(s => s[0])], ['Score', ...st.map(s => s[1])]], whyCols: st.map(s => s[1] === '—' ? '' : 'stat:' + s[0]) });
+      out.blocks.push({ h: 'Combat stats', table: [['Stat', ...cs.map(s => s[0])], ['Score', ...cs.map(s => s[1])]], note: 'Roll-under: lower is better.', whyCols: cs.map(s => s[1] === '—' ? '' : 'stat:' + s[0]) });
       const live = d.slots.filter(x => x.cls);
       const weapons = [...new Set(live.flatMap(x => (x.cls.meta.weapons || '').split(/,\s*/)).filter(Boolean))].join(', ');
       const vitals = [['HP', String(d.hp)], ['Hit die', bestDie(d) || '—'], ['Defence', d.defence ? `+${d.defence}` : ((d.cls && d.cls.meta.defence) || '—')], ...(d.minHit ? [['Min hit', String(d.minHit)]] : []),
         ...(d.gear.worn.length ? [['Armour', d.gear.worn.map(w => w.name).join(', ')]] : []), ...d.gear.worn.filter(w => w.fx).map(w => [`${w.name} (${w.mat})`, w.fx]), ...(d.armourThp ? [['Temp HP from armour', `${d.armourThp} (back on a long rest)`]] : []),
         ['Trained with', weapons || '—'], ['Languages', langsOf(c, d) || '—'],
-        ['Renown', String(d.R)], ['SP', `${d.spent} spent of ${d.total}`], ...(d.fp ? [['FP', String(d.fp)]] : [])];
+        ['Renown', String(d.R)], ...(d.imp || d.impUsed ? [['I.M.P.', `${d.impUsed} of ${d.imp} used`]] : []), ['SP', `${d.spent} spent of ${d.total}`], ...(d.fp ? [['FP', String(d.fp)]] : [])];
       if (c.age) vitals.splice(0, 0, ['Age', c.age]);
-      out.blocks.push({ h: 'At a glance', pairs: vitals });
+      out.blocks.push({ h: 'At a glance', pairs: vitals, whyPairs: { 'HP': 'hp', 'Defence': d.defence ? 'def' : '', 'Min hit': 'minhit', 'Renown': 'renown', 'I.M.P.': 'imp' } });
+      const uses = spellUses(c, d);
+      if (uses.length) out.blocks.push({ h: 'Spell uses', pairs: uses.map(u => [`Tier ${u.tier} spells`, `${u.max} a day`]), whyPairs: Object.fromEntries(uses.map(u => [`Tier ${u.tier} spells`, 'uses:' + u.tier])) });
       const atks = d.attacks;
       if (atks.length) {
         const sv = k => { const st = d.stats.find(x => x.k === k); return st && st.final != null ? st.final : '—'; };
-        out.blocks.push({ h: 'Attacks', grid: [['Attack', 'Hits on', 'Damage', 'Notes'], ...atks.map(a => [a.name.trim() || 'Attack', `${a.stat} ${sv(a.stat)}${a.untrained ? ' (disadvantage: not trained)' : ''}`, a.dice.trim() || '—', a.notes.trim()])] });
+        out.blocks.push({ h: 'Attacks', whyRows: true, grid: [['Attack', 'Hits on', 'Damage', 'Notes'], ...atks.map(a => [a.name.trim() || 'Attack', `${a.stat} ${sv(a.stat)}${a.untrained ? ' (disadvantage: not trained)' : ''}`, a.dice.trim() || '—', a.notes.trim()])] });
       }
       if (c.background) out.blocks.push({ h: 'Background', text: c.background });
       if (d.r) {
@@ -3318,14 +3448,17 @@
         ...ups.filter(u => !u.hit).map(u => ({ name: `Upgrades ${u.name}`, text: `${u.from}: ${u.ab}.`, sub: true }))] });
     }
 
-    function sheetHTML(data, pic) {
+    /* W (the page, not print or Word): { btn(key, text, label), panel(keys) } turns the numbers into breakdown buttons */
+    function sheetHTML(data, pic, W) {
+      const val = (key, text, label) => W && key && text && text !== '—' ? W.btn(key, text, label) : text;
       const kids = [el('header', { class: 'sh-head' + (pic ? ' sh-has-pt' : '') }, pic ? el('img', { class: 'sh-pt', src: pic, alt: '' }) : null, el('div', {}, el('h1', {}, data.title), el('p', {}, data.subtitle)))];
       for (const b of data.blocks) {
         const sec = el('section', { class: 'sh-block' + (b.table ? ' sh-stats' : ''), 'data-h': b.h }, el('h2', {}, b.h));
-        if (b.table) sec.append(el('div', { class: 'sh-statrow', style: `grid-template-columns: repeat(${b.table[0].length - 1}, minmax(0, 1fr))` }, ...b.table[0].slice(1).map((k, i) => el('div', { class: 'sh-stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, b.table[1][i + 1])))), b.note ? el('p', { class: 'sh-note' }, b.note) : '');
+        if (b.table) sec.append(el('div', { class: 'sh-statrow', style: `grid-template-columns: repeat(${b.table[0].length - 1}, minmax(0, 1fr))` }, ...b.table[0].slice(1).map((k, i) => el('div', { class: 'sh-stat' }, el('span', { class: 'k' }, k), el('span', { class: 'v' }, val(b.whyCols && b.whyCols[i], b.table[1][i + 1], `${k} ${b.table[1][i + 1]}`))))), b.note ? el('p', { class: 'sh-note' }, b.note) : '');
         if (b.grid) sec.append(el('table', { class: 'sh-table' }, el('thead', {}, el('tr', {}, ...b.grid[0].map(t => el('th', {}, t)))),
-          el('tbody', {}, ...b.grid.slice(1).map(r => el('tr', {}, ...r.map(t => el('td', {}, t)))))));
-        if (b.pairs) sec.append(el('dl', { class: 'sh-pairs' }, ...b.pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])));
+          el('tbody', {}, ...b.grid.slice(1).map((r, ri) => el('tr', {}, ...r.map((t, ci) => el('td', {}, b.whyRows && (ci === 1 || ci === 2) ? val('atk:' + ri, t, `${r[0]}: ${b.grid[0][ci]} ${t}`) : t)))))));
+        if (b.pairs) sec.append(el('dl', { class: 'sh-pairs' }, ...b.pairs.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, val(b.whyPairs && b.whyPairs[k], v, `${k} ${v}`))])));
+        if (W) { const keys = [...(b.whyCols || []), ...Object.values(b.whyPairs || {}), ...(b.whyRows ? ['atk:'] : [])].filter(Boolean); const pnl = keys.length ? W.panel(keys) : null; if (pnl) sec.append(pnl); }
         if (b.text) sec.append(...b.text.split(/\n+/).map(t => el('p', {}, t)));
         if (b.items) sec.append(...b.items.map(it => el('p', { class: 'sh-item' + (it.sub ? ' sh-sub' : '') }, it.name ? el('strong', {}, it.text ? it.name + '. ' : it.name) : null, it.text)));
         if (b.spells) sec.append(...b.spells.map(s => el('p', { class: 'sh-item' }, el('strong', {}, s.name), ` (T${s.tier}${s.dice ? ', ' + s.dice : ''}). `, plain(s.desc))));
@@ -3333,7 +3466,7 @@
       }
       return el('article', { class: 'sheet' }, ...kids);
     }
-    const sheet = c => sheetHTML(sheetData(c));
+    const sheet = (c, d) => sheetHTML(sheetData(c), null, cur && cur.data === c ? { btn: whyBtn, panel: keys => whyPanel(c, d || derived(c), keys) } : null);
 
     /* ---- PDF: print just the sheet ---- */
     async function printSheet(c) {
@@ -3478,7 +3611,7 @@
         get cur() { return cur; }, get mode() { return mode; }, set mode(v) { mode = v; },
         get lvlup() { return lvlup; }, get list() { return list; }, get msg() { return msg; }, set msg(v) { msg = v; },
         user, admin, nameOf, canPlay,
-        derived, derivedOf, todos, summaryOf, sheetData, bestDie, langsOf, spellUses, guideSteps,
+        derived, derivedOf, todos, summaryOf, sheetData, bestDie, langsOf, spellUses, guideSteps, whyBtn, whyPanel, whyOf, sagaButton, openSaga,
         BASE_STATS, COMBAT_STATS, RANKS, romanOf, RULES,
         SECTION_FNS, editSections, section, secId, scrollToEl, toTop, area, changed, saveDraft,
         save, saveButton, statusChip, statusInfo, menu, printSheet, downloadDocx, refreshList,
@@ -3504,6 +3637,8 @@
       // the Party page's summary of a character, worked out fresh (the DM can read every character)
       cardOf: data => { try { return cardOf(normalize(JSON.parse(JSON.stringify(data || {})))); } catch (e) { return null; } },
       // the Hall of heroes: a character's last sheet, read-only
+      // the Hall of heroes: the saga of a character who retired or fell, from their last sheet
+      sagaOf: (data, id, camp) => { try { const S = H.saga && H.saga(); if (!S) return null; const c = normalize(JSON.parse(JSON.stringify(data || {}))); if (id) { if (!GRANTS.has(id)) loadGrants(id); const G0 = GRANTS.get(id); if (G0) grantOf.set(c, G0); } return S.view(sagaFacts(c, derived(c), id, camp), null); } catch (e) { return el('p', { class: 'd-note' }, 'This saga couldn’t be shown.'); } },
       sheetOf: data => { try { const c = normalize(JSON.parse(JSON.stringify(data || {}))); return sheet(c, derived(c)); } catch (e) { return el('p', { class: 'd-note' }, 'This sheet couldn’t be shown.'); } },
       skillFamilies: () => { try { return skillList().map(x => ({ name: x.name, family: x.family })); } catch (e) { return []; } },
       // the soft skill rules, for Downtime's training: each skill's family and Renown, the rank names, the Renown each

@@ -1,0 +1,480 @@
+{
+ "draft": true,
+ "about": "Embers, the tavern card game (Party → Embers): the cards, their powers and abilities, the pack and the rules numbers. Set \"draft\" to false once they’re signed off. Legend cards are made by the DM on the Embers page, not here, so they stay secret until given.",
+ "rules": {
+  "deck": 20,
+  "firstHand": 6,
+  "drawEachRound": 3,
+  "maxHand": 8,
+  "perRound": 4,
+  "roundsToWin": 2,
+  "maxRounds": 5,
+  "copies": {
+   "c": 2,
+   "r": 1,
+   "l": 1
+  }
+ },
+ "lanes": [
+  {
+   "key": "hearth",
+   "name": "the Hearth",
+   "suit": "coins"
+  },
+  {
+   "key": "road",
+   "name": "the Road",
+   "suit": "blades"
+  },
+  {
+   "key": "crown",
+   "name": "the Crown",
+   "suit": "stars"
+  }
+ ],
+ "suits": {
+  "blades": "Blades",
+  "coins": "Coins",
+  "flames": "Flames",
+  "stars": "Stars"
+ },
+ "abilities": {
+  "guard": "Guard: can’t be burned, scorched, bribed or blown away.",
+  "rally": "Rally: +1 to your other cards in this lane.",
+  "pair": "Pair: +2 if another of your cards in this lane has the same suit.",
+  "lone": "Lone: +3 if it’s your only card in this lane.",
+  "draw": "Draw: you draw one more card next round (each Draw counts).",
+  "burn": "Burn: the weakest enemy card in this lane is destroyed.",
+  "scorch": "Scorch: −1 to every enemy card in this lane.",
+  "bribe": "Bribe: −2 to the strongest enemy card in this lane.",
+  "gust": "Gust: the strongest enemy card in this lane is blown to the next lane along.",
+  "mirror": "Mirror: its power becomes the highest other power in this lane."
+ },
+ "pack": {
+  "size": 5,
+  "price": 5,
+  "rareChance": 0.15
+ },
+ "starter": [
+  "footsoldier",
+  "footsoldier",
+  "pikeman",
+  "duellist",
+  "sellsword",
+  "innkeeper",
+  "innkeeper",
+  "moneylender",
+  "guild-clerk",
+  "pedlar",
+  "spark",
+  "spark",
+  "torchbearer",
+  "pyre-keeper",
+  "kindling",
+  "stargazer",
+  "mirror-mage",
+  "diviner",
+  "herald",
+  "moon-priest"
+ ],
+ "skills": [
+  "Novice",
+  "Regular",
+  "Sharp",
+  "Card shark"
+ ],
+ "cards": [
+  {
+   "key": "footsoldier",
+   "name": "Footsoldier",
+   "suit": "blades",
+   "power": 3,
+   "abilities": [],
+   "rarity": "c",
+   "flavour": "Paid on Cemesday, gone by Criday."
+  },
+  {
+   "key": "pikeman",
+   "name": "Pikeman",
+   "suit": "blades",
+   "power": 3,
+   "abilities": [
+    "guard"
+   ],
+   "rarity": "c",
+   "flavour": "Nothing gets past the long end."
+  },
+  {
+   "key": "duellist",
+   "name": "Duellist",
+   "suit": "blades",
+   "power": 4,
+   "abilities": [
+    "lone"
+   ],
+   "rarity": "c",
+   "flavour": "Prefers an audience of none."
+  },
+  {
+   "key": "shieldmaiden",
+   "name": "Shieldmaiden",
+   "suit": "blades",
+   "power": 2,
+   "abilities": [
+    "guard",
+    "rally"
+   ],
+   "rarity": "c",
+   "flavour": "Stand behind me, and stand tall."
+  },
+  {
+   "key": "twin-blades",
+   "name": "Twin Blades",
+   "suit": "blades",
+   "power": 3,
+   "abilities": [
+    "pair"
+   ],
+   "rarity": "c",
+   "flavour": "One for each hand, and one for luck."
+  },
+  {
+   "key": "sellsword",
+   "name": "Sellsword",
+   "suit": "blades",
+   "power": 4,
+   "abilities": [],
+   "rarity": "c",
+   "flavour": "Loyal to the last coin."
+  },
+  {
+   "key": "veteran",
+   "name": "Veteran",
+   "suit": "blades",
+   "power": 5,
+   "abilities": [],
+   "rarity": "c",
+   "flavour": "Has seen worse. Has done worse."
+  },
+  {
+   "key": "champion",
+   "name": "Champion of the Road",
+   "suit": "blades",
+   "power": 6,
+   "abilities": [],
+   "rarity": "r",
+   "flavour": "Every inn on the road keeps a cup for her."
+  },
+  {
+   "key": "warlord",
+   "name": "Warlord",
+   "suit": "blades",
+   "power": 4,
+   "abilities": [
+    "rally",
+    "guard"
+   ],
+   "rarity": "r",
+   "flavour": "His banner is enough to steady a line."
+  },
+  {
+   "key": "innkeeper",
+   "name": "Innkeeper",
+   "suit": "coins",
+   "power": 1,
+   "abilities": [
+    "draw"
+   ],
+   "rarity": "c",
+   "flavour": "Hears everything. Repeats some of it."
+  },
+  {
+   "key": "moneylender",
+   "name": "Moneylender",
+   "suit": "coins",
+   "power": 2,
+   "abilities": [
+    "draw"
+   ],
+   "rarity": "c",
+   "flavour": "The interest is the interesting part."
+  },
+  {
+   "key": "pedlar",
+   "name": "Pedlar",
+   "suit": "coins",
+   "power": 2,
+   "abilities": [
+    "pair"
+   ],
+   "rarity": "c",
+   "flavour": "Ribbons, pins, and one cursed spoon."
+  },
+  {
+   "key": "fence",
+   "name": "Fence",
+   "suit": "coins",
+   "power": 0,
+   "abilities": [
+    "draw",
+    "draw"
+   ],
+   "rarity": "c",
+   "flavour": "Never asks where it came from."
+  },
+  {
+   "key": "guild-clerk",
+   "name": "Guild Clerk",
+   "suit": "coins",
+   "power": 3,
+   "abilities": [],
+   "rarity": "c",
+   "flavour": "In triplicate, please."
+  },
+  {
+   "key": "caravan-master",
+   "name": "Caravan Master",
+   "suit": "coins",
+   "power": 2,
+   "abilities": [
+    "rally"
+   ],
+   "rarity": "c",
+   "flavour": "Keep the wagons rolling."
+  },
+  {
+   "key": "tax-collector",
+   "name": "Tax Collector",
+   "suit": "coins",
+   "power": 3,
+   "abilities": [
+    "lone"
+   ],
+   "rarity": "c",
+   "flavour": "Nobody walks with him."
+  },
+  {
+   "key": "merchant-prince",
+   "name": "Merchant Prince",
+   "suit": "coins",
+   "power": 4,
+   "abilities": [
+    "draw",
+    "guard"
+   ],
+   "rarity": "r",
+   "flavour": "Owns the road you came in on."
+  },
+  {
+   "key": "smuggler-king",
+   "name": "Smuggler King",
+   "suit": "coins",
+   "power": 3,
+   "abilities": [
+    "bribe"
+   ],
+   "rarity": "r",
+   "flavour": "Every guard has a price. He knows them all."
+  },
+  {
+   "key": "spark",
+   "name": "Spark",
+   "suit": "flames",
+   "power": 1,
+   "abilities": [
+    "burn"
+   ],
+   "rarity": "c",
+   "flavour": "Small, but it only needs to catch once."
+  },
+  {
+   "key": "torchbearer",
+   "name": "Torchbearer",
+   "suit": "flames",
+   "power": 2,
+   "abilities": [
+    "burn"
+   ],
+   "rarity": "c",
+   "flavour": "Lights the way, and the thatch."
+  },
+  {
+   "key": "ember-witch",
+   "name": "Ember Witch",
+   "suit": "flames",
+   "power": 3,
+   "abilities": [
+    "scorch"
+   ],
+   "rarity": "c",
+   "flavour": "Her kettle never needs a fire."
+  },
+  {
+   "key": "kindling",
+   "name": "Kindling",
+   "suit": "flames",
+   "power": 2,
+   "abilities": [
+    "pair"
+   ],
+   "rarity": "c",
+   "flavour": "Better together."
+  },
+  {
+   "key": "pyre-keeper",
+   "name": "Pyre Keeper",
+   "suit": "flames",
+   "power": 3,
+   "abilities": [],
+   "rarity": "c",
+   "flavour": "Tends the fires no one else will."
+  },
+  {
+   "key": "fire-eater",
+   "name": "Fire Eater",
+   "suit": "flames",
+   "power": 2,
+   "abilities": [
+    "lone"
+   ],
+   "rarity": "c",
+   "flavour": "A copper to watch, a silver to try."
+  },
+  {
+   "key": "ash-walker",
+   "name": "Ash Walker",
+   "suit": "flames",
+   "power": 3,
+   "abilities": [
+    "guard"
+   ],
+   "rarity": "c",
+   "flavour": "Already burned once. It didn’t take."
+  },
+  {
+   "key": "wildfire",
+   "name": "Wildfire",
+   "suit": "flames",
+   "power": 3,
+   "abilities": [
+    "burn",
+    "scorch"
+   ],
+   "rarity": "r",
+   "flavour": "No one starts it. Everyone flees it."
+  },
+  {
+   "key": "phoenix",
+   "name": "The Phoenix",
+   "suit": "flames",
+   "power": 4,
+   "abilities": [
+    "guard",
+    "scorch"
+   ],
+   "rarity": "r",
+   "flavour": "Ash is only a resting place."
+  },
+  {
+   "key": "stargazer",
+   "name": "Stargazer",
+   "suit": "stars",
+   "power": 2,
+   "abilities": [
+    "gust"
+   ],
+   "rarity": "c",
+   "flavour": "Reads the sky, rearranges the room."
+  },
+  {
+   "key": "mirror-mage",
+   "name": "Mirror Mage",
+   "suit": "stars",
+   "power": 1,
+   "abilities": [
+    "mirror"
+   ],
+   "rarity": "c",
+   "flavour": "Whatever you can do, she does back."
+  },
+  {
+   "key": "court-fool",
+   "name": "Court Fool",
+   "suit": "stars",
+   "power": 2,
+   "abilities": [
+    "lone"
+   ],
+   "rarity": "c",
+   "flavour": "The only one who can say it to the king."
+  },
+  {
+   "key": "diviner",
+   "name": "Diviner",
+   "suit": "stars",
+   "power": 1,
+   "abilities": [
+    "draw"
+   ],
+   "rarity": "c",
+   "flavour": "Saw this card coming."
+  },
+  {
+   "key": "illusionist",
+   "name": "Illusionist",
+   "suit": "stars",
+   "power": 2,
+   "abilities": [
+    "mirror"
+   ],
+   "rarity": "c",
+   "flavour": "Is it real? Does it matter?"
+  },
+  {
+   "key": "herald",
+   "name": "Herald",
+   "suit": "stars",
+   "power": 2,
+   "abilities": [
+    "rally"
+   ],
+   "rarity": "c",
+   "flavour": "Hear ye, and fight harder."
+  },
+  {
+   "key": "moon-priest",
+   "name": "Moon Priest",
+   "suit": "stars",
+   "power": 3,
+   "abilities": [
+    "guard"
+   ],
+   "rarity": "c",
+   "flavour": "Two moons, one faith."
+  },
+  {
+   "key": "comet",
+   "name": "The Comet",
+   "suit": "stars",
+   "power": 4,
+   "abilities": [
+    "gust",
+    "rally"
+   ],
+   "rarity": "r",
+   "flavour": "Seen once a lifetime, and never forgotten."
+  },
+  {
+   "key": "twin-moons",
+   "name": "The Twin Moons",
+   "suit": "stars",
+   "power": 2,
+   "abilities": [
+    "mirror",
+    "pair"
+   ],
+   "rarity": "r",
+   "flavour": "One rises as the other sets."
+  }
+ ]
+}

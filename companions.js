@@ -206,10 +206,10 @@ window.HandbookCompanions = function (H) {
             else if (o === 'fail') C.msg = `Rolled ${x.total}: it didn't take. Your DM says what happens (more wildness, a duel, or it leaves).`;
             else C.msg = `Rolled ${x.total}. Did it pass? Your DM can lower its wildness.`;
             redraw();
-          } }, 'Reduce wildness (WIS check)') : null) : null,
+          } }, `Reduce wildness (WIS check${wis != null && window.HandbookOdds ? `, ${window.HandbookOdds.text(Number(wis))}` : ''})`) : null) : null,
       atk.length ? el('div', { class: 'cp-atks' }, ...atk.map(a => el('div', { class: 'dc-atk' },
         el('span', { class: 'nm' }, a.name || 'Attack'),
-        edit && opts.campaign && need(a.stat) != null ? el('button', { type: 'button', class: 'btn small', disabled: C.busy, title: `Roll a d20: ${need(a.stat)} or more, plus the target’s Defence`, onclick: () => roll(r, `${a.name || 'Attack'}: to hit`, 'd20', need(a.stat), C) }, `To hit · ${a.stat || 'STR'} ${need(a.stat)}`) : null,
+        edit && opts.campaign && need(a.stat) != null ? el('button', { type: 'button', class: 'btn small', disabled: C.busy, title: `Roll a d20: ${need(a.stat)} or more, plus the target’s Defence`, onclick: () => roll(r, `${a.name || 'Attack'}: to hit`, 'd20', need(a.stat), C) }, `To hit · ${a.stat || 'STR'} ${need(a.stat)}${window.HandbookOdds ? ` · ${window.HandbookOdds.pct(window.HandbookOdds.chance(need(a.stat)))} before Defence` : ''}`) : null,
         a.dice ? (edit && opts.campaign ? el('button', { type: 'button', class: 'btn small', disabled: C.busy, onclick: () => roll(r, `${a.name || 'Attack'}: damage`, a.dice, null, C) }, `Damage · ${a.dice}`) : el('span', { class: 'bs-fine' }, a.dice)) : null))) : null,
       d.abilities ? el('p', { class: 'cp-ab' }, d.abilities) : null,
       C.msg ? el('p', { class: 'notes-msg', role: 'status' }, C.msg) : null,

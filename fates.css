@@ -1,0 +1,56 @@
+/* Fates, the push-your-luck card game (fates.js), and Masks, the bluffing card game (masks.js). Both share the Embers page styles (embers.css). */
+.fa-pick { display: grid; gap: 8px; justify-items: start; }
+.fa-seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fa-seat { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 6px 10px; display: grid; min-width: 110px; }
+.fa-seat.now { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+.fa-seat.won { border-color: var(--race); box-shadow: inset 0 0 0 2px var(--race); }
+.fa-nm { font-family: var(--head); font-weight: 700; }
+.fa-sc { font-size: .9rem; color: var(--ink-2); }
+.fa-pot { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; }
+.fa-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; align-items: flex-start; }
+.fa-peek { display: flex; align-items: center; gap: 10px; border: 1px dashed var(--gold); border-radius: var(--radius); padding: 6px 10px; }
+.fa-peek p { margin: 0; }
+.fa-log { display: grid; gap: 4px; }
+.fa-log .em-log { max-height: 260px; overflow: auto; }
+
+/* a fate card */
+.fa-card { --om: var(--ink-3); display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; gap: 2px; width: 84px; min-height: 104px; padding: 8px 6px;
+  border: 1px solid var(--line); border-top: 6px solid var(--om); border-radius: 8px; background: var(--surface-2); color: var(--ink); box-shadow: var(--shadow); text-align: center; }
+.fa-v { font-family: var(--head); font-weight: 700; font-size: 1.9rem; line-height: 1; min-height: 1em; }
+.fa-o { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); line-height: 1.15; }
+.fa-card.o-raven { --om: var(--ink-2); }
+.fa-card.o-moon { --om: var(--spell); }
+.fa-card.o-serpent { --om: var(--race); }
+.fa-card.o-crown { --om: var(--gold); }
+.fa-card.o-rose { --om: var(--accent); }
+.fa-card.o-key { --om: var(--subclass); }
+.fa-card.sp { --om: var(--god); border: 2px solid var(--gold); border-top: 6px solid var(--om); background: linear-gradient(160deg, var(--surface-2), var(--surface)); }
+.fa-card.sp .fa-o { font-family: var(--head); font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; font-size: .86rem; }
+.fa-card.small { width: 64px; min-height: 76px; padding: 5px 4px; }
+.fa-card.small .fa-v { font-size: 1.35rem; }
+.fa-card.small .fa-o { font-size: .68rem; }
+@media (max-width: 640px) {
+  .fa-card { width: 72px; min-height: 92px; }
+  .fa-seat { min-width: 0; flex: 1 1 40%; }
+}
+
+/* Masks, the bluffing card game (Party → Masks, masks.js) */
+.fa-seat.out { opacity: 1; border-style: dashed; }
+.fa-seat.out .fa-sc { text-decoration: line-through; }
+.mk-hands { display: grid; gap: 8px; width: 100%; }
+.mk-hand-row { display: grid; gap: 4px; }
+.mk-bid { align-items: end; }
+.mk-card { --mk: var(--ink-3); display: grid; justify-items: center; align-content: center; gap: 2px; width: 84px; min-height: 104px; padding: 8px 6px; border: 1px solid var(--line); border-top: 6px solid var(--mk);
+  border-radius: 8px; background: var(--surface-2); color: var(--ink); box-shadow: var(--shadow); text-align: center; }
+.mk-n { font-family: var(--head); font-weight: 700; font-size: 1rem; line-height: 1.1; }
+.mk-w { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2); }
+.mk-card.m-thief { --mk: var(--ink-2); }
+.mk-card.m-priest { --mk: var(--spell); }
+.mk-card.m-knight { --mk: var(--race); }
+.mk-card.m-queen { --mk: var(--accent); }
+.mk-card.m-king { --mk: var(--gold); }
+.mk-card.m-fool { --mk: var(--subclass); border: 2px solid var(--gold); border-top: 6px solid var(--mk); background: linear-gradient(160deg, var(--surface-2), var(--surface)); }
+.mk-card.small { width: 64px; min-height: 64px; padding: 5px 4px; }
+.mk-card.small .mk-n { font-size: .82rem; }
+.mk-card.hit { outline: 3px solid var(--gold); outline-offset: 1px; }
+@media (max-width: 640px) { .mk-card { width: 64px; min-height: 84px; } }

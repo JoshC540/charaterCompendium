@@ -44,14 +44,25 @@ window.HandbookHoldings = function (H) {
   // a title's rank (Lord of a manor … Count)
   const titleOf = h => { const T = (CAT && CAT.titles) || []; return T[Math.max(0, Math.min(T.length - 1, Number(X(h).title) || 0))] || { name: '', income: 0 }; };
   // a week's numbers for a holding, in gp: a title adds its taxes and pays the liege a tithe; a company's troops cost more by quality
-  function week(h) {
-    const k = kindOf(h.kind);
-    let income = (Number(k.income) || 0) + built(h).reduce((a, u) => a + (Number(upOf(h, u).income) || 0), 0);
+  // a week's money; a kind with seasons also earns its harvest, but only in weeks of those seasons (inSeason)
+  function week(h, inSeason) {
+    const k = kindOf(h.kind), ups = built(h).map(u => upOf(h, u));
+    let income = (Number(k.income) || 0) + ups.reduce((a, u) => a + (Number(u.income) || 0), 0);
     if (k.special === 'title') income += Number(titleOf(h).income) || 0;
+    const harvest = k.seasons ? (Number(k.harvest) || 0) + ups.reduce((a, u) => a + (Number(u.harvest) || 0), 0) : 0;
     const mult = k.special === 'company' ? Number(qualityOf(h).mult) || 1 : 1;
     const wages = Object.entries(h.staff || {}).reduce((a, [r, n]) => { const s = ((CAT && CAT.staff) || []).find(x => x.key === r) || {}; return a + (Number(s.wage) || 0) * (s.troop ? mult : 1) * (Number(n) || 0); }, 0);
     const tithe = k.special === 'title' ? Math.round(income * ((CAT && CAT.tithe) || 0)) / 100 : 0;
-    return { income, wages, tithe, net: income - wages - tithe };
+    const got = income + (inSeason ? harvest : 0);
+    return { income, harvest, wages, tithe, net: got - wages - tithe };
+  }
+  // is a holding in its earning season on this day? (always, for a kind without seasons or with an upgrade that fruits all year)
+  function inSeasonOn(h, day) {
+    const k = kindOf(h.kind);
+    if (!k.seasons) return true;
+    if (built(h).some(u => upOf(h, u).allSeasons)) return true;
+    const p = Calendar && Calendar.parts ? Calendar.parts(day) : null;
+    return !!p && k.seasons.includes(p.s);
   }
   const saveExtra = (id, h, patch) => call(() => sb().from('holdings').update({ extra: { ...X(h), ...patch }, updated_at: new Date().toISOString() }).eq('id', h.id), null, id);
 
@@ -98,8 +109,11 @@ window.HandbookHoldings = function (H) {
         if (h.paid_day == null || d < h.paid_day) { await sb().from('holdings').update({ paid_day: d }).eq('id', h.id); h.paid_day = d; continue; }
         const weeks = Math.floor(d / 7) - Math.floor(h.paid_day / 7);   // Cemesdays passed (day 0 is a Cemesday)
         if (weeks <= 0) continue;
-        const w = week(h), net = Math.round(w.net * GP) * weeks;
-        const what = `${weeks === 1 ? 'A week' : `${weeks} weeks`}: income ${gp(w.income * weeks)}, wages ${gp(w.wages * weeks)}`;
+        // each Cemesday passed, in or out of season
+        let inS = 0;
+        for (let wk = Math.floor(h.paid_day / 7) + 1; wk <= Math.floor(d / 7); wk++) if (inSeasonOn(h, wk * 7)) inS++;
+        const w = week(h, false), net = Math.round(w.net * GP) * weeks + Math.round(w.harvest * GP) * inS;
+        const what = `${weeks === 1 ? 'A week' : `${weeks} weeks`}: income ${gp(w.income * weeks + w.harvest * inS)}${w.harvest ? ` (${inS} of them harvest weeks)` : ''}, wages ${gp(w.wages * weeks)}`;
         const r = await sb().rpc('holding_money', { hid: h.id, amount: net, what, kind_k: 'income', gday: null, to_day: d });
         if (r.error) { notes.push(`${h.name}: ${friendly(r.error)}`); break; }
         h.paid_day = d;
@@ -146,16 +160,22 @@ window.HandbookHoldings = function (H) {
     if (k0.noEvents) return { holding: h.id, roll: 0, name: 'Nothing happens', text: 'Nothing reaches a hidden sanctum.', cp: 0 };
     const T = ((CAT && CAT.events) || []).map(e => (k0.events || []).find(x => x.roll === e.roll) || e);
     if (!T.length) return null;
+    const ups = built(h).map(u => upOf(h, u));
     const d20 = () => 1 + Math.floor(Math.random() * 20);
     let n = d20(), note = '';
-    if (n <= 3 && built(h).includes('walls')) { const m = d20(); note = `Rolled ${n}; the walls gave a re-roll: ${m}. `; n = m; }
+    const re = ups.find(u => u.reroll || u.key === 'walls');
+    if (n <= 3 && re) { const m = d20(); note = `Rolled ${n}; ${re.name} gave a re-roll: ${m}. `; n = m; }
+    for (const u of ups) if (u.remap && u.remap[String(n)] != null) { note += `${u.name}: a ${n} counts as a ${u.remap[String(n)]}. `; n = Number(u.remap[String(n)]); }
     const e = T.find(x => x.roll === n) || { roll: n, name: 'A quiet week', text: 'Nothing out of the ordinary.' };
     const w = week(h), k = kindOf(h.kind);
     let cp = 0;
     if (e.gp) cp = Math.round(e.gp * GP);
     if (e.costPct) cp = -Math.round((Number(k.price) || 0) * GP * e.costPct / 100);
-    if (e.weeks) cp = Math.round((k.special === 'title' ? w.income - w.tithe : w.income) * GP * e.weeks);
-    if (e.weeks < 0 && (built(h).includes('vault') || built(h).includes('vaultg'))) { cp = 0; note += 'The strongroom held: nothing was taken. '; }
+    if (e.weeks) cp = Math.round((k.special === 'title' ? w.income - w.tithe : (k.seasons ? w.income + w.harvest : w.income)) * GP * e.weeks);
+    if (e.theft && (built(h).includes('vault') || built(h).includes('vaultg'))) { cp = 0; note += 'The strongroom held: nothing was taken. '; }
+    const can = ups.find(u => (u.cancels || []).includes(n)), half = ups.find(u => (u.halves || []).includes(n));
+    if (cp < 0 && can) { cp = 0; note += `${can.name}: it costs nothing. `; }
+    else if (cp < 0 && half) { cp = Math.round(cp / 2); note += `${half.name}: it costs half. `; }
     return { holding: h.id, roll: n, name: e.name, text: note + e.text, cp };
   }
 
@@ -194,7 +214,8 @@ window.HandbookHoldings = function (H) {
   }
 
   function card(id, c, h) {
-    const dm = admin(), k = kindOf(h.kind), w = week(h), have = built(h);
+    const dm = admin(), k = kindOf(h.kind), td = today(id), inS = td == null ? false : inSeasonOn(h, td), w = week(h, inS), have = built(h);
+    const seasonNames = k.seasons ? k.seasons.map(i => ['spring', 'summer', 'autumn', 'winter'][i]).join(' and ') : '';
     const asks = (c.asks || []).filter(a => a.holding_id === h.id);
     const open = asks.filter(a => a.status === 'asked');
     const log = (c.log || []).filter(l => l.holding_id === h.id).slice(0, 8);
@@ -215,10 +236,11 @@ window.HandbookHoldings = function (H) {
       k.special === 'company' ? companyBox(id, h) : k.special === 'title' ? titleBox(id, h) : k.special === 'sanctum' ? sanctumBox(id, h) : null,
       // the week's money
       el('dl', { class: 'hd-week' + (w.tithe ? ' four' : '') },
-        el('div', {}, el('dt', {}, 'Income a week'), el('dd', {}, gp(w.income))),
+        el('div', {}, el('dt', {}, k.seasons ? (inS ? 'Income this week (harvest)' : 'Income this week') : 'Income a week'), el('dd', {}, gp(w.income + (inS ? w.harvest : 0)))),
         el('div', {}, el('dt', {}, 'Wages a week'), el('dd', {}, gp(w.wages))),
         w.tithe ? el('div', {}, el('dt', {}, 'To the liege'), el('dd', {}, gp(w.tithe))) : null,
         el('div', { class: w.net < 0 ? 'neg' : 'pos' }, el('dt', {}, 'To the party purse'), el('dd', {}, (w.net > 0 ? '+' : '') + gp(w.net)))),
+      k.seasons ? el('p', { class: 'bs-fine' }, built(h).some(u => upOf(h, u).allSeasons) ? `Every week is a harvest week: +${gp(w.harvest)} on top of the income.` : `Harvest: +${gp(w.harvest)} a week in ${seasonNames}, on top of the income. ${inS ? 'It’s harvest time now.' : 'Not harvest time now.'}`) : null,
       // staff
       el('h3', { class: 'hd-h' }, 'Staff'),
       dm ? el('div', { class: 'hd-staff' }, ...((CAT && CAT.staff) || []).filter(s => Number((h.staff || {})[s.key]) > 0 || addStaff[h.id] === s.key).map(s => el('label', { class: 'hd-st' },
@@ -242,7 +264,7 @@ window.HandbookHoldings = function (H) {
         el('ul', { class: 'hd-ups' }, ...avail.map(u => {
           const asked = open.find(a => a.upgrade === u.key);
           return el('li', {},
-            el('strong', {}, u.name), el('span', { class: 'hd-cost' }, ` ${gp(u.cost)}`), u.income ? el('span', { class: 'bs-fine' }, ` · +${gp(u.income)} a week`) : null,
+            el('strong', {}, u.name), el('span', { class: 'hd-cost' }, ` ${gp(u.cost)}`), u.income ? el('span', { class: 'bs-fine' }, ` · +${gp(u.income)} a week`) : null, u.harvest ? el('span', { class: 'bs-fine' }, ` · +${gp(u.harvest)} a harvest week`) : null,
             u.does ? el('div', { class: 'bs-fine' }, u.does) : null,
             dm ? el('button', { class: 'mini', disabled: busy, onclick: () => call(() => sb().rpc('holding_build', { hid: h.id, up: u.key, nm: u.name, cost_cp: Math.round(u.cost * GP), aid: asked ? asked.id : null, gday: today(id) }), `Built ${u.name}: ${gp(u.cost)} from the party purse.`, id) }, `Build (${gp(u.cost)} from the party purse)`)
               : asked ? el('span', { class: 'hd-tag' }, 'Asked for: waiting for your DM')

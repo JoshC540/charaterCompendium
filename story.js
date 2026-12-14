@@ -312,8 +312,10 @@ window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Cale
         h.note ? el('blockquote', { class: 'st-epitaph' }, h.note) : null,
         el('div', { class: 'st-btns' },
           el('button', { type: 'button', class: 'mini', 'aria-expanded': String(heroOpen === h.id), onclick: () => { heroOpen = heroOpen === h.id ? '' : h.id; render(); } }, heroOpen === h.id ? 'Hide their last sheet' : 'Their last sheet'),
+          Creator && Creator.sagaOf ? el('button', { type: 'button', class: 'mini', 'aria-expanded': String(heroOpen === 'saga:' + h.id), onclick: () => { heroOpen = heroOpen === 'saga:' + h.id ? '' : 'saga:' + h.id; render(); } }, heroOpen === 'saga:' + h.id ? 'Hide their saga' : 'Their saga') : null,
           admin() ? el('button', { type: 'button', class: 'mini danger', onclick: async () => { if (!confirm(`Take ${h.name} out of the hall? The character itself isn’t touched.`)) return; await sb().from('heroes').delete().eq('id', h.id); await load(id, true); } }, 'Remove') : null),
-        heroOpen === h.id && Creator && Creator.sheetOf ? el('div', { class: 'st-sheet' }, Creator.sheetOf(h.data)) : null);
+        heroOpen === h.id && Creator && Creator.sheetOf ? el('div', { class: 'st-sheet' }, Creator.sheetOf(h.data)) : null,
+        heroOpen === 'saga:' + h.id && Creator && Creator.sagaOf ? el('div', { class: 'st-sheet' }, Creator.sagaOf(h.data, h.character_id, id)) : null);
     }));
   }
 

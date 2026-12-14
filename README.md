@@ -252,6 +252,27 @@ Who can see and change it: the player who owns the character and the DM can chan
 
 **Setting it up (once):** run the latest `supabase/setup.sql`. It adds the `character_play` table and turns on live updates for it. If live updates aren't on in your project, the sheets check every few seconds instead.
 
+## Where a number comes from, and the odds
+
+Tap any underlined number on a character sheet (max HP, Defence, Min hit, Renown, I.M.P., each stat and combat stat,
+each attack's to-hit and damage, spell uses) and a box opens under it listing every source and the total: race, class,
+armour, quality, legendary items, the DM's gifts and anything else that counts. Tap it again, or Close, to shut it.
+The breakdown is worked out by `whyOf` in creator.js from the same numbers the sheet uses, in both layouts. Printed
+sheets and Word files keep the plain numbers.
+
+Every roll button shows what you need and your chance (odds.js), such as "12 or more, 45%", counting advantage,
+disadvantage, the bonus box and exhaustion. Attack buttons add the target's Defence from the "Target's Defence" box.
+
+## Hero's saga
+
+The character's ⋯ menu (or the Hero's saga button on a sheet you can only view) opens the character's story so far,
+written by saga.js from what the site records: name, race, class, level, Renown and its title, background, the DM's
+Marks, feats and other gifts, legendary items and whether they're bound, contracts marked done that credit the
+character (and the ones they led), standing changes logged for them, downtime the DM finished, their Guild tier, and
+the Hall of heroes if they've retired or fallen. Each reader sees only what they could already see elsewhere, so a
+player's copy leaves out factions the DM hasn't revealed. Copy the saga puts it on the clipboard as plain text;
+Print prints it on its own. The Hall of heroes (Party → Story) has a Their saga button too.
+
 ## Companions
 
 Summons, tames, mounts and familiars get their own cards in a character's **Play** view (`companions.js`, the `companions` table in `setup.sql`).
@@ -457,7 +478,7 @@ Only the DM changes standing (`standing_set`) and guild tiers (`guild_set`, `gui
 
 ## Holdings (Party → Holdings)
 
-The keeps, ships, shops, temples, guildhalls, airships, caravans, inns, wizard’s towers, arenas, theatres, mercenary companies, titled manors and hidden sanctums the party owns (`holdings.js`, `holdings.css`). Fourteen kinds, twenty upgrades each.
+The keeps, ships, shops, temples, guildhalls, airships, caravans, inns, wizard’s towers, arenas, theatres, mercenary companies, titled manors and hidden sanctums the party owns (`holdings.js`, `holdings.css`). Sixteen kinds (with the mine or quarry and the vineyard or orchard), twenty upgrades each.
 
 - **The catalogue** is `content/holdings.json`: each kind's price, base income a week and twenty upgrades (cost, what it does, any extra income), staff roles with their wages a week, and a d20 event table. Every number is in gp. It's marked `"draft": true` until Josh signs it off: the DM's page shows a Draft note until it's set to false.
 - **A new holding (DM):** pick the kind and a name, then **Grant it to the party** or tick **Sell it to the party** and set the price, which comes out of the party purse (`holding_make`).
@@ -469,9 +490,53 @@ The keeps, ships, shops, temples, guildhalls, airships, caravans, inns, wizard�
   - **Mercenary company** (`company`): troops are staff marked `troop`. **Quality** (Green, Seasoned, Veteran, Elite) multiplies troop wages and adds to its roll. **Morale** (Broken to Loyal) drops a step each week its wages go unpaid (a chaplain stops it below Shaken); at Broken a quarter desert. **Send it on a contract** rolls d20 + quality + upgrades against a target by the contract's tier (`company.targets`): a success pays the reward less the cut (20%, 15% with a paymaster) and marks the contract done; a failure loses a quarter of the troops (an eighth with healers).
   - **Land and a title** (`title`): the title (`titles`, Lord of a manor to Count) adds taxes each week, the liege (an Atlas faction) takes the `tithe` %, and a **Title at risk** warning shows when standing with the liege is −2 or below. Its events table replaces two rolls with a levy and a petition.
   - **Hidden sanctum** (`sanctum`): the key or phrase that opens it; no events and no thefts.
+- **Seasons:** a kind with `seasons` (0 spring to 3 winter; the vineyard has autumn) earns its `harvest`, and each upgrade's `harvest`, only in weeks whose Cemesday falls in those seasons (from the calendar's months); `income` is every week. An upgrade with `allSeasons` makes every week a harvest week.
+- **Upgrades on the event table:** `reroll` re-rolls a 1 to 3 once (stone walls, timber shoring), `cancels` lists rolls that cost nothing, `halves` rolls that cost half, and `remap` turns one roll into another (the mine's Delve deeper makes a 4 a 2). A strongroom stops events marked `theft`.
 - What upgrades do beyond income (no forge rent, faster training and so on) is written on each one for the DM to apply; the Crafting estimate and Downtime don't read them yet.
 
 It needs the `holdings`, `holding_log` and `holding_asks` tables and the `holding_*` functions from the latest `supabase/setup.sql`; all three are in **Download everything**.
+
+## Embers (Party → Embers)
+
+A tavern card game (`embers.js`, `embers.css`, cards in `content/cards.json`, marked `"draft": true` until Josh signs it off).
+
+- **The game:** each player brings a deck of 20 and draws 6. Each round both play up to 4 cards face down into three lanes (the Hearth favours Coins, the Road Blades, the Crown Stars: +1 there), then reveal. Abilities happen in order: Gust, Mirror, Burn, Scorch and Bribe, then Rally, Pair and Lone. The higher total takes a lane; more lanes takes the round; 2 rounds takes the game (at most 5 rounds). Each new round draws 3, plus one a Draw card played, up to 8. The numbers are under `rules` in the file; the four suits and 36 cards (commons and rares) under `cards`.
+- **Your cards:** each character takes a starter deck once (`ember_starter`), buys packs of 5 from their purse (`ember_pack`, 5 gp, about one card in seven rare), wins cards, and is given cards by the DM (`ember_give`). The deck builder saves a deck of up to 20 (`ember_deck_save`; 2 of an ordinary card, 1 of a rare or legend).
+- **House players (DM):** a name, how good they are (Novice plays at random; Regular, Sharp and Card shark try more plays against guesses at yours, and a card shark knows your hand), a favourite suit, the most they'll stake, whether they wager a card, and the house (an Atlas faction) they play for. Hidden ones aren't offered. Players can always play a stranger, just for fun. A game against a house player runs in the browser and is settled by `ember_npc_end` (coin from or to the character's purse; a wagered card, only if the player ticked it).
+- **Cheating:** once a game against a house player, peek at one lane or palm two cards, on a Sleight of Hand roll at the table. Caught, the player loses the round, and the log says so (with the house) for the DM to act on.
+- **Against another player:** a challenge (`ember_challenge`) with an optional stake and an optional card wager; the other player accepts or turns it down (`ember_answer`). Each round's cards are hidden until both have played (`ember_place`, which checks the cards are left in the deck); both browsers work out the round the same way and report it (`ember_report`). When the reports agree on enough rounds, the game settles; if they ever differ, it's marked disputed for the DM.
+- **Legend cards (DM):** made on the page (`ember_legends`: name, suit, power, up to 3 abilities, flavour) and seen by players only once someone in their campaign owns one, so story cards stay secret. Give them with Give cards.
+- **What happened:** every pack, gift, game and caught cheat goes in `ember_log`, shown to the DM.
+
+It needs the `ember_*` tables and functions from the latest `supabase/setup.sql`; they're in **Download everything**.
+
+## Fates (Party → Fates)
+
+A push-your-luck card game (`fates.js`, `fates.css`, the deck in `content/fates.json`, marked `"draft": true` until Josh signs it off). It uses the Embers house players and log.
+
+- **The game:** one shared fate deck of six omens (Raven, Moon, Serpent, Crown, Rose, Key), each numbered 1 to 6, plus special cards (the Ward, the Wanderer, Ill Wind, the Lantern, Doom and Fortune; what each does is in the file). On your turn you draw into your pot, then bank it into your score or draw again. A second card of an omen already in the pot loses the pot. Once someone reaches the target (40), the round is finished and the highest score wins; a tie is a draw.
+- **Against house players:** a player seats one character with up to five house players (or one to three strangers, just for fun). The stake is the same from each player, at most the lowest of the house players' limits: win and the character takes it from each house player, lose and they pay it once, and a draw pays nothing. Folding a staked game loses the stake. Settled by `fates_end`.
+- **House players' play:** a Novice banks on a whim; a Regular banks at 9 or three omens; Sharp and Card shark count the deck, and a card shark behind takes more chances. All but the Novice use the Lantern and play to catch the leader in the last round.
+- **Cheating:** once a game against house players, peek at the top card or slip it to the bottom, on a Sleight of Hand roll at the table. Caught, the player loses their pot and 5 from their score, and the log says so.
+- **The DM's table:** the DM seats up to six characters and house players on one screen and passes it round. Each losing character pays the stake to the winner; if a house player wins, every character pays. Settled by `fates_table_end` (DM only).
+- **What happened:** every game goes in `ember_log`; the DM sees the Fates ones under **Games played**.
+
+It needs `fates_end` and `fates_table_end` from the latest `supabase/setup.sql` (and the Embers tables).
+
+## Masks (Party → Masks)
+
+A bluffing card game (`masks.js`, styles in `fates.css`, the deck in `content/masks.json`, marked `"draft": true` until Josh signs it off). It uses the Embers house players and log.
+
+- **The game:** a deck of five masks (Thief, Priest, Knight, Queen, King, low to high), 6 of each, and 6 wild Fools. Everyone is dealt a hidden hand of 5. In turn, each player bids that there are at least so many of one mask among every hand (Fools count as any), beating the last bid with a higher count or the same count of a higher mask, or calls the last bidder a liar. Every hand is shown: if the bid holds, the caller loses a card, otherwise the bidder does. The loser bids first next round, with fresh hands. With no cards you're out; the last one holding cards wins.
+- **Against house players:** as in Fates (one character with up to four house players, or one to three strangers just for fun; the same stake from each, at most the lowest limit; win and take it from each, lose and pay it once; folding loses the stake). Settled by `masks_end`. Hidden hands mean there is no shared-screen table for several characters.
+- **House players' play:** they work out how likely a bid is from their own hand. A Novice bids on a whim; a Regular calls below 40%; Sharp (35%) and Card shark (30%) bluff now and then, and a card shark reads the masks the player has bid.
+- **Cheating:** once a game, peek at the last bidder's hand (or the next player's), on a Sleight of Hand roll at the table. Caught, the player loses a card, and the log says so.
+
+It needs `masks_end` from the latest `supabase/setup.sql`.
+
+## Revealing the card games
+
+Embers, Fates and Masks are hidden from players until the DM reveals each one, campaign by campaign, with the switch at the top of its page (`games.js`; the `card_games` table and `card_game_reveal`). Until then a player sees no tab for it, and the games' own functions refuse them. Patch notes don't mention the games, so they stay a surprise.
 
 ## Handouts and the next session
 
@@ -556,6 +621,8 @@ The **Crafting** tab (under Handbook) is for players: pick an item, its material
 **Enchantments and stored spells** follow the ledger: an item holds as many enchantments as its quality allows (Normal and Good 1, Great and Masterwork 2, Legendary 3, Artifact 4, Poor and Broken none; +1 for Orichalcum, Runeforged Steel, Mageweave, Witchwood or Eternium), each with a tier (1 to 9), how it works (permanent, recharging, charges, single use) and whether it's conditional (−40%) or has a drawback (−30%). Each needs an enchanting reagent of its tier (Basic 1.5 gp, Refined 4.5 gp, Potent 15 gp … Divine 1,500 pp); a hired enchanter adds a fee (the tier's price less the reagent), and the second, third and fourth enchantments cost ×1.5, ×2 and ×3. Ticking **A party member enchants it** drops the fee: you pay only the reagent and spend casts one tier higher, counted against the daily casting limits (editable under the form). A spell vessel (wand, rod, staff…) instead stores one spell up to the tier its quality allows, using a reagent of the spell's tier.
 
 **Enchanting table** (`enchant.js`, `enchant.css`, below the estimate): the runes game from the Arcane Workshop. Choose the character, the item from their inventory, the enchantment's name and what it does, its tier and how it works. **Pay the reagent and cast the runes** takes a reagent of that tier from the character's purse (or tick that it's already in the pack, for the DM to check) and the database draws 12 runes plus 6 a tier (18 at tier 1, 48 at tier 6), with as many vowels as the player chose, from the game's weighted satchels. The player writes the enchantment using only those runes (each used once; own words welcome); the runes used against the tier's mark (8 + 4 a tier: 12 at tier 1, 32 at tier 6) is the chance it binds, at most 95%. The character's Enchanting rank (their own ranks plus the DM's) adds perks before sealing (`enchant_tweak`, counted in `item_enchants.perks`): Trained redraws 1 rune from its own satchel, Expert up to 3, Master also gets a blank rune (✶) that stands for any letter, Grandmaster picks 1 rune outright and Legendary 2. Tap a rune to use them. The inscription check: words not in `content/words.txt` (about 54,000 common English words, loaded only when an inscription is shown) are pointed out to the player when they seal and marked on the DM's card; made-up words are still allowed. **Seal the inscription**, then **Invoke fate** spins the Wheel of Fate once; the database rolls it (`enchant_seal`), so it can't be redrawn or respun. A binding goes on the item as waiting for the DM; a fading spends the reagent; walking away from drawn runes spends it too. The DM sees **Enchantments waiting for you** on the same page and approves (at the tier they choose, with a note) or turns it down (the reagent goes back to the purse). A player can withdraw one still waiting (reagent back) or take one off the item. The character sheet shows "Enchanted: …" beside the item. Without a character in a campaign the table is practice: nothing is paid or saved. Table: `item_enchants`; functions `enchant_draw`, `enchant_tweak`, `enchant_seal`, `enchant_answer`, `enchant_withdraw`. More minigames can be added beside it in `enchant.js`.
+
+**Recipes to be found** (`recipes.js`, under the estimate): the recipes in `hiddenRecipes` in `content/items.json` (Draft: tier 3 and up, and the spell vessels) have to be found. Players see who in their party knows one; anyone can still commission one. A player learns one from a pack entry named like "Recipe: Musket" or a scroll (**Read the book**), or by taking one of the items apart (**Take it apart**); either uses the item up (`recipe_learn`). The DM teaches one (from a teacher, a book, a scroll, taking one apart) or takes it away (`recipe_teach`, `recipe_forget`). Downtime's Craft only offers a character the recipes they know. Table: `character_recipes`.
 
 ## Item list
 

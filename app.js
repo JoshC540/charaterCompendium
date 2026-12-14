@@ -13,7 +13,7 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', hold: 'Holdings', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', legend: 'Legendary forge', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', hold: 'Holdings', embers: 'Embers', fates: 'Fates', masks: 'Masks', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', legend: 'Legendary forge', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
   const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'legend', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
   // the new layout (ux.js) is on while <html data-layout="new">; with the old layout none of it is made and every line here runs as before
@@ -533,7 +533,7 @@
     { key: 'home', label: 'Home', tabs: ['all'] },
     { key: 'character', label: 'Character', tabs: ['chars'] },
     { key: 'handbook', label: 'Handbook', tabs: ['race', 'class', 'subclass', 'spell', 'finals', 'adv', 'god', 'craft'] },
-    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'story', 'cal', 'notes', 'atlas', 'screen'] },
+    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'embers', 'fates', 'masks', 'story', 'cal', 'notes', 'atlas', 'screen'] },
     { key: 'dm', label: 'DM', tabs: [...DM_TABS, 'edit'], dm: true },
   ];
   const lastInGroup = {};
@@ -555,7 +555,7 @@
       },
     }, g.label)));
     // Final classes only show for the DM and the players the DM has let see them
-    const subTabs = cur ? (cur.tabs.length > 1 ? cur.tabs.filter(t => t !== 'finals' || t === state.tab || (Finals && Finals.visible())) : []) : ['patch', 'settings', 'book'].includes(state.tab) ? [state.tab] : [];
+    const subTabs = cur ? (cur.tabs.length > 1 ? cur.tabs.filter(t => t !== 'finals' || t === state.tab || (Finals && Finals.visible())).filter(t => !['embers', 'fates', 'masks'].includes(t) || t === state.tab || (Games && Games.visible(t))) : []) : ['patch', 'settings', 'book'].includes(state.tab) ? [state.tab] : [];
     sub.hidden = !subTabs.length;
     const subBtn = (t, label, on, to) => el('button', {
       class: 'subtab', 'aria-current': on ? 'page' : null,
@@ -626,7 +626,7 @@
     const kids = [];
     if (state.tab === 'fx' || state.tab === 'mapmaker' || state.tab === 'legend' || state.tab === 'edit') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
-    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party', 'down', 'stand', 'hold'].includes(state.tab)) { f.replaceChildren(); return; }
+    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party', 'down', 'stand', 'hold', 'embers', 'fates', 'masks'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
       for (const cat of ['', 'Melee', 'Ranged', 'Magic', 'Other']) {
         kids.push(el('button', { class: 'chip' + (state.classCat === cat ? ' on' : ''), onclick: () => go({ classCat: cat }, false) }, cat || 'All'));
@@ -1048,7 +1048,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Final classes are unavailable'), 'finals.js didn’t load.')); }
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold', 'embers', 'fates', 'masks'].includes(state.tab)) {
       if (Table) Table.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'This page is unavailable'), 'table.js didn’t load.')); }
       return;
@@ -1435,7 +1435,7 @@
       if (!shown) document.title = 'Final classes · Player’s Handbook';
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold', 'embers', 'fates', 'masks'].includes(state.tab)) {
       const shown = Table ? Table.renderDetail(pane) : false;
       if (!shown) { pane.replaceChildren(); document.body.classList.remove('has-detail'); }
       else document.body.classList.add('has-detail');
@@ -1738,7 +1738,7 @@
   const Legend = window.HandbookLegend ? window.HandbookLegend({ el, md, go, state, render: () => render(), Notes, Play, DB, statuses: () => STATUSES }) : null;
   const Dice = window.HandbookDice ? window.HandbookDice({ el, Notes, render: () => render() }) : null;
   const Comp = window.HandbookCompanions ? window.HandbookCompanions({ el, render: () => render(), Notes, DB, statuses: () => STATUSES }) : null;
-  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Legend, Dice, Comp, Portraits, statuses: () => STATUSES, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
+  const Creator = window.HandbookCreator ? window.HandbookCreator({ el, md, esc, plain, norm, slug, state, go, render: () => render(), $, DB, Notes, Play, Legend, Dice, Comp, Portraits, saga: () => Saga, statuses: () => STATUSES, sealStyle, classPin, pinPath, openItem: id => { const i = DB.byId.get(id); go({ tab: i ? i.type : 'all', sel: id }, true); } }) : null;
   const Spellbook = window.HandbookSpellbook ? window.HandbookSpellbook({ el, plain, state, go, render: () => render(), DB, Notes, creator: () => Creator, inSchool, schoolStyle, sigil, lookOf, statuses: () => STATUSES }) : null;
   const Craft = window.HandbookCraft ? window.HandbookCraft({ el, state, go, render: () => render(), Notes, Creator }) : null;
   const Bank = window.HandbookBank ? window.HandbookBank({ el, state, go, render: () => render(), Notes }) : null;
@@ -1746,6 +1746,8 @@
   const Atlas = window.HandbookAtlas ? window.HandbookAtlas({ el, md, esc, norm, state, go, render: () => render(), Notes, Calendar, standing: () => Standing, campaign: () => (Table && Table.campaign ? Table.campaign() : null) }) : null;
   // between sessions: standing with factions, guild tiers and Renown (standing.js), and downtime (downtime.js)
   const Standing = window.HandbookStanding ? window.HandbookStanding({ el, state, go, render: () => render(), Notes, Calendar, Atlas, DB }) : null;
+  // a hero's saga (saga.js): a character's story so far, from the sheet, contracts, standing, downtime and the Guild
+  const Saga = window.HandbookSaga ? window.HandbookSaga({ el, render: () => render(), Notes, Calendar, Standing }) : null;
   const Holdings = window.HandbookHoldings ? window.HandbookHoldings({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Standing }) : null;
   const Downtime = window.HandbookDowntime ? window.HandbookDowntime({ el, state, go, render: () => render(), Notes, Calendar, Craft, Creator, Atlas }) : null;
   const Battle = window.HandbookBattle ? window.HandbookBattle({ el, render: () => render(), Notes, DB, Atlas, Play, Dice, Comp, Creator, classPin, Portraits }) : null;
@@ -1767,7 +1769,11 @@
   }
   const Notify = window.HandbookNotify ? window.HandbookNotify({ el, Notes }) : null;
   const Book = window.HandbookBook ? window.HandbookBook({ el, md, DB, render: () => render() }) : null;
-  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator, Story, Sound, Standing, Downtime, Holdings }) : null;
+  const Games = window.HandbookGames ? window.HandbookGames({ el, render: () => render(), Notes }) : null;
+  const Embers = window.HandbookEmbers ? window.HandbookEmbers({ el, state, go, render: () => render(), Notes, Calendar, Standing, Games }) : null;
+  const Fates = window.HandbookFates ? window.HandbookFates({ el, state, go, render: () => render(), Notes, Games }) : null;
+  const Masks = window.HandbookMasks ? window.HandbookMasks({ el, state, go, render: () => render(), Notes, Games }) : null;
+  const Table = window.HandbookTable ? window.HandbookTable({ el, state, go, render: () => render(), Notes, Calendar, Atlas, Battle, classPin, Portraits, Creator, Story, Sound, Standing, Downtime, Holdings, Embers, Fates, Masks }) : null;
   const Finals = window.HandbookFinals ? window.HandbookFinals({ el, state, go, render: () => render(), Notes }) : null;
   const FX = window.HandbookFX ? window.HandbookFX({ el, state, go, render: () => render(), Notes, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
   const MapMaker = window.HandbookMapMaker ? window.HandbookMapMaker({ Notes, Atlas, go, isAdmin: () => !!(Beast && Beast.isAdmin()) }) : null;
@@ -1794,7 +1800,7 @@
     finally { state.view = view; }
   }
   if (NEWUX() && window.HandbookUX) UX = window.HandbookUX({ el, md, esc, norm, slug, state, go, render: () => render(), DB, TYPE_LABEL, TYPE_ONE, DOC_TYPES, cardSub, sigil, schoolStyle, highlight, openSettings,
-    search: uxSearch, detail: uxDetail, statuses: () => STATUSES, mods: () => ({ Notes, Creator, Play, Table, Atlas, Beast, Finals, Spellbook }) });
+    search: uxSearch, detail: uxDetail, statuses: () => STATUSES, mods: () => ({ Notes, Creator, Play, Table, Atlas, Beast, Finals, Spellbook, Games }) });
   // the new layout's second part (ux-table.js): the session, Tonight at the table, the table bar and the Play sheet's tabs
   if (NEWUX() && UX && window.HandbookUXTable) UXT = window.HandbookUXTable({ el, state, go, render: () => render(), Notes, Play, Dice, Creator, Table, Calendar, Atlas, Story, Downtime, Legend, Beast,
     statuses: () => STATUSES, isAdmin: () => !!(Beast && Beast.isAdmin()) }, UX);
