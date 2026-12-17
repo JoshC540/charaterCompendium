@@ -4783,11 +4783,11 @@ revoke all on function public.moment_open(uuid, jsonb), public.moment_vote(uuid,
 grant execute on function public.moment_open(uuid, jsonb), public.moment_vote(uuid, text, text, uuid), public.moment_close(uuid, text) to authenticated;
 
 -- ============================================================================================================
--- v78 (79 since v79). Which version of this file the database has (db_version). The site compares it with the version it was
+-- v78 (81 since v81). Which version of this file the database has (db_version). The site compares it with the version it was
 -- built for and tells the DM when this file needs running again. Bump the number with every release that changes
 -- this file.
 -- ============================================================================================================
-create or replace function public.db_version() returns int language sql immutable as $$ select 79 $$;
+create or replace function public.db_version() returns int language sql immutable as $$ select 81 $$;
 revoke all on function public.db_version() from public;
 grant execute on function public.db_version() to anon, authenticated;
 
@@ -5187,3 +5187,52 @@ revoke all on public.player_hooks from anon;
 grant select, insert, update, delete on public.player_hooks to authenticated;
 drop policy if exists "player hooks: DM only" on public.player_hooks;
 create policy "player hooks: DM only" on public.player_hooks for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================================================================
+-- v81. The rumour board: rumours for each town, true, false or partly true, ticked off when the party hears them.
+-- The table is the DM's alone; players read the ones they've heard through rumours_heard, which never says whether
+-- a rumour is true and never shows the DM's note.
+-- ============================================================================================================
+create table if not exists public.rumours (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  town        text not null check (length(trim(town)) between 1 and 80),
+  text        text not null check (length(trim(text)) between 1 and 500),
+  truth       text not null default 'unknown' check (truth in ('true', 'false', 'partly', 'unknown')),
+  source      text check (source is null or length(source) <= 120),
+  note        text check (note is null or length(note) <= 2000),
+  heard       boolean not null default false,
+  heard_day   int check (heard_day is null or heard_day between 0 and 100000000),
+  heard_at    timestamptz,
+  heard_by    text check (heard_by is null or length(heard_by) <= 200),
+  created_at  timestamptz not null default now()
+);
+create index if not exists rumours_camp_idx on public.rumours(campaign_id, town);
+alter table public.rumours enable row level security;
+revoke all on public.rumours from anon;
+grant select, insert, update, delete on public.rumours to authenticated;
+drop policy if exists "rumours: DM only" on public.rumours;
+create policy "rumours: DM only" on public.rumours for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.rumours_heard(c uuid) returns table (id uuid, town text, text text, source text, heard_day int, heard_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select r.id, r.town, r.text, r.source, r.heard_day, r.heard_at
+  from public.rumours r
+  where r.campaign_id = c and r.heard and (public.is_admin() or public.is_member(c))
+  order by r.town, r.heard_at nulls last, r.created_at
+$$;
+revoke all on function public.rumours_heard(uuid) from public, anon;
+grant execute on function public.rumours_heard(uuid) to authenticated;
+
+-- v81. Calendar events get a kind (festival, deadline, holy day, meeting) and can repeat every year or every month.
+alter table public.calendar_events add column if not exists kind text not null default 'event';
+alter table public.calendar_events add column if not exists repeat text not null default '';
+alter table public.calendar_events drop constraint if exists calendar_events_kind_check;
+alter table public.calendar_events add constraint calendar_events_kind_check check (kind in ('event', 'festival', 'deadline', 'holy', 'meeting'));
+alter table public.calendar_events drop constraint if exists calendar_events_repeat_check;
+alter table public.calendar_events add constraint calendar_events_repeat_check check (repeat in ('', 'year', 'month'));
+
+-- v81. Shops restock between sessions: a line the DM stocked by hand fills back up to the number it was given (full_qty).
+-- Lines already on the shelves start full at what they hold now.
+alter table public.shop_stock add column if not exists full_qty int check (full_qty is null or full_qty >= 0);
+update public.shop_stock set full_qty = qty where full_qty is null and qty is not null and not gen;

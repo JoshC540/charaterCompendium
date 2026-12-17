@@ -1,0 +1,79 @@
+{
+ "format": "handbook-tables",
+ "version": 1,
+ "about": "A dozen d100 tables to start from. Roll tables page: Add the d100 tables. Change them as you like.",
+ "tables": [
+  {
+   "name": "Pocket trinkets",
+   "folder": "d100: finds",
+   "note": "What turns up in a pocket, a pouch or a dead bandit's boot.",
+   "text": "01–05 A wooden die with a seven where the six should be\n06–10 A lock of red hair tied with green thread\n11–15 A tin whistle that only plays one note, very loudly\n16–20 A pressed flower from a plant nobody can name\n21–25 A love letter, unsigned, never sent\n26–30 A tooth too big to be human, drilled for a cord\n31–35 A small key with no lock it fits nearby\n36–40 A brass button stamped with a crown and a fish\n41–45 A map of a town square with an X by the well\n46–50 Three copper coins from a kingdom that no longer exists\n51–55 A glass eye that is warm to the touch\n56–60 A child's carved horse with one leg missing\n61–65 A pawn ticket for 'one silver bell, family heirloom'\n66–70 A thimble full of fine grey sand\n71–75 A ring made from a bent horseshoe nail\n76–80 A list of names, the last three crossed out\n81–85 A tiny bottle of perfume that smells of rain\n86–90 A chess piece: a black queen, chipped\n91–95 A wax seal from a noble house, still unbroken\n96–00 A note in a child's hand: 'Don't trust the miller'"
+  },
+  {
+   "name": "Strange happenings in town",
+   "folder": "d100: towns",
+   "note": "Something odd going on as the party walks in.",
+   "text": "01–05 Every dog in town is barking at the same house\n06–10 A wedding procession, but nobody looks happy\n11–15 The town crier announces a curfew no one remembers voting for\n16–20 A street preacher swears the end comes on Nuxday\n21–25 Two guards argue loudly over who gets the night shift\n26–30 The baker is giving away bread and won't say why\n31–35 Posters of a wanted face that looks a lot like one of the party\n36–40 A runaway goat leads the watch on a merry chase\n41–45 The fountain runs pink for an hour\n46–50 A merchant's cart overturns and apples roll everywhere\n51–55 Children sing a skipping rhyme about a drowned king\n56–60 A funeral for someone who is clearly still alive and protesting\n61–65 The church bell rings thirteen times at noon\n66–70 A travelling menagerie is missing its bear\n71–75 A town meeting turns into a shouting match about taxes\n76–80 Someone has painted an eye on every door in one street\n81–85 A noble's carriage tears through the market without stopping\n86–90 Crows sit in a line on every roof, silent\n91–95 The well has been boarded up with a fresh notice: 'Bad water'\n96–00 A stranger in fine clothes asks the party for directions to a town that burned down years ago"
+  },
+  {
+   "name": "Wilderness discoveries",
+   "folder": "d100: travel",
+   "note": "Something found off the road.",
+   "text": "01–05 A ring of mushrooms, perfectly round, with a dead hare in the middle\n06–10 An abandoned campfire, still warm, with three bowls of stew\n11–15 A standing stone carved with a hand pointing north\n16–20 A shrine to a forgotten god with a fresh offering on it\n21–25 A cart wheel nailed to a tree, painted red\n26–30 A hermit's hut, empty, with a pot boiling on the fire\n31–35 Bones of something huge, picked clean long ago\n36–40 A field of flowers where no bees will land\n41–45 A rope bridge over a gorge, one rope frayed\n46–50 A boot sticking out of a bog\n51–55 A ruined watchtower with a working bell\n56–60 A spring of water so cold it hurts the teeth\n61–65 A tree hung with dozens of tiny wooden charms\n66–70 A merchant's strongbox, smashed open and empty\n71–75 A scarecrow in a field with no farm for miles\n76–80 Tracks of a large cat circling the camp site\n81–85 A cave mouth breathing warm air\n86–90 A hollow log full of somebody's hidden letters\n91–95 An old battlefield: rusted blades in the grass\n96–00 A lone rider on a hill, watching, who turns away when seen"
+  },
+  {
+   "name": "Dungeon dressing",
+   "folder": "d100: dungeons",
+   "note": "What a room has in it besides the obvious.",
+   "text": "01–05 Scratch marks on the inside of the door\n06–10 A puddle that never dries, however hot the room\n11–15 Chains on the wall, one set recently broken\n16–20 A mural of a feast, the faces scratched out\n21–25 A smell of fresh bread from nowhere\n26–30 Old bedrolls and a cold firepit: someone camped here\n31–35 A drip of water keeping time like a clock\n36–40 Bones arranged in a neat spiral\n41–45 A cracked mirror that shows the room empty\n46–50 Rusted tools in a rack, one missing\n51–55 Faint singing that stops when anyone listens\n56–60 A pile of broken furniture blocking a corner\n61–65 Roots pushing through the ceiling\n66–70 A statue with its hand held out, palm up\n71–75 Writing in chalk: a tally of days, forty-one of them\n76–80 A draught that blows out torches at the far end\n81–85 A rotting tapestry of a hunting scene\n86–90 A floor of loose tiles that rattle underfoot\n91–95 A narrow crack in the wall, wide enough for a cat\n96–00 An empty cage hanging from the ceiling, its door open"
+  },
+  {
+   "name": "NPC quirks",
+   "folder": "d100: people",
+   "note": "A way to play someone the party has just met.",
+   "text": "01–05 Finishes other people's sentences, usually wrongly\n06–10 Taps the table twice before answering anything\n11–15 Speaks only in questions when nervous\n16–20 Calls everyone 'friend', especially enemies\n21–25 Eats constantly from a bag of nuts\n26–30 Has a laugh far too big for their size\n31–35 Quotes a proverb for every situation, half made up\n36–40 Won't look anyone in the eye\n41–45 Keeps losing their spectacles, which are on their head\n46–50 Whistles through a gap in their teeth\n51–55 Insists on being called by a grand title\n56–60 Fidgets with a coin, rolling it across their knuckles\n61–65 Whispers, so everyone has to lean in\n66–70 Has a pet mouse in a pocket and talks to it\n71–75 Is terribly polite and terribly slow\n76–80 Never sits down, paces the whole time\n81–85 Remembers everyone's name instantly and uses it a lot\n86–90 Hums tavern songs under their breath\n91–95 Exaggerates every number by ten\n96–00 Bargains about everything, even directions"
+  },
+  {
+   "name": "Gossip and rumours",
+   "folder": "d100: towns",
+   "note": "What the locals are saying. Decide which are true.",
+   "text": "01–05 The old lord's heir was swapped at birth\n06–10 A dragon was seen over the hills last spring\n11–15 The miller is secretly rich and buries his gold\n16–20 Bandits on the east road pay the watch to look away\n21–25 The priestess can't actually read\n26–30 A ghost walks the bridge on foggy nights\n31–35 The new tax collector is a spy from the capital\n36–40 Someone has been stealing washing from the lines\n41–45 There's a door at the bottom of the lake\n46–50 The blacksmith forged a sword that sings\n51–55 The inn's stew has had the same pot going for forty years\n56–60 A noble lady paid a witch for a love potion\n61–65 The well water makes people forget things\n66–70 A caravan went into the forest and came out a week later, all smiling\n71–75 The mayor's dog can count\n76–80 Wolves have learned to open gates\n81–85 An old map in the library shows a road that isn't there\n86–90 The ferryman is three hundred years old\n91–95 The guild is about to raise its fees again\n96–00 A stranger has been buying every candle in town"
+  },
+  {
+   "name": "Omens and portents",
+   "folder": "d100: travel",
+   "note": "A sign of things to come. What it means is up to you.",
+   "text": "01–05 A white crow lands on the path ahead\n06–10 Milk sours in every jug at once\n11–15 A falling star crosses the moon\n16–20 Three ravens fight over a gold ring\n21–25 A child born with a silver birthmark shaped like a key\n26–30 The wind drops to nothing at midday\n31–35 A candle burns with a blue flame\n36–40 A dead tree flowers overnight\n41–45 Every clock in the house stops at the same minute\n46–50 A hare runs straight at the party and vanishes\n51–55 The river runs backwards for a moment\n56–60 A dream shared by everyone in camp\n61–65 A bell rings somewhere no bell should be\n66–70 Moths gather on one of the party's cloaks\n71–75 A face appears in the frost on a window\n76–80 The fire spits out a single unburned coin\n81–85 Horses refuse to cross a certain field\n86–90 An old woman says 'Not yet' as the party passes\n91–95 Rain falls from a clear sky\n96–00 A comet's tail points to the mountains"
+  },
+  {
+   "name": "Curious goods",
+   "folder": "d100: shops",
+   "note": "Something odd for sale on a stall or in a pedlar's pack.",
+   "text": "01–05 A jar of fireflies that never die\n06–10 A cloak that is always slightly damp\n11–15 Boots said to have walked to the edge of the world\n16–20 A compass that points to the nearest bakery\n21–25 A music box that plays a song nobody knows\n26–30 A painting whose subject seems to move when unwatched\n31–35 A bag of seeds 'from a giant's beanstalk'\n36–40 Gloves that keep hands warm in any weather\n41–45 A hat that changes colour with your mood\n46–50 A candle that smells of home, whatever home is\n51–55 A spyglass with a crack shaped like a lightning bolt\n56–60 Dice that always roll the same number, until they don't\n61–65 A bottle labelled 'Courage', mostly brandy\n66–70 A walking stick carved with a hundred tiny faces\n71–75 A bell that rings when a lie is told nearby, sometimes\n76–80 A book with blank pages that fill with yesterday's weather\n81–85 A locket with a portrait of the buyer inside\n86–90 A tin soldier that stands to attention at dawn\n91–95 A key 'to the vault of a forgotten king'\n96–00 A mirror that compliments whoever looks into it"
+  },
+  {
+   "name": "Complications",
+   "folder": "d100: run",
+   "note": "When the plan needs a twist.",
+   "text": "01–05 An old enemy is in the same room\n06–10 The contact is late, then dead\n11–15 The weather turns foul at the worst moment\n16–20 The item is a fake; the real one went elsewhere\n21–25 A rival party wants the same job\n26–30 A guard recognises one of them\n31–35 The bridge is out\n36–40 Someone they rescued turns out to be the villain's child\n41–45 The client lied about the danger\n46–50 The money is cursed or stolen\n51–55 An innocent bystander gets caught up in it\n56–60 Their horses are stolen overnight\n61–65 A fire breaks out nearby\n66–70 The law arrives, and it's not friendly\n71–75 A friend asks a favour that can't wait\n76–80 A storm traps them indoors with a stranger\n81–85 The map is wrong in one important place\n86–90 A deadline moves up by a day\n91–95 Someone in the party falls ill\n96–00 The thing they came for is alive"
+  },
+  {
+   "name": "Tavern patrons",
+   "folder": "d100: towns",
+   "note": "Who's drinking tonight.",
+   "text": "01–05 A retired soldier with one arm and a hundred stories\n06–10 Two lovers having a whispered row\n11–15 A bard who's had too much and wants to sing anyway\n16–20 A hooded figure who drinks only water\n21–25 Farmers complaining about the price of seed\n26–30 A noble in disguise, very badly\n31–35 A cartographer selling maps of dubious accuracy\n36–40 A gambler looking for one more player\n41–45 A tired priest off duty, drinking heavily\n46–50 A child sent to fetch their father home\n51–55 A merchant celebrating a deal far too loudly\n56–60 A monster hunter showing off a trophy\n61–65 Guild apprentices on their first night off\n66–70 A mercenary captain recruiting for 'easy work'\n71–75 A widow who keeps a place set for someone\n76–80 A pair of halfling tinkers fixing the inn's clock\n81–85 A town guard pretending not to be on duty\n86–90 A fortune teller offering cheap readings\n91–95 A sailor with a pet monkey that steals\n96–00 A stranger asleep in the corner, with a very fine sword"
+  },
+  {
+   "name": "Books and letters found",
+   "folder": "d100: finds",
+   "note": "What's written on what they find.",
+   "text": "01–05 A ledger of debts, one name underlined three times\n06–10 A recipe for a cake that calls for 'a dragon's sigh'\n11–15 A child's diary about an imaginary friend who 'lives in the walls'\n16–20 A half-finished love poem with lots of crossings-out\n21–25 Orders for a patrol: 'Leave the north gate unguarded on Criday'\n26–30 A treatise on the proper care of owlbears\n31–35 A prayer book with a hollowed-out middle\n36–40 A letter of apology from one brother to another\n41–45 A list of shopping: rope, lamp oil, a shovel, 'something for the smell'\n46–50 A map drawn on the back of a wanted poster\n51–55 A play script with one character's lines torn out\n56–60 A tax record showing a village that paid nothing for ten years\n61–65 A letter of introduction for someone who never arrived\n66–70 A star chart with one star circled in red\n71–75 A ransom note, never delivered\n76–80 A book of jokes, all of them terrible\n81–85 A will leaving everything 'to whoever finds this'\n86–90 A journal of dreams, each one about drowning\n91–95 An unpaid bill from a wizard's shop\n96–00 A confession, signed by someone the party knows"
+  },
+  {
+   "name": "Odd magic in the air",
+   "folder": "d100: run",
+   "note": "Flavour for a wild place or a spell gone strange. Harmless unless you say otherwise.",
+   "text": "01–05 Every flame nearby turns green for a minute\n06–10 Hair stands on end and crackles\n11–15 Small flowers sprout where the caster steps for an hour\n16–20 Everyone's voice comes out an octave higher\n21–25 Soap bubbles drift from nowhere\n26–30 The caster's shadow waves on its own\n31–35 It smells strongly of cinnamon\n36–40 Nearby water ripples into a spiral\n41–45 A cold breeze whispers the caster's name\n46–50 Coins in pockets grow warm\n51–55 Birds go silent for a mile around\n56–60 Ink on nearby pages runs into new shapes\n61–65 A faint chime sounds with every step\n66–70 The caster's eyes glow faintly until dawn\n71–75 Snow falls for a moment, indoors\n76–80 A cat appears, looks unimpressed and leaves\n81–85 Every door within sight swings open\n86–90 The caster can't stop smiling for an hour\n91–95 Candles relight themselves\n96–00 Faint music plays, then stops mid-note"
+  }
+ ]
+}

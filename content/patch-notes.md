@@ -7,6 +7,11 @@
 
 # 2026
 
+## 17 Dec 2026
+
+- **Rumours:** — → a new party page with the rumours you've heard in each town and who told you
+- **Festivals and moons:** — → the calendar marks festivals, holy days and deadlines, some every year or every month, and shows the full and new moons
+
 ## 16 Dec 2026
 
 - **Weather on the road:** — → when the party travels, the calendar's log says what the weather was like along the way
