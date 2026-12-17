@@ -11,16 +11,16 @@
 .cg-tag.on { color: var(--race); border-color: var(--race); }
 
 /* a playing card */
-.pc:not(.ft-bar) { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; width: 58px; height: 82px; border: 1px solid var(--line); border-radius: 7px;
+.pc:not(.ft-bar):not(.ft-row) { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; width: 58px; height: 82px; border: 1px solid var(--line); border-radius: 7px;
   background: #fbf7ee; color: #1d1a16; box-shadow: var(--shadow); font-family: var(--head); line-height: 1; }
-.pc:not(.ft-bar).red { color: #a3231a; }
+.pc:not(.ft-bar):not(.ft-row).red { color: #a3231a; }
 .pc-r { font-weight: 700; font-size: 1.5rem; }
 .pc-s { font-size: 1.5rem; }
-.pc:not(.ft-bar).small { width: 44px; height: 62px; }
-.pc:not(.ft-bar).small .pc-r, .pc:not(.ft-bar).small .pc-s { font-size: 1.1rem; }
-.pc:not(.ft-bar).back { background: repeating-linear-gradient(45deg, var(--accent) 0 6px, #6d1f14 6px 12px); border-color: var(--gold); }
-.pc:not(.ft-bar).empty { background: transparent; border-style: dashed; box-shadow: none; }
-.pc:not(.ft-bar).hi { outline: 2px solid var(--gold); }
+.pc:not(.ft-bar):not(.ft-row).small { width: 44px; height: 62px; }
+.pc:not(.ft-bar):not(.ft-row).small .pc-r, .pc:not(.ft-bar):not(.ft-row).small .pc-s { font-size: 1.1rem; }
+.pc:not(.ft-bar):not(.ft-row).back { background: repeating-linear-gradient(45deg, var(--accent) 0 6px, #6d1f14 6px 12px); border-color: var(--gold); }
+.pc:not(.ft-bar):not(.ft-row).empty { background: transparent; border-style: dashed; box-shadow: none; }
+.pc:not(.ft-bar):not(.ft-row).hi { outline: 2px solid var(--gold); }
 
 /* Blackjack and Poker */
 .cl-table .fa-row { gap: 5px; }
@@ -52,6 +52,6 @@
 @media (max-width: 560px) {
   .cg-pick { grid-template-columns: repeat(2, 1fr); }
   .cl-seats { grid-template-columns: 1fr 1fr; }
-  .pc:not(.ft-bar) { width: 48px; height: 68px; }
+  .pc:not(.ft-bar):not(.ft-row) { width: 48px; height: 68px; }
   .pc-r, .pc-s { font-size: 1.2rem; }
 }
