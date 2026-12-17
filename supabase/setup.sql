@@ -3695,3 +3695,1495 @@ revoke all on function public.holding_make(uuid, text, text, bigint, int), publi
 grant execute on function public.holding_make(uuid, text, text, bigint, int), public.holding_ask(uuid, text, text), public.holding_withdraw(uuid),
   public.holding_build(uuid, text, text, bigint, uuid, int), public.holding_decline(uuid, text), public.holding_unbuild(uuid, text),
   public.holding_money(uuid, bigint, text, text, int, int) to authenticated;
+
+-- ============================================================================================================
+-- Recipes that must be found (Crafting): which characters know a hidden recipe, and how they learned it.
+-- Which recipes are hidden is in content/items.json (hiddenRecipes). The DM teaches one; a player learns one from a
+-- recipe book or scroll in the pack, or by taking an item apart (both use the item up).
+-- ============================================================================================================
+create table if not exists public.character_recipes (
+  character_id uuid not null references public.characters(id) on delete cascade,
+  item_id      text not null check (length(item_id) between 1 and 80),
+  how          text not null default 'taught' check (how in ('taught', 'teacher', 'book', 'scroll', 'apart', 'other')),
+  learned_at   timestamptz not null default now(),
+  primary key (character_id, item_id)
+);
+alter table public.character_recipes enable row level security;
+revoke all on public.character_recipes from anon;
+revoke insert, update, delete on public.character_recipes from authenticated;
+grant select on public.character_recipes to authenticated;
+-- a character this person owns, or one in a campaign they play in (read past the characters table's own rules)
+create or replace function public._char_party(ch uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.characters c where c.id = ch and (c.owner_id = auth.uid() or (c.campaign_id is not null and public.is_member(c.campaign_id))))
+$$;
+revoke all on function public._char_party(uuid) from public, anon;
+grant execute on function public._char_party(uuid) to authenticated;
+drop policy if exists "recipes: own, party or DM" on public.character_recipes;
+create policy "recipes: own, party or DM" on public.character_recipes for select to authenticated using (public._char_party(character_id));
+
+-- the DM teaches (or takes away) a recipe
+create or replace function public.recipe_teach(ch uuid, item text, how_k text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM can teach a recipe this way'; end if;
+  if not exists (select 1 from public.characters where id = ch) then raise exception 'That character isn''t there'; end if;
+  if coalesce(trim(item), '') = '' or length(item) > 80 then raise exception 'Choose the recipe'; end if;
+  insert into public.character_recipes (character_id, item_id, how) values (ch, item, coalesce(how_k, 'taught'))
+  on conflict (character_id, item_id) do update set how = excluded.how;
+end $$;
+create or replace function public.recipe_forget(ch uuid, item text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM can take a recipe away'; end if;
+  delete from public.character_recipes where character_id = ch and item_id = item;
+end $$;
+-- a player learns from something in the pack: a recipe book or scroll (how_k 'book' / 'scroll'), or by taking the item
+-- apart ('apart'); one of that pack entry is used up either way
+create or replace function public.recipe_learn(ch uuid, entry text, item text, how_k text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; items jsonb; i int; hit boolean := false; q int;
+begin
+  select * into c from public.characters where id = ch for update;
+  if not found or not (c.owner_id = auth.uid() or public.is_admin()) then raise exception 'That character isn''t yours'; end if;
+  if how_k not in ('book', 'scroll', 'apart') then raise exception 'Learn it from a book, a scroll or by taking one apart'; end if;
+  if coalesce(trim(item), '') = '' or length(item) > 80 then raise exception 'Choose the recipe'; end if;
+  if exists (select 1 from public.character_recipes where character_id = ch and item_id = item) then raise exception 'They already know that recipe'; end if;
+  items := coalesce(c.data->'items', '[]'::jsonb);
+  if jsonb_typeof(items) <> 'array' then raise exception 'That isn''t in the pack'; end if;
+  for i in 0 .. jsonb_array_length(items) - 1 loop
+    if items->i->>'id' = entry then
+      hit := true;
+      q := coalesce(nullif(items->i->>'qty', '')::int, 1);
+      if q > 1 then items := jsonb_set(items, array[i::text, 'qty'], to_jsonb(q - 1));
+      else items := items - i; end if;
+      exit;
+    end if;
+  end loop;
+  if not hit then raise exception 'That isn''t in the pack any more'; end if;
+  update public.characters set data = jsonb_set(data, '{items}', items), updated_at = now() where id = ch;
+  insert into public.character_recipes (character_id, item_id, how) values (ch, item, how_k);
+end $$;
+revoke all on function public.recipe_teach(uuid, text, text), public.recipe_forget(uuid, text), public.recipe_learn(uuid, text, text, text) from public, anon;
+grant execute on function public.recipe_teach(uuid, text, text), public.recipe_forget(uuid, text), public.recipe_learn(uuid, text, text, text) to authenticated;
+
+-- ============================================================================================================
+-- Embers, the tavern card game (Party → Embers, embers.js). The cards are in content/cards.json; legend cards are
+-- made by the DM here (ember_legends) and seen by players only once someone in their campaign owns one.
+-- Each character has a collection (ember_cards) and a deck (ember_decks). House players (ember_npcs) are set up by the
+-- DM; a game against one runs in the browser and its result is settled by ember_npc_end. A game between two players
+-- keeps each round's cards hidden until both have played (ember_moves); both browsers work out the round the same way
+-- and report it, and when the reports agree the game settles (stakes, a wagered card). Everything is logged for the DM.
+-- ============================================================================================================
+create table if not exists public.ember_cards (
+  character_id uuid not null references public.characters(id) on delete cascade,
+  card         text not null check (length(card) between 1 and 60),
+  n            int not null default 1 check (n between 0 and 99),
+  primary key (character_id, card)
+);
+create table if not exists public.ember_decks (
+  character_id uuid primary key references public.characters(id) on delete cascade,
+  cards        jsonb not null default '[]'::jsonb check (jsonb_typeof(cards) = 'array' and jsonb_array_length(cards) <= 20),
+  updated_at   timestamptz not null default now()
+);
+create table if not exists public.ember_legends (
+  key        text primary key check (key ~ '^L-[a-z0-9-]{1,40}$'),
+  name       text not null check (length(trim(name)) between 1 and 60),
+  suit       text not null check (suit in ('blades', 'coins', 'flames', 'stars')),
+  power      int not null check (power between 0 and 9),
+  abilities  jsonb not null default '[]'::jsonb check (jsonb_typeof(abilities) = 'array' and jsonb_array_length(abilities) <= 3),
+  flavour    text check (flavour is null or length(flavour) <= 300),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.ember_npcs (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text not null check (length(trim(name)) between 1 and 60),
+  skill       int not null default 1 check (skill between 0 and 3),
+  suit        text check (suit is null or suit in ('blades', 'coins', 'flames', 'stars')),
+  max_cp      bigint not null default 0 check (max_cp between 0 and 100000000),
+  cards       boolean not null default false,
+  faction_id  uuid references public.atlas(id) on delete set null,
+  note        text check (note is null or length(note) <= 300),
+  hidden      boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+create table if not exists public.ember_games (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  a_ch        uuid not null references public.characters(id) on delete cascade,
+  b_ch        uuid not null references public.characters(id) on delete cascade,
+  a_deck      jsonb,
+  b_deck      jsonb,
+  stake_cp    bigint not null default 0 check (stake_cp between 0 and 100000000),
+  cards       boolean not null default false,
+  a_card      text check (a_card is null or length(a_card) <= 60),
+  b_card      text check (b_card is null or length(b_card) <= 60),
+  status      text not null default 'asked' check (status in ('asked', 'playing', 'done', 'declined', 'withdrawn', 'disputed')),
+  winner      text check (winner is null or winner in ('a', 'b', 'draw')),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists ember_games_campaign_idx on public.ember_games(campaign_id, status);
+create table if not exists public.ember_moves (
+  game_id   uuid not null references public.ember_games(id) on delete cascade,
+  round     int not null check (round between 1 and 5),
+  side      text not null check (side in ('a', 'b')),
+  lanes     jsonb not null check (jsonb_typeof(lanes) = 'array' and jsonb_array_length(lanes) = 3),
+  report    text check (report is null or report in ('a', 'b', 'draw')),
+  at        timestamptz not null default now(),
+  primary key (game_id, round, side)
+);
+create table if not exists public.ember_log (
+  id           bigserial primary key,
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  character_id uuid references public.characters(id) on delete set null,
+  text         text not null check (length(text) <= 400),
+  amount_cp    bigint not null default 0,
+  created_at   timestamptz not null default now()
+);
+create index if not exists ember_log_campaign_idx on public.ember_log(campaign_id, id desc);
+
+alter table public.ember_cards enable row level security;
+alter table public.ember_decks enable row level security;
+alter table public.ember_legends enable row level security;
+alter table public.ember_npcs enable row level security;
+alter table public.ember_games enable row level security;
+alter table public.ember_moves enable row level security;
+alter table public.ember_log enable row level security;
+revoke all on public.ember_cards, public.ember_decks, public.ember_legends, public.ember_npcs, public.ember_games, public.ember_moves, public.ember_log from anon;
+revoke insert, update, delete on public.ember_cards, public.ember_decks, public.ember_games, public.ember_moves, public.ember_log from authenticated;
+grant select on public.ember_cards, public.ember_decks, public.ember_legends, public.ember_npcs, public.ember_games, public.ember_moves, public.ember_log to authenticated;
+grant insert, update, delete on public.ember_legends, public.ember_npcs to authenticated;
+grant usage, select on sequence public.ember_log_id_seq to authenticated;
+
+-- a character in a campaign this person plays in (or the DM)
+create or replace function public._ember_party(ch uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.characters c where c.id = ch and (c.owner_id = auth.uid() or (c.campaign_id is not null and public.is_member(c.campaign_id))))
+$$;
+drop policy if exists "ember cards: party" on public.ember_cards;
+create policy "ember cards: party" on public.ember_cards for select to authenticated using (public._ember_party(character_id));
+drop policy if exists "ember decks: party" on public.ember_decks;
+create policy "ember decks: party" on public.ember_decks for select to authenticated using (public._ember_party(character_id));
+drop policy if exists "ember legends: DM, or once owned" on public.ember_legends;
+create policy "ember legends: DM, or once owned" on public.ember_legends for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.ember_cards e where e.card = key and e.n > 0 and public._ember_party(e.character_id)));
+drop policy if exists "ember legends: DM writes" on public.ember_legends;
+create policy "ember legends: DM writes" on public.ember_legends for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "ember npcs: the party" on public.ember_npcs;
+create policy "ember npcs: the party" on public.ember_npcs for select to authenticated using (public.is_admin() or (not hidden and public.is_member(campaign_id)));
+drop policy if exists "ember npcs: DM writes" on public.ember_npcs;
+create policy "ember npcs: DM writes" on public.ember_npcs for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "ember games: the party" on public.ember_games;
+create policy "ember games: the party" on public.ember_games for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+-- your own cards for a round, and the other side's once both have played (counted outside the policy, which can't
+-- read its own table)
+create or replace function public._ember_both(g uuid, rnd int) returns boolean
+language sql stable security definer set search_path = public as $$
+  select (select count(*) from public.ember_moves where game_id = g and round = rnd) = 2
+$$;
+revoke all on function public._ember_both(uuid, int) from public, anon;
+grant execute on function public._ember_both(uuid, int) to authenticated;
+drop policy if exists "ember moves: yours, or both played" on public.ember_moves;
+create policy "ember moves: yours, or both played" on public.ember_moves for select to authenticated using (
+  public.is_admin()
+  or exists (select 1 from public.ember_games g join public.characters c on c.id = case when side = 'a' then g.a_ch else g.b_ch end where g.id = game_id and c.owner_id = auth.uid())
+  or (public._ember_both(game_id, round)
+      and exists (select 1 from public.ember_games g where g.id = game_id and public.is_member(g.campaign_id))));
+drop policy if exists "ember log: own or DM" on public.ember_log;
+create policy "ember log: own or DM" on public.ember_log for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid()));
+
+create or replace function public._ember_own(ch uuid) returns public.characters
+language plpgsql stable security definer set search_path = public as $$
+declare c public.characters;
+begin
+  select * into c from public.characters where id = ch;
+  if not found or not (c.owner_id = auth.uid() or public.is_admin()) then raise exception 'That character isn''t yours'; end if;
+  if c.campaign_id is null then raise exception 'Put the character in a campaign first'; end if;
+  return c;
+end $$;
+create or replace function public._ember_add(ch uuid, card_k text, d int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if d > 0 then
+    insert into public.ember_cards (character_id, card, n) values (ch, card_k, least(99, d))
+    on conflict (character_id, card) do update set n = least(99, public.ember_cards.n + d);
+  elsif d < 0 then
+    update public.ember_cards set n = greatest(0, n + d) where character_id = ch and card = card_k;
+    delete from public.ember_cards where character_id = ch and card = card_k and n = 0;
+  end if;
+end $$;
+create or replace function public._ember_log(c uuid, ch uuid, t text, cp bigint default 0) returns void
+language sql security definer set search_path = public as $$
+  insert into public.ember_log (campaign_id, character_id, text, amount_cp) values (c, ch, left(t, 400), coalesce(cp, 0))
+$$;
+revoke all on function public._ember_party(uuid), public._ember_own(uuid), public._ember_add(uuid, text, int), public._ember_log(uuid, uuid, text, bigint) from public, anon;
+grant execute on function public._ember_party(uuid) to authenticated;
+
+-- a character's first deck: once, only while they have no cards, ordinary cards only
+create or replace function public.ember_starter(ch uuid, keys text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; k text;
+begin
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, 'embers') then raise exception 'Embers isn''t open in this campaign yet'; end if;
+  if exists (select 1 from public.ember_cards where character_id = ch) then raise exception 'They already have cards'; end if;
+  if coalesce(array_length(keys, 1), 0) not between 1 and 20 then raise exception 'A starter deck is 20 cards'; end if;
+  foreach k in array keys loop
+    if k like 'L-%' or length(k) > 60 then raise exception 'Not a starter card'; end if;
+    perform public._ember_add(ch, k, 1);
+  end loop;
+  if exists (select 1 from public.ember_cards where character_id = ch and n > 2) then raise exception 'At most two of a card in a starter deck'; end if;
+  insert into public.ember_decks (character_id, cards) values (ch, to_jsonb(keys)) on conflict (character_id) do update set cards = excluded.cards, updated_at = now();
+  perform public._ember_log(c.campaign_id, ch, format('%s took a starter deck', c.name));
+end $$;
+-- a pack of cards, paid from the character's purse (the cards are logged for the DM)
+create or replace function public.ember_pack(ch uuid, keys text[], price_cp bigint) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; k text;
+begin
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, 'embers') then raise exception 'Embers isn''t open in this campaign yet'; end if;
+  if coalesce(array_length(keys, 1), 0) not between 1 and 10 then raise exception 'A pack is up to 10 cards'; end if;
+  if coalesce(price_cp, 0) < 10000 then raise exception 'A pack costs at least 1 gp'; end if;
+  perform public._money_lock(c.campaign_id);
+  if public._money_balance(c.campaign_id, ch) < price_cp then
+    raise exception 'Not enough in this purse for a pack (it has %)', public._money_fmt(public._money_balance(c.campaign_id, ch));
+  end if;
+  insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (c.campaign_id, ch, -price_cp, 'spend', 'A pack of Embers cards');
+  foreach k in array keys loop
+    if k like 'L-%' or length(k) > 60 then raise exception 'Legend cards don''t come in packs'; end if;
+    perform public._ember_add(ch, k, 1);
+  end loop;
+  perform public._ember_log(c.campaign_id, ch, format('%s bought a pack: %s', c.name, array_to_string(keys, ', ')), -price_cp);
+end $$;
+-- the DM gives (or takes) cards, legends included
+create or replace function public.ember_give(ch uuid, card_k text, d int) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters;
+begin
+  if not public.is_admin() then raise exception 'Only the DM can give cards'; end if;
+  select * into c from public.characters where id = ch;
+  if not found or c.campaign_id is null then raise exception 'That character isn''t in a campaign'; end if;
+  if coalesce(trim(card_k), '') = '' or length(card_k) > 60 or coalesce(d, 0) = 0 or abs(d) > 20 then raise exception 'Choose the card and how many'; end if;
+  perform public._ember_add(ch, card_k, d);
+  perform public._ember_log(c.campaign_id, ch, format('The DM %s %s %s', case when d > 0 then 'gave' else 'took' end, abs(d), card_k));
+end $$;
+-- save a deck: up to 20 cards the character owns
+create or replace function public.ember_deck_save(ch uuid, keys text[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; r record;
+begin
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, 'embers') then raise exception 'Embers isn''t open in this campaign yet'; end if;
+  if coalesce(array_length(keys, 1), 0) > 20 then raise exception 'A deck is at most 20 cards'; end if;
+  for r in select k, count(*) as n from unnest(coalesce(keys, '{}')) as k group by k loop
+    if coalesce((select n from public.ember_cards where character_id = ch and card = r.k), 0) < r.n then raise exception 'They don''t have % of %', r.n, r.k; end if;
+  end loop;
+  insert into public.ember_decks (character_id, cards) values (ch, to_jsonb(coalesce(keys, '{}'))) on conflict (character_id) do update set cards = excluded.cards, updated_at = now();
+end $$;
+-- the end of a game against a house player: coin and an optional card change hands; being caught cheating is logged
+create or replace function public.ember_npc_end(npc uuid, ch uuid, result text, stake bigint, my_card text, their_card text, caught boolean, summary text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; n public.ember_npcs; amt bigint := 0; nm text := 'A stranger';
+begin
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, 'embers') then raise exception 'Embers isn''t open in this campaign yet'; end if;
+  if result not in ('win', 'loss', 'draw') then raise exception 'Win, loss or draw'; end if;
+  if npc is not null then
+    select * into n from public.ember_npcs where id = npc and campaign_id = c.campaign_id;
+    if not found then raise exception 'That house player isn''t at this table'; end if;
+    nm := n.name;
+    if coalesce(stake, 0) < 0 or coalesce(stake, 0) > n.max_cp then raise exception 'They won''t play for that much'; end if;
+    if (my_card is not null or their_card is not null) and not n.cards then raise exception 'They don''t wager cards'; end if;
+  elsif coalesce(stake, 0) <> 0 or my_card is not null or their_card is not null then raise exception 'A stranger plays just for fun';
+  end if;
+  perform public._money_lock(c.campaign_id);
+  if result = 'loss' and coalesce(stake, 0) > 0 then
+    amt := -least(stake, greatest(0, public._money_balance(c.campaign_id, ch)));
+  elsif result = 'win' and coalesce(stake, 0) > 0 then amt := stake;
+  end if;
+  if amt <> 0 then
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (c.campaign_id, ch, amt, 'adjust', left(format('Embers with %s', nm), 200));
+  end if;
+  if result = 'loss' and my_card is not null then
+    if coalesce((select e.n from public.ember_cards e where e.character_id = ch and e.card = my_card), 0) < 1 then raise exception 'They don''t have that card to lose'; end if;
+    perform public._ember_add(ch, my_card, -1);
+  elsif result = 'win' and their_card is not null then
+    if their_card like 'L-%' then raise exception 'House players don''t wager legend cards'; end if;
+    perform public._ember_add(ch, their_card, 1);
+  end if;
+  perform public._ember_log(c.campaign_id, ch, format('%s %s at Embers with %s%s%s%s', c.name,
+    case result when 'win' then 'won' when 'loss' then 'lost' else 'drew' end, nm,
+    case when amt <> 0 then format(' (%s%s)', case when amt > 0 then '+' else '−' end, public._money_fmt(abs(amt))) else '' end,
+    case when result = 'win' and their_card is not null then format(', and won their %s', their_card) when result = 'loss' and my_card is not null then format(', and lost their %s', my_card) else '' end,
+    case when caught then format('. Caught cheating%s', case when n.faction_id is not null then format(' (the house: %s)', (select name from public.atlas where id = n.faction_id)) else '' end) else '' end
+    || coalesce('. ' || nullif(left(summary, 120), ''), '')), amt);
+end $$;
+
+-- a game between two players' characters
+create or replace function public.ember_challenge(me uuid, them uuid, stake bigint, cards_on boolean, my_card text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare a public.characters; b public.characters; g uuid;
+begin
+  a := public._ember_own(me);
+  if not public._card_game_open(a.campaign_id, 'embers') then raise exception 'Embers isn''t open in this campaign yet'; end if;
+  select * into b from public.characters where id = them;
+  if not found or b.campaign_id is distinct from a.campaign_id then raise exception 'Challenge someone in the same campaign'; end if;
+  if b.id = a.id then raise exception 'Choose someone else'; end if;
+  if coalesce(stake, 0) < 0 or stake > 100000000 then raise exception 'Choose a stake'; end if;
+  if coalesce(stake, 0) > 0 and public._money_balance(a.campaign_id, me) < stake then raise exception 'Not enough in this purse to cover the stake'; end if;
+  if cards_on and (my_card is null or coalesce((select n from public.ember_cards where character_id = me and card = my_card), 0) < 1) then raise exception 'Choose a card of yours to wager'; end if;
+  if (select jsonb_array_length(cards) from public.ember_decks where character_id = me) is distinct from 20 then raise exception 'Build a deck of 20 cards first'; end if;
+  insert into public.ember_games (campaign_id, a_ch, b_ch, a_deck, stake_cp, cards, a_card)
+  values (a.campaign_id, me, them, (select cards from public.ember_decks where character_id = me), coalesce(stake, 0), coalesce(cards_on, false), case when cards_on then my_card end)
+  returning id into g;
+  perform public._ember_log(a.campaign_id, me, format('%s challenged %s to Embers', a.name, b.name));
+  return g;
+end $$;
+create or replace function public.ember_answer(g uuid, yes boolean, my_card text) returns void
+language plpgsql security definer set search_path = public as $$
+declare x public.ember_games; b public.characters;
+begin
+  select * into x from public.ember_games where id = g for update;
+  if not found or x.status <> 'asked' then raise exception 'That challenge isn''t open'; end if;
+  if not yes then
+    if exists (select 1 from public.characters where id = x.a_ch and owner_id = auth.uid()) then update public.ember_games set status = 'withdrawn', updated_at = now() where id = g; return; end if;
+    b := public._ember_own(x.b_ch);
+    update public.ember_games set status = 'declined', updated_at = now() where id = g; return;
+  end if;
+  b := public._ember_own(x.b_ch);
+  if x.stake_cp > 0 and public._money_balance(x.campaign_id, x.b_ch) < x.stake_cp then raise exception 'Not enough in this purse to cover the stake'; end if;
+  if x.cards and (my_card is null or coalesce((select n from public.ember_cards where character_id = x.b_ch and card = my_card), 0) < 1) then raise exception 'Choose a card of yours to wager'; end if;
+  if (select jsonb_array_length(cards) from public.ember_decks where character_id = x.b_ch) is distinct from 20 then raise exception 'Build a deck of 20 cards first'; end if;
+  update public.ember_games set status = 'playing', b_deck = (select cards from public.ember_decks where character_id = x.b_ch), b_card = case when x.cards then my_card end, updated_at = now() where id = g;
+end $$;
+-- one side's cards for a round: in their deck, not more of a card than the deck holds over the game, at most 4
+create or replace function public.ember_place(g uuid, rnd int, lanes jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+declare x public.ember_games; s text; deck jsonb; r record; used int; total int := 0; i int;
+begin
+  select * into x from public.ember_games where id = g;
+  if not found or x.status <> 'playing' then raise exception 'That game isn''t being played'; end if;
+  if exists (select 1 from public.characters where id = x.a_ch and owner_id = auth.uid()) then s := 'a';
+  elsif exists (select 1 from public.characters where id = x.b_ch and owner_id = auth.uid()) then s := 'b';
+  else raise exception 'You''re not playing in this game'; end if;
+  if rnd is null or rnd < 1 or rnd > 5 then raise exception 'Not a round'; end if;
+  if jsonb_typeof(lanes) = 'object' then lanes := lanes->'l'; end if;   -- sent as { l: [[…], […], […]] }
+  if exists (select 1 from public.ember_moves where game_id = g and round = rnd and side = s) then raise exception 'You''ve played this round'; end if;
+  if rnd > 1 and (select count(*) from public.ember_moves where game_id = g and round = rnd - 1) < 2 then raise exception 'The last round isn''t finished'; end if;
+  if jsonb_typeof(lanes) <> 'array' or jsonb_array_length(lanes) <> 3 then raise exception 'Three lanes'; end if;
+  for i in 0 .. 2 loop
+    if jsonb_typeof(lanes->i) <> 'array' then raise exception 'Three lanes'; end if;
+    total := total + jsonb_array_length(lanes->i);
+  end loop;
+  if total > 4 then raise exception 'At most four cards a round'; end if;
+  deck := case when s = 'a' then x.a_deck else x.b_deck end;
+  for r in select q.k, count(*) as n from (select jsonb_array_elements_text(l.value) as k from jsonb_array_elements(lanes) l) q group by q.k loop
+    select count(*) into used from public.ember_moves m, jsonb_array_elements(m.lanes) l, jsonb_array_elements_text(l.value) k2 where m.game_id = g and m.side = s and k2.value = r.k;
+    if (select count(*) from jsonb_array_elements_text(deck) d where d.value = r.k) < used + r.n then raise exception 'That card isn''t left in your deck'; end if;
+  end loop;
+  insert into public.ember_moves (game_id, round, side, lanes) values (g, rnd, s, lanes);
+end $$;
+-- each side reports who took the round; once both agree on enough rounds to end the game, it settles
+create or replace function public.ember_report(g uuid, rnd int, who text) returns text
+language plpgsql security definer set search_path = public as $$
+declare x public.ember_games; s text; aw int; bw int; played int; agreed int; fin text; amt bigint; an text; bn text;
+begin
+  select * into x from public.ember_games where id = g for update;
+  if not found then raise exception 'That game isn''t there'; end if;
+  if x.status <> 'playing' then return x.status; end if;
+  if exists (select 1 from public.characters where id = x.a_ch and owner_id = auth.uid()) then s := 'a';
+  elsif exists (select 1 from public.characters where id = x.b_ch and owner_id = auth.uid()) then s := 'b';
+  else raise exception 'You''re not playing in this game'; end if;
+  if who not in ('a', 'b', 'draw') then raise exception 'a, b or draw'; end if;
+  update public.ember_moves set report = who where game_id = g and round = rnd and side = s;
+  if exists (select 1 from public.ember_moves m1 join public.ember_moves m2 on m2.game_id = m1.game_id and m2.round = m1.round and m2.side = 'b'
+             where m1.game_id = g and m1.side = 'a' and m1.report is not null and m2.report is not null and m1.report <> m2.report) then
+    update public.ember_games set status = 'disputed', updated_at = now() where id = g;
+    perform public._ember_log(x.campaign_id, x.a_ch, 'An Embers game ended in a dispute: the two tables saw different results');
+    return 'disputed';
+  end if;
+  select count(*) filter (where m1.report = 'a'), count(*) filter (where m1.report = 'b'), count(*) into aw, bw, agreed
+  from public.ember_moves m1 join public.ember_moves m2 on m2.game_id = m1.game_id and m2.round = m1.round and m2.side = 'b'
+  where m1.game_id = g and m1.side = 'a' and m1.report is not null and m1.report = m2.report;
+  if aw >= 2 then fin := 'a'; elsif bw >= 2 then fin := 'b'; elsif agreed >= 5 then fin := case when aw > bw then 'a' when bw > aw then 'b' else 'draw' end; end if;
+  if fin is null then return 'playing'; end if;
+  update public.ember_games set status = 'done', winner = fin, updated_at = now() where id = g;
+  select name into an from public.characters where id = x.a_ch; select name into bn from public.characters where id = x.b_ch;
+  if fin <> 'draw' and x.stake_cp > 0 then
+    perform public._money_lock(x.campaign_id);
+    amt := least(x.stake_cp, greatest(0, public._money_balance(x.campaign_id, case when fin = 'a' then x.b_ch else x.a_ch end)));
+    if amt > 0 then
+      insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values
+        (x.campaign_id, case when fin = 'a' then x.b_ch else x.a_ch end, -amt, 'adjust', left(format('Lost at Embers to %s', case when fin = 'a' then an else bn end), 200)),
+        (x.campaign_id, case when fin = 'a' then x.a_ch else x.b_ch end, amt, 'adjust', left(format('Won at Embers against %s', case when fin = 'a' then bn else an end), 200));
+    end if;
+  end if;
+  if fin <> 'draw' and x.cards then
+    if fin = 'a' and x.b_card is not null and coalesce((select n from public.ember_cards where character_id = x.b_ch and card = x.b_card), 0) > 0 then
+      perform public._ember_add(x.b_ch, x.b_card, -1); perform public._ember_add(x.a_ch, x.b_card, 1);
+    elsif fin = 'b' and x.a_card is not null and coalesce((select n from public.ember_cards where character_id = x.a_ch and card = x.a_card), 0) > 0 then
+      perform public._ember_add(x.a_ch, x.a_card, -1); perform public._ember_add(x.b_ch, x.a_card, 1);
+    end if;
+  end if;
+  perform public._ember_log(x.campaign_id, case when fin = 'b' then x.b_ch else x.a_ch end,
+    case when fin = 'draw' then format('%s and %s drew at Embers', an, bn) else format('%s beat %s at Embers', case when fin = 'a' then an else bn end, case when fin = 'a' then bn else an end) end
+    || case when fin <> 'draw' and x.stake_cp > 0 then format(' (%s)', public._money_fmt(coalesce(amt, 0))) else '' end
+    || case when fin <> 'draw' and x.cards then format(', and won their %s', case when fin = 'a' then x.b_card else x.a_card end) else '' end, coalesce(amt, 0));
+  return 'done';
+end $$;
+revoke all on function public.ember_starter(uuid, text[]), public.ember_pack(uuid, text[], bigint), public.ember_give(uuid, text, int), public.ember_deck_save(uuid, text[]),
+  public.ember_npc_end(uuid, uuid, text, bigint, text, text, boolean, text), public.ember_challenge(uuid, uuid, bigint, boolean, text), public.ember_answer(uuid, boolean, text),
+  public.ember_place(uuid, int, jsonb), public.ember_report(uuid, int, text) from public, anon;
+grant execute on function public.ember_starter(uuid, text[]), public.ember_pack(uuid, text[], bigint), public.ember_give(uuid, text, int), public.ember_deck_save(uuid, text[]),
+  public.ember_npc_end(uuid, uuid, text, bigint, text, text, boolean, text), public.ember_challenge(uuid, uuid, bigint, boolean, text), public.ember_answer(uuid, boolean, text),
+  public.ember_place(uuid, int, jsonb), public.ember_report(uuid, int, text) to authenticated;
+
+-- ============================================================================================================
+-- Fates, the push-your-luck card game (Party → Fates, fates.js; the deck is in content/fates.json). It uses the
+-- Embers house players and log. A game against house players runs in the player's browser and fates_end settles it;
+-- the DM can also run a table of several characters on one screen and fates_table_end settles that.
+-- ============================================================================================================
+create or replace function public.fates_end(npcs uuid[], ch uuid, result text, stake bigint, caught boolean, summary text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; k int := coalesce(cardinality(npcs), 0); hits int; top bigint; nm text := 'strangers'; amt bigint := 0;
+begin
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, 'fates') then raise exception 'Fates isn''t open in this campaign yet'; end if;
+  if result not in ('win', 'loss', 'draw') then raise exception 'Win, loss or draw'; end if;
+  if coalesce(stake, 0) < 0 then raise exception 'A stake can''t be below nothing'; end if;
+  if k > 5 then raise exception 'Five house players at most'; end if;
+  if k > 0 then
+    select count(*), min(max_cp), string_agg(name, ', ' order by name) into hits, top, nm
+      from public.ember_npcs where id = any(npcs) and campaign_id = c.campaign_id;
+    if hits <> k then raise exception 'One of those house players isn''t at this table'; end if;
+    if coalesce(stake, 0) > top then raise exception 'They won''t all play for that much'; end if;
+  elsif coalesce(stake, 0) <> 0 then raise exception 'Strangers play just for fun';
+  end if;
+  perform public._money_lock(c.campaign_id);
+  if result = 'loss' and coalesce(stake, 0) > 0 then amt := -least(stake, greatest(0, public._money_balance(c.campaign_id, ch)));
+  elsif result = 'win' and coalesce(stake, 0) > 0 then amt := stake * k;
+  end if;
+  if amt <> 0 then
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (c.campaign_id, ch, amt, 'adjust', left(format('Fates with %s', nm), 200));
+  end if;
+  perform public._ember_log(c.campaign_id, ch, format('%s %s at Fates with %s%s%s', c.name,
+    case result when 'win' then 'won' when 'loss' then 'lost' else 'drew' end, nm,
+    case when amt <> 0 then format(' (%s%s)', case when amt > 0 then '+' else '−' end, public._money_fmt(abs(amt))) else '' end,
+    case when caught then '. Caught cheating' else '' end) || coalesce('. ' || nullif(left(summary, 120), ''), ''), amt);
+end $$;
+
+-- the DM's table: several characters (and perhaps house players) on one screen. result: 'char' (winner is one of the
+-- characters), 'house' (a house player won: every character pays the stake) or 'draw' (nobody pays).
+create or replace function public.fates_table_end(camp uuid, chars uuid[], result text, winner uuid, stake bigint, summary text) returns void
+language plpgsql security definer set search_path = public as $$
+declare k int := coalesce(cardinality(chars), 0); x public.characters; paid bigint := 0; amt bigint; wn text; names text;
+begin
+  if not public.is_admin() then raise exception 'Only the DM settles a table'; end if;
+  if result not in ('char', 'house', 'draw') then raise exception 'A character, the house or a draw'; end if;
+  if coalesce(stake, 0) < 0 then raise exception 'A stake can''t be below nothing'; end if;
+  if k < 1 or k > 6 then raise exception 'One to six characters'; end if;
+  if (select count(distinct id) from public.characters where id = any(chars) and campaign_id = camp) <> k then raise exception 'Every character must be in this campaign'; end if;
+  if result = 'char' and not (winner = any(chars)) then raise exception 'The winner must be at the table'; end if;
+  select string_agg(name, ', ' order by name) into names from public.characters where id = any(chars);
+  perform public._money_lock(camp);
+  if result <> 'draw' and coalesce(stake, 0) > 0 then
+    for x in select * from public.characters where id = any(chars) and (result = 'house' or id <> winner) loop
+      amt := least(stake, greatest(0, public._money_balance(camp, x.id)));
+      if amt > 0 then
+        insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (camp, x.id, -amt, 'adjust', 'Lost at Fates');
+        paid := paid + amt;
+      end if;
+    end loop;
+    if result = 'char' and paid > 0 then
+      insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (camp, winner, paid, 'adjust', 'Won at Fates');
+    end if;
+  end if;
+  select name into wn from public.characters where id = winner;
+  perform public._ember_log(camp, case when result = 'char' then winner end,
+    case result when 'char' then format('%s won a table of Fates (%s)', wn, names) when 'house' then format('The house won a table of Fates against %s', names) else format('A table of Fates ended in a draw (%s)', names) end
+    || case when result <> 'draw' and paid > 0 then format(', %s changed hands', public._money_fmt(paid)) else '' end
+    || coalesce('. ' || nullif(left(summary, 120), ''), ''), paid);
+end $$;
+revoke all on function public.fates_end(uuid[], uuid, text, bigint, boolean, text), public.fates_table_end(uuid, uuid[], text, uuid, bigint, text) from public, anon;
+grant execute on function public.fates_end(uuid[], uuid, text, bigint, boolean, text), public.fates_table_end(uuid, uuid[], text, uuid, bigint, text) to authenticated;
+
+
+-- ============================================================================================================
+-- Masks, the bluffing card game (Party → Masks, masks.js; the deck is in content/masks.json). Played against the
+-- Embers house players (or strangers) in the player's browser; masks_end settles it, as fates_end does for Fates.
+-- ============================================================================================================
+create or replace function public.masks_end(npcs uuid[], ch uuid, result text, stake bigint, caught boolean, summary text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; k int := coalesce(cardinality(npcs), 0); hits int; top bigint; nm text := 'strangers'; amt bigint := 0;
+begin
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, 'masks') then raise exception 'Masks isn''t open in this campaign yet'; end if;
+  if result not in ('win', 'loss', 'draw') then raise exception 'Win, loss or draw'; end if;
+  if coalesce(stake, 0) < 0 then raise exception 'A stake can''t be below nothing'; end if;
+  if k > 5 then raise exception 'Five house players at most'; end if;
+  if k > 0 then
+    select count(*), min(max_cp), string_agg(name, ', ' order by name) into hits, top, nm
+      from public.ember_npcs where id = any(npcs) and campaign_id = c.campaign_id;
+    if hits <> k then raise exception 'One of those house players isn''t at this table'; end if;
+    if coalesce(stake, 0) > top then raise exception 'They won''t all play for that much'; end if;
+  elsif coalesce(stake, 0) <> 0 then raise exception 'Strangers play just for fun';
+  end if;
+  perform public._money_lock(c.campaign_id);
+  if result = 'loss' and coalesce(stake, 0) > 0 then amt := -least(stake, greatest(0, public._money_balance(c.campaign_id, ch)));
+  elsif result = 'win' and coalesce(stake, 0) > 0 then amt := stake * k;
+  end if;
+  if amt <> 0 then
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (c.campaign_id, ch, amt, 'adjust', left(format('Masks with %s', nm), 200));
+  end if;
+  perform public._ember_log(c.campaign_id, ch, format('%s %s at Masks with %s%s%s', c.name,
+    case result when 'win' then 'won' when 'loss' then 'lost' else 'drew' end, nm,
+    case when amt <> 0 then format(' (%s%s)', case when amt > 0 then '+' else '−' end, public._money_fmt(abs(amt))) else '' end,
+    case when caught then '. Caught cheating' else '' end) || coalesce('. ' || nullif(left(summary, 120), ''), ''), amt);
+end $$;
+revoke all on function public.masks_end(uuid[], uuid, text, bigint, boolean, text) from public, anon;
+grant execute on function public.masks_end(uuid[], uuid, text, bigint, boolean, text) to authenticated;
+
+-- ============================================================================================================
+-- Card games the DM has revealed (Embers, Fates, Masks, Blackjack, Poker). Each is hidden from a campaign's players until the DM
+-- shows it there; the games' own functions refuse players until then.
+-- ============================================================================================================
+create table if not exists public.card_games (
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  game        text not null check (game in ('embers', 'fates', 'masks', 'blackjack', 'poker')),
+  revealed    boolean not null default false,
+  updated_at  timestamptz not null default now(),
+  primary key (campaign_id, game)
+);
+-- a database made before Blackjack and Poker: widen the list of games
+alter table public.card_games drop constraint if exists card_games_game_check;
+alter table public.card_games add constraint card_games_game_check check (game in ('embers', 'fates', 'masks', 'blackjack', 'poker'));
+alter table public.card_games enable row level security;
+drop policy if exists "who can see" on public.card_games;
+create policy "who can see" on public.card_games for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+revoke all on public.card_games from anon;
+grant select on public.card_games to authenticated;
+create or replace function public._card_game_open(camp uuid, g text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.card_games where campaign_id = camp and game = g and revealed)
+$$;
+create or replace function public.card_game_reveal(camp uuid, g text, show boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM reveals a game'; end if;
+  if g not in ('embers', 'fates', 'masks', 'blackjack', 'poker') then raise exception 'No such game'; end if;
+  if not exists (select 1 from public.campaigns where id = camp) then raise exception 'No such campaign'; end if;
+  insert into public.card_games (campaign_id, game, revealed, updated_at) values (camp, g, coalesce(show, false), now())
+  on conflict (campaign_id, game) do update set revealed = excluded.revealed, updated_at = now();
+end $$;
+revoke all on function public._card_game_open(uuid, text), public.card_game_reveal(uuid, text, boolean) from public, anon;
+grant execute on function public._card_game_open(uuid, text), public.card_game_reveal(uuid, text, boolean) to authenticated;
+
+-- ============================================================================================================
+-- Blackjack and Poker (Party → Card games, classic.js). Played like Fates: against the Embers house players (or
+-- strangers, for fun) in the player's browser, each staked hand settled as it ends by classic_end; or at the DM's
+-- table of several characters, settled by classic_table_end. net is what the character won (or, below nothing, lost)
+-- on the hand, in cp. At Blackjack the one house player named is the dealer, who covers the stake; a hand can win
+-- or lose four stakes at most (split and doubled). At Poker the stake is the small bet; a hand can lose 18 stakes at
+-- most (three bets a round, big bets on the turn and river), and win that from each other player.
+-- ============================================================================================================
+create or replace function public.classic_end(g text, npcs uuid[], ch uuid, net bigint, stake bigint, caught boolean, summary text) returns void
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; k int := coalesce(cardinality(npcs), 0); hits int; top bigint; nm text; amt bigint := 0; gn text; lose bigint; win bigint;
+begin
+  if g not in ('blackjack', 'poker') then raise exception 'No such game'; end if;
+  gn := initcap(g);
+  nm := case when g = 'blackjack' then 'the tavern''s dealer' else 'strangers' end;
+  c := public._ember_own(ch);
+  if not public._card_game_open(c.campaign_id, g) then raise exception '% isn''t open in this campaign yet', gn; end if;
+  net := coalesce(net, 0); stake := coalesce(stake, 0);
+  if stake < 0 then raise exception 'A stake can''t be below nothing'; end if;
+  if k > 5 then raise exception 'Five house players at most'; end if;
+  if g = 'blackjack' and k > 1 then raise exception 'One dealer at a time'; end if;
+  if k > 0 then
+    select count(*), min(max_cp), string_agg(name, ', ' order by name) into hits, top, nm
+      from public.ember_npcs where id = any(npcs) and campaign_id = c.campaign_id;
+    if hits <> k then raise exception 'One of those house players isn''t at this table'; end if;
+    if stake > top then raise exception 'They won''t all play for that much'; end if;
+  elsif stake <> 0 or net <> 0 then raise exception 'Strangers play just for fun';
+  end if;
+  lose := case when g = 'blackjack' then 4 * stake else 18 * stake end;
+  win := case when g = 'blackjack' then 4 * stake else 18 * stake * greatest(k, 1) end;
+  if net > win or net < -lose then raise exception 'That''s more than one hand can win or lose'; end if;
+  perform public._money_lock(c.campaign_id);
+  if net < 0 then amt := -least(-net, greatest(0, public._money_balance(c.campaign_id, ch))); else amt := net; end if;
+  if amt <> 0 then
+    insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (c.campaign_id, ch, amt, 'adjust', left(format('%s with %s', gn, nm), 200));
+  end if;
+  perform public._ember_log(c.campaign_id, ch, format('%s %s at %s with %s%s%s', c.name,
+    case when net > 0 then 'won' when net < 0 then 'lost' else 'played' end, gn, nm,
+    case when amt <> 0 then format(' (%s%s)', case when amt > 0 then '+' else '−' end, public._money_fmt(abs(amt))) else '' end,
+    case when caught then '. Caught cheating' else '' end) || coalesce('. ' || nullif(left(summary, 160), ''), ''), amt);
+end $$;
+
+create or replace function public.classic_table_end(camp uuid, g text, chars uuid[], nets bigint[], stake bigint, summary text) returns void
+language plpgsql security definer set search_path = public as $$
+declare k int := coalesce(cardinality(chars), 0); i int; x public.characters; amt bigint; moved bigint := 0; gn text; parts text[] := '{}';
+begin
+  if not public.is_admin() then raise exception 'Only the DM settles a table'; end if;
+  if g not in ('blackjack', 'poker') then raise exception 'No such game'; end if;
+  gn := initcap(g);
+  stake := coalesce(stake, 0);
+  if stake < 0 then raise exception 'A stake can''t be below nothing'; end if;
+  if k < 1 or k > 6 then raise exception 'One to six characters'; end if;
+  if coalesce(cardinality(nets), 0) <> k then raise exception 'One result for each character'; end if;
+  if (select count(distinct id) from public.characters where id = any(chars) and campaign_id = camp) <> k then raise exception 'Every character must be in this campaign'; end if;
+  perform public._money_lock(camp);
+  for i in 1..k loop
+    select * into x from public.characters where id = chars[i];
+    amt := coalesce(nets[i], 0);
+    if stake = 0 and amt <> 0 then raise exception 'A game for fun moves no money'; end if;
+    if amt > (case when g = 'blackjack' then 4 else 18 * 5 end) * stake or amt < -(case when g = 'blackjack' then 4 else 18 end) * stake then
+      raise exception 'That''s more than one hand can win or lose';
+    end if;
+    if amt < 0 then amt := -least(-amt, greatest(0, public._money_balance(camp, x.id))); end if;
+    if amt <> 0 then
+      insert into public.money_tx (campaign_id, character_id, amount_cp, kind, reason) values (camp, x.id, amt, 'adjust', format('%s at the DM''s table', gn));
+      moved := moved + abs(amt);
+    end if;
+    parts := parts || (x.name || case when amt > 0 then ' +' || public._money_fmt(amt) when amt < 0 then ' −' || public._money_fmt(-amt) else '' end);
+  end loop;
+  perform public._ember_log(camp, null, format('A table of %s: %s', gn, array_to_string(parts, ', ')) || coalesce('. ' || nullif(left(summary, 160), ''), ''), moved);
+end $$;
+revoke all on function public.classic_end(text, uuid[], uuid, bigint, bigint, boolean, text), public.classic_table_end(uuid, text, uuid[], bigint[], bigint, text) from public, anon;
+grant execute on function public.classic_end(text, uuid[], uuid, bigint, bigint, boolean, text), public.classic_table_end(uuid, text, uuid[], bigint[], bigint, text) to authenticated;
+
+-- ============================================================================================================
+-- Draw a card (Party → Card games → Draw a card, draw.js): the Trickster's deck. Each character has one 52-card
+-- deck, kept here so a draw can't be picked. Cards are 0…51: suit = card / 13 (hearts, diamonds, clubs, spades),
+-- rank = card % 13 + 2 (14 the ace). A draw takes cards off the top and lands in the dice log like a roll; the total
+-- is the damage (number cards their number, picture cards 15, aces 20). An ace's random effect is picked here too.
+-- Cards stay out until the deck is shuffled back (trick_shuffle, after a short rest).
+-- ============================================================================================================
+create table if not exists public.trick_decks (
+  character_id uuid primary key references public.characters(id) on delete cascade,
+  cards        int[] not null,
+  updated_at   timestamptz not null default now()
+);
+alter table public.trick_decks enable row level security;
+drop policy if exists "owner or dm reads" on public.trick_decks;
+create policy "owner or dm reads" on public.trick_decks for select to authenticated
+  using (public.is_admin() or exists (select 1 from public.characters x where x.id = character_id and x.owner_id = auth.uid()));
+revoke all on public.trick_decks from anon;
+revoke insert, update, delete on public.trick_decks from authenticated;
+grant select on public.trick_decks to authenticated;
+
+create or replace function public.trick_draw(ch uuid, n int, what text default 'Drew a card') returns public.rolls
+language plpgsql security definer set search_path = public as $$
+declare c public.characters; d int[]; got int[]; k int; r int; total int := 0; names jsonb := '[]'::jsonb; extra jsonb := '[]'::jsonb; row public.rolls;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into c from public.characters where id = ch;
+  if not found or not (c.owner_id = auth.uid() or public.is_admin()) then raise exception 'That character isn''t yours'; end if;
+  if c.campaign_id is null then raise exception 'Put the character in a campaign first'; end if;
+  if n is null or n < 1 or n > 52 then raise exception 'Draw 1 to 52 cards'; end if;
+  select cards into d from public.trick_decks where character_id = ch for update;
+  if not found then
+    d := (select array_agg(x order by random()) from generate_series(0, 51) x);
+    insert into public.trick_decks (character_id, cards) values (ch, d);
+  end if;
+  if coalesce(cardinality(d), 0) < n then
+    raise exception 'Only % card(s) left in the deck. Shuffle it back after a short rest.', coalesce(cardinality(d), 0);
+  end if;
+  got := d[1:n];
+  d := coalesce(d[n + 1:52], '{}');
+  foreach k in array got loop
+    r := k % 13 + 2;
+    total := total + case when r = 14 then 20 when r >= 11 then 15 else r end;
+    names := names || to_jsonb((case when r <= 10 then r::text else (array['J', 'Q', 'K', 'A'])[r - 10] end) || (array['♥', '♦', '♣', '♠'])[k / 13 + 1]);
+    extra := extra || case when r = 14 then to_jsonb(floor(random() * 4)::int) else 'null'::jsonb end;
+  end loop;
+  update public.trick_decks set cards = d, updated_at = now() where character_id = ch;
+  insert into public.rolls (campaign_id, character_id, user_id, who, what, total, detail)
+  values (c.campaign_id, ch, auth.uid(), left(c.name, 80), left(coalesce(nullif(trim(what), ''), 'Drew a card'), 120), total,
+    jsonb_build_object('cards', names, 'codes', to_jsonb(got), 'extra', extra, 'left', cardinality(d)))
+  returning * into row;
+  return row;
+end $$;
+create or replace function public.trick_shuffle(ch uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.characters where id = ch and (owner_id = auth.uid() or public.is_admin())) then raise exception 'That character isn''t yours'; end if;
+  delete from public.trick_decks where character_id = ch;
+end $$;
+revoke all on function public.trick_draw(uuid, int, text), public.trick_shuffle(uuid) from public, anon;
+grant execute on function public.trick_draw(uuid, int, text), public.trick_shuffle(uuid) to authenticated;
+
+
+-- ============================================================================================================
+-- Character history and undo. Every change to a saved sheet (characters.data) and to its live sheet at the table
+-- (character_play.data) is kept here as it was before the change: who made it and when. The level a sheet was at is
+-- kept for good when it levels up (keep); otherwise the latest 150 of each kind are kept per character.
+-- history_restore puts a character back as it was, and is itself kept, so a restore can be undone too.
+-- Only the character's player and the DM read it.
+-- ============================================================================================================
+create table if not exists public.character_history (
+  id           bigint generated always as identity primary key,
+  character_id uuid not null references public.characters(id) on delete cascade,
+  kind         text not null check (kind in ('sheet', 'play')),
+  data         jsonb not null,
+  level        int,
+  keep         boolean not null default false,
+  note         text check (note is null or length(note) <= 200),
+  by_user      uuid default auth.uid() references public.profiles(id) on delete set null,
+  at           timestamptz not null default now()
+);
+create index if not exists character_history_idx on public.character_history(character_id, kind, id desc);
+alter table public.character_history enable row level security;
+revoke all on public.character_history from anon, authenticated;
+grant select on public.character_history to authenticated;
+drop policy if exists "owner or DM reads" on public.character_history;
+create policy "owner or DM reads" on public.character_history for select to authenticated using (
+  public.is_admin() or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid()));
+
+create or replace function public._history_trim(ch uuid, k text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.character_history where character_id = ch and kind = k and not keep
+    and id <= (select id from public.character_history where character_id = ch and kind = k and not keep order by id desc offset 150 limit 1)
+$$;
+revoke all on function public._history_trim(uuid, text) from public, anon, authenticated;
+
+create or replace function public._history_sheet() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare lo int; ln int;
+begin
+  if old.data is not distinct from new.data then return new; end if;
+  lo := case when (old.data->>'level') ~ '^\d+$' then (old.data->>'level')::int end;
+  ln := case when (new.data->>'level') ~ '^\d+$' then (new.data->>'level')::int end;
+  insert into public.character_history (character_id, kind, data, level, keep, note, by_user)
+  values (old.id, 'sheet', old.data, lo, lo is distinct from ln, nullif(current_setting('hb.history_note', true), ''), auth.uid());
+  perform public._history_trim(old.id, 'sheet');
+  return new;
+end $$;
+drop trigger if exists characters_history on public.characters;
+create trigger characters_history after update of data on public.characters for each row execute function public._history_sheet();
+
+create or replace function public._history_play() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text; ks text[] := '{}';
+begin
+  if old.data is not distinct from new.data then return new; end if;
+  for k in select x from (select jsonb_object_keys(old.data) as x union select jsonb_object_keys(new.data)) s loop
+    if (old.data->k) is distinct from (new.data->k) then ks := ks || k; end if;
+  end loop;
+  -- the sheet setting its own max HP (and the HP that comes with it), or a concentration check being asked or answered,
+  -- isn't a change anyone would undo
+  if ks <@ array['concCheck'] or (ks <@ array['max', 'hp', 'concCheck'] and (old.data->'max') is distinct from (new.data->'max')) then return new; end if;
+  insert into public.character_history (character_id, kind, data, note, by_user)
+  values (old.character_id, 'play', old.data, nullif(current_setting('hb.history_note', true), ''), auth.uid());
+  perform public._history_trim(old.character_id, 'play');
+  return new;
+end $$;
+drop trigger if exists character_play_history on public.character_play;
+create trigger character_play_history after update on public.character_play for each row execute function public._history_play();
+
+-- put a character back as it was before change hid (and everything after it)
+create or replace function public.history_restore(hid bigint) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare h public.character_history;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into h from public.character_history where id = hid;
+  if not found then raise exception 'That point in the history has gone'; end if;
+  if not exists (select 1 from public.characters where id = h.character_id and (owner_id = auth.uid() or public.is_admin())) then
+    raise exception 'Only the character''s player, or the DM, can do that';
+  end if;
+  perform set_config('hb.history_note', 'Undo: back to ' || to_char(h.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), true);
+  if h.kind = 'sheet' then
+    update public.characters set data = h.data,
+      name = coalesce(nullif(left(trim(h.data->>'name'), 80), ''), name) where id = h.character_id;
+  else
+    insert into public.character_play (character_id) values (h.character_id) on conflict do nothing;
+    update public.character_play set data = h.data, updated_by = auth.uid(), updated_at = now() where character_id = h.character_id;
+  end if;
+  perform set_config('hb.history_note', '', true);
+  return jsonb_build_object('kind', h.kind, 'character_id', h.character_id, 'at', h.at);
+end $$;
+revoke all on function public.history_restore(bigint) from public, anon;
+grant execute on function public.history_restore(bigint) to authenticated;
+
+-- ============================================================================================================
+-- The party's monster journal. The bestiary stays the DM's; the journal is what the party has learned. The DM adds a
+-- creature (from the combat tracker or the journal page) and reveals what they like: its name, what it looks like,
+-- what it's weak to, resists or shrugs off, anything else. Which bestiary creature an entry is stays in a DM-only
+-- table, so nothing about it shows before the DM says. Players add their own notes to entries they can see.
+-- ============================================================================================================
+create table if not exists public.monster_journal (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text check (name is null or length(name) between 1 and 80),
+  seen_as     text check (seen_as is null or length(seen_as) <= 300),
+  facts       jsonb not null default '[]'::jsonb check (jsonb_typeof(facts) = 'array' and length(facts::text) <= 20000),
+  shown       boolean not null default true,
+  met         int not null default 1 check (met >= 0),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists monster_journal_camp_idx on public.monster_journal(campaign_id);
+alter table public.monster_journal enable row level security;
+revoke all on public.monster_journal from anon;
+drop policy if exists "party reads what's shown" on public.monster_journal;
+drop policy if exists "DM writes" on public.monster_journal;
+create policy "party reads what's shown" on public.monster_journal for select to authenticated using (public.is_admin() or (shown and public.is_member(campaign_id)));
+create policy "DM writes" on public.monster_journal for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop trigger if exists monster_journal_touch on public.monster_journal;
+create trigger monster_journal_touch before update on public.monster_journal for each row execute function public.touch_updated_at();
+
+create table if not exists public.monster_journal_refs (
+  entry_id    uuid primary key references public.monster_journal(id) on delete cascade,
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  ref         text not null check (length(ref) <= 120),
+  unique (campaign_id, ref)
+);
+alter table public.monster_journal_refs enable row level security;
+revoke all on public.monster_journal_refs from anon;
+drop policy if exists "DM only" on public.monster_journal_refs;
+create policy "DM only" on public.monster_journal_refs for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.monster_journal_notes (
+  id           uuid primary key default gen_random_uuid(),
+  entry_id     uuid not null references public.monster_journal(id) on delete cascade,
+  author_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  character_id uuid references public.characters(id) on delete set null,
+  char_name    text check (char_name is null or length(char_name) <= 80),
+  body         text not null check (length(trim(body)) between 1 and 1000),
+  created_at   timestamptz not null default now()
+);
+create index if not exists monster_journal_notes_idx on public.monster_journal_notes(entry_id);
+alter table public.monster_journal_notes enable row level security;
+revoke all on public.monster_journal_notes from anon;
+revoke update on public.monster_journal_notes from authenticated;
+create or replace function public._journal_open(e uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin() or exists (select 1 from public.monster_journal j where j.id = e and j.shown and public.is_member(j.campaign_id))
+$$;
+drop policy if exists "party reads" on public.monster_journal_notes;
+drop policy if exists "party writes" on public.monster_journal_notes;
+drop policy if exists "author or DM removes" on public.monster_journal_notes;
+create policy "party reads" on public.monster_journal_notes for select to authenticated using (public._journal_open(entry_id));
+create policy "party writes" on public.monster_journal_notes for insert to authenticated with check (author_id = auth.uid() and public._journal_open(entry_id)
+  and (character_id is null or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid())));
+create policy "author or DM removes" on public.monster_journal_notes for delete to authenticated using (author_id = auth.uid() or public.is_admin());
+
+-- ============================================================================================================
+-- Session zero and table safety. Per campaign, the DM writes the tone, what to expect, and the lines (never in the
+-- game) and veils (happens off screen) the table agrees; each player ticks that they agree. Players can ask for a line
+-- or veil privately (only the DM sees it, and without their name if they like). The X-card: a player taps it at the
+-- table and only the DM is told, with no name unless the player adds it.
+-- ============================================================================================================
+create table if not exists public.campaign_safety (
+  campaign_id uuid primary key references public.campaigns(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and length(data::text) <= 30000),
+  version     int not null default 1,
+  updated_at  timestamptz not null default now()
+);
+alter table public.campaign_safety enable row level security;
+revoke all on public.campaign_safety from anon;
+drop policy if exists "party reads" on public.campaign_safety;
+drop policy if exists "DM writes" on public.campaign_safety;
+create policy "party reads" on public.campaign_safety for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "DM writes" on public.campaign_safety for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- each change the DM makes is a new version, so the page shows who agreed to the latest one
+create or replace function public._safety_version() returns trigger
+language plpgsql as $$
+begin
+  if old.data is distinct from new.data then new.version := old.version + 1; new.updated_at := now(); end if;
+  return new;
+end $$;
+drop trigger if exists campaign_safety_version on public.campaign_safety;
+create trigger campaign_safety_version before update on public.campaign_safety for each row execute function public._safety_version();
+
+create table if not exists public.safety_agree (
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  user_id     uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  version     int not null,
+  at          timestamptz not null default now(),
+  primary key (campaign_id, user_id)
+);
+alter table public.safety_agree enable row level security;
+revoke all on public.safety_agree from anon;
+revoke insert, update, delete on public.safety_agree from authenticated;
+drop policy if exists "party reads" on public.safety_agree;
+create policy "party reads" on public.safety_agree for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+
+create table if not exists public.safety_asks (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  user_id     uuid references public.profiles(id) on delete set null,
+  kind        text not null check (kind in ('line', 'veil', 'note')),
+  body        text not null check (length(trim(body)) between 1 and 500),
+  done        boolean not null default false,
+  at          timestamptz not null default now()
+);
+alter table public.safety_asks enable row level security;
+revoke all on public.safety_asks from anon;
+revoke insert on public.safety_asks from authenticated;
+drop policy if exists "DM only" on public.safety_asks;
+create policy "DM only" on public.safety_asks for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.x_cards (
+  id          bigint generated always as identity primary key,
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  who         text check (who is null or length(who) <= 80),
+  note        text check (note is null or length(note) <= 200),
+  seen        boolean not null default false,
+  at          timestamptz not null default now()
+);
+create index if not exists x_cards_unseen_idx on public.x_cards(seen, at desc);
+alter table public.x_cards enable row level security;
+revoke all on public.x_cards from anon;
+revoke insert on public.x_cards from authenticated;
+drop policy if exists "DM only" on public.x_cards;
+create policy "DM only" on public.x_cards for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create or replace function public.safety_agree_now(c uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare v int;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not (public.is_admin() or public.is_member(c)) then raise exception 'That isn''t your campaign'; end if;
+  select version into v from public.campaign_safety where campaign_id = c;
+  if not found then raise exception 'Your DM hasn''t written the session zero page yet'; end if;
+  insert into public.safety_agree (campaign_id, user_id, version, at) values (c, auth.uid(), v, now())
+  on conflict (campaign_id, user_id) do update set version = excluded.version, at = now();
+  return v;
+end $$;
+
+create or replace function public.safety_ask(c uuid, k text, body text, named boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not (public.is_admin() or public.is_member(c)) then raise exception 'That isn''t your campaign'; end if;
+  if k not in ('line', 'veil', 'note') then raise exception 'A line, a veil or a note'; end if;
+  if length(trim(coalesce(body, ''))) = 0 then raise exception 'Write what you''d like first'; end if;
+  if (select count(*) from public.safety_asks where campaign_id = c and at > now() - interval '1 hour') >= 30 then raise exception 'That''s a lot at once: try again later'; end if;
+  insert into public.safety_asks (campaign_id, user_id, kind, body) values (c, case when named then auth.uid() end, k, left(trim(body), 500));
+end $$;
+
+create or replace function public.x_card(c uuid, named boolean default false, note text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  if not (public.is_admin() or public.is_member(c)) then raise exception 'That isn''t your campaign'; end if;
+  if (select count(*) from public.x_cards where campaign_id = c and at > now() - interval '1 minute') >= 6 then return; end if;
+  insert into public.x_cards (campaign_id, who, note) values (c,
+    case when named then (select display_name from public.profiles where id = auth.uid()) end,
+    nullif(left(trim(coalesce(note, '')), 200), ''));
+end $$;
+revoke all on function public.safety_agree_now(uuid), public.safety_ask(uuid, text, text, boolean), public.x_card(uuid, boolean, text) from public, anon;
+grant execute on function public.safety_agree_now(uuid), public.safety_ask(uuid, text, text, boolean), public.x_card(uuid, boolean, text) to authenticated;
+
+-- ============================================================================================================
+-- Moment of the night. When a session ends the DM opens a vote from a short list (natural 20s, the biggest hit,
+-- creatures downed, Marks given tonight); each player votes for one or writes their own. The DM closes it and the
+-- winner goes into the recap, the timeline and, when it names a character, their hero's saga.
+-- ============================================================================================================
+create table if not exists public.moment_polls (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  status      text not null default 'open' check (status in ('open', 'closed')),
+  options     jsonb not null default '[]'::jsonb check (jsonb_typeof(options) = 'array' and length(options::text) <= 20000),
+  winner      jsonb check (winner is null or (jsonb_typeof(winner) = 'object' and length(winner::text) <= 2000)),
+  session_id  uuid references public.sessions(id) on delete set null,
+  recapped    boolean not null default false,
+  opened_at   timestamptz not null default now(),
+  closed_at   timestamptz
+);
+create index if not exists moment_polls_camp_idx on public.moment_polls(campaign_id, opened_at desc);
+alter table public.moment_polls enable row level security;
+revoke all on public.moment_polls from anon;
+drop policy if exists "party reads" on public.moment_polls;
+drop policy if exists "DM writes" on public.moment_polls;
+create policy "party reads" on public.moment_polls for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "DM writes" on public.moment_polls for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.moment_votes (
+  poll_id      uuid not null references public.moment_polls(id) on delete cascade,
+  user_id      uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  option_id    text check (option_id is null or length(option_id) <= 40),
+  written      text check (written is null or length(written) <= 300),
+  character_id uuid references public.characters(id) on delete set null,
+  at           timestamptz not null default now(),
+  primary key (poll_id, user_id),
+  check (option_id is not null or written is not null)
+);
+alter table public.moment_votes enable row level security;
+revoke all on public.moment_votes from anon;
+revoke insert, update on public.moment_votes from authenticated;
+drop policy if exists "own vote, or the DM" on public.moment_votes;
+create policy "own vote, or the DM" on public.moment_votes for select to authenticated using (user_id = auth.uid() or public.is_admin());
+
+-- options: [{ id, text, character_id?, kind? }], up to 12
+create or replace function public.moment_open(c uuid, opts jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare pid uuid; clean jsonb;
+begin
+  if not public.is_admin() then raise exception 'Only the DM opens the vote'; end if;
+  if not exists (select 1 from public.campaigns where id = c) then raise exception 'No such campaign'; end if;
+  if exists (select 1 from public.moment_polls where campaign_id = c and status = 'open') then raise exception 'A vote is already open: close it first'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', left(coalesce(nullif(o->>'id', ''), md5(random()::text)), 40), 'text', left(trim(o->>'text'), 300),
+    'character_id', case when (o->>'character_id') ~ '^[0-9a-f-]{36}$' then o->>'character_id' end, 'kind', left(coalesce(o->>'kind', ''), 20)) order by n), '[]'::jsonb)
+    into clean from jsonb_array_elements(case when jsonb_typeof(opts) = 'array' then opts else '[]'::jsonb end) with ordinality as x(o, n)
+    where n <= 12 and length(trim(coalesce(o->>'text', ''))) > 0;
+  insert into public.moment_polls (campaign_id, options) values (c, clean) returning id into pid;
+  return pid;
+end $$;
+
+create or replace function public.moment_vote(p uuid, opt text default null, written text default null, cid uuid default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare m public.moment_polls;
+begin
+  if auth.uid() is null then raise exception 'Sign in first'; end if;
+  select * into m from public.moment_polls where id = p;
+  if not found then raise exception 'That vote has gone'; end if;
+  if not (public.is_admin() or public.is_member(m.campaign_id)) then raise exception 'That isn''t your campaign'; end if;
+  if m.status <> 'open' then raise exception 'The vote has closed'; end if;
+  written := nullif(left(trim(coalesce(written, '')), 300), '');
+  if written is null and not exists (select 1 from jsonb_array_elements(m.options) o where o->>'id' = opt) then raise exception 'Pick a moment, or write one'; end if;
+  if cid is not null and not exists (select 1 from public.characters where id = cid and campaign_id = m.campaign_id) then cid := null; end if;
+  insert into public.moment_votes (poll_id, user_id, option_id, written, character_id, at)
+  values (p, auth.uid(), case when written is null then opt end, written, case when written is not null then cid end, now())
+  on conflict (poll_id, user_id) do update set option_id = excluded.option_id, written = excluded.written, character_id = excluded.character_id, at = now();
+end $$;
+
+-- close the vote: pick = 'o:<option id>' or 'w:<written text>' to choose (a tie, say); null takes the most votes
+-- (on a tie, the first listed, then the first written)
+create or replace function public.moment_close(p uuid, pick text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare m public.moment_polls; w jsonb; total int;
+begin
+  if not public.is_admin() then raise exception 'Only the DM closes the vote'; end if;
+  select * into m from public.moment_polls where id = p for update;
+  if not found then raise exception 'That vote has gone'; end if;
+  select count(*) into total from public.moment_votes where poll_id = p;
+  with t as (
+    select 'o:' || (o->>'id') as k, o->>'text' as text, nullif(o->>'character_id', '')::uuid as cid, n as ord,
+      (select count(*) from public.moment_votes v where v.poll_id = p and v.option_id = o->>'id') as votes
+    from jsonb_array_elements(m.options) with ordinality as x(o, n)
+    union all
+    select 'w:' || lower(written), min(written), (array_agg(character_id order by at) filter (where character_id is not null))[1], 1000 + extract(epoch from min(at)), count(*)
+    from public.moment_votes where poll_id = p and written is not null group by lower(written)
+  )
+  select jsonb_build_object('text', text, 'character_id', cid, 'votes', votes, 'of', total) into w from t
+  where pick is null or k = lower(pick) or k = pick
+  order by case when pick is null then votes else 0 end desc, ord limit 1;
+  update public.moment_polls set status = 'closed', closed_at = now(), winner = w where id = p;
+  return w;
+end $$;
+revoke all on function public.moment_open(uuid, jsonb), public.moment_vote(uuid, text, text, uuid), public.moment_close(uuid, text) from public, anon;
+grant execute on function public.moment_open(uuid, jsonb), public.moment_vote(uuid, text, text, uuid), public.moment_close(uuid, text) to authenticated;
+
+-- ============================================================================================================
+-- v78 (79 since v79). Which version of this file the database has (db_version). The site compares it with the version it was
+-- built for and tells the DM when this file needs running again. Bump the number with every release that changes
+-- this file.
+-- ============================================================================================================
+create or replace function public.db_version() returns int language sql immutable as $$ select 79 $$;
+revoke all on function public.db_version() from public;
+grant execute on function public.db_version() to anon, authenticated;
+
+-- ============================================================================================================
+-- Marks at the table. When the DM awards a Mark to a character in a campaign, a line goes here so the table screen
+-- can show it (with its deed) and the session's recap can list it. The party reads its own campaign's; the DM
+-- writes them. (The Mark itself stays in character_grants.)
+-- ============================================================================================================
+create table if not exists public.mark_awards (
+  id           bigint generated always as identity primary key,
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  character_id uuid references public.characters(id) on delete set null,
+  char_name    text not null default '' check (length(char_name) <= 80),
+  name         text not null check (length(trim(name)) between 1 and 120),
+  deed         text not null default '' check (length(deed) <= 300),
+  on_screen    boolean not null default true,
+  at           timestamptz not null default now()
+);
+create index if not exists mark_awards_idx on public.mark_awards(campaign_id, at desc);
+alter table public.mark_awards enable row level security;
+revoke all on public.mark_awards from anon;
+grant select, insert, update, delete on public.mark_awards to authenticated;
+drop policy if exists "marks: the party reads" on public.mark_awards;
+drop policy if exists "marks: the DM writes" on public.mark_awards;
+create policy "marks: the party reads" on public.mark_awards for select to authenticated using (public.is_admin() or public.is_member(campaign_id));
+create policy "marks: the DM writes" on public.mark_awards for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================================================================
+-- Handouts on a date. A handout can wait for a day on the campaign calendar (show_day) or for the start of the next
+-- session (show_session). It shows by itself when the calendar reaches the day, or when the DM starts a session
+-- (the new layout's Start session, or handouts_release from the Session screen).
+-- ============================================================================================================
+alter table public.handouts add column if not exists show_day int check (show_day is null or show_day between 0 and 100000000);
+alter table public.handouts add column if not exists show_session boolean not null default false;
+create or replace function public._handouts_on_day() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.handouts set shown = true, shown_at = now(), show_day = null
+    where campaign_id = new.campaign_id and not shown and show_day is not null and show_day <= new.day;
+  return new;
+end $$;
+drop trigger if exists campaign_calendar_handouts on public.campaign_calendar;
+create trigger campaign_calendar_handouts after insert or update of day on public.campaign_calendar
+  for each row execute function public._handouts_on_day();
+create or replace function public._handouts_at_session(c uuid) returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.handouts set shown = true, shown_at = now(), show_session = false
+    where campaign_id = c and not shown and show_session;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public._handouts_on_day(), public._handouts_at_session(uuid) from public, anon, authenticated;
+create or replace function public._live_session_handouts() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' or new.started_at <> old.started_at then perform public._handouts_at_session(new.campaign_id); end if;
+  return new;
+end $$;
+drop trigger if exists live_session_handouts on public.live_session;
+create trigger live_session_handouts after insert or update on public.live_session
+  for each row execute function public._live_session_handouts();
+-- the Session screen's "Start tonight" (old layout): the DM releases the handouts saved for the next session
+create or replace function public.handouts_release(c uuid) returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM does that'; end if;
+  return public._handouts_at_session(c);
+end $$;
+revoke all on function public.handouts_release(uuid) from public, anon;
+grant execute on function public.handouts_release(uuid) to authenticated;
+
+-- ============================================================================================================
+-- Your own roll tables (DM only): rumours, weather, encounters by region, tavern events. Each row has a weight and
+-- its text; text can roll on another table with [[Table name]] and roll dice with {2d6}.
+-- ============================================================================================================
+create table if not exists public.roll_tables (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null check (length(trim(name)) between 1 and 80),
+  folder     text not null default '' check (length(folder) <= 60),
+  rows       jsonb not null default '[]'::jsonb check (jsonb_typeof(rows) = 'array' and length(rows::text) <= 60000),
+  note       text not null default '' check (length(note) <= 1000),
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists roll_tables_touch on public.roll_tables;
+create trigger roll_tables_touch before update on public.roll_tables for each row execute function public.touch_updated_at();
+alter table public.roll_tables enable row level security;
+revoke all on public.roll_tables from anon;
+grant select, insert, update, delete on public.roll_tables to authenticated;
+drop policy if exists "roll tables: DM only" on public.roll_tables;
+create policy "roll tables: DM only" on public.roll_tables for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================================================================
+-- Letters between sessions. A player writes to someone in the world (an Atlas entry they know, or a name) as one of
+-- their characters, dated by the campaign calendar. The DM answers in character when they have time. Only the
+-- writer and the DM read a letter.
+-- ============================================================================================================
+create table if not exists public.letters (
+  id           uuid primary key default gen_random_uuid(),
+  campaign_id  uuid not null references public.campaigns(id) on delete cascade,
+  author_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  character_id uuid references public.characters(id) on delete set null,
+  char_name    text not null default '' check (length(char_name) <= 80),
+  to_name      text not null check (length(trim(to_name)) between 1 and 120),
+  atlas_id     uuid references public.atlas(id) on delete set null,
+  body         text not null check (length(trim(body)) between 1 and 6000),
+  sent_day     int check (sent_day is null or sent_day between 0 and 100000000),
+  reply        text check (reply is null or length(reply) <= 6000),
+  reply_from   text check (reply_from is null or length(reply_from) <= 120),
+  reply_day    int check (reply_day is null or reply_day between 0 and 100000000),
+  replied_at   timestamptz,
+  seen         boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+create index if not exists letters_idx on public.letters(campaign_id, created_at desc);
+alter table public.letters enable row level security;
+revoke all on public.letters from anon;
+grant select, insert, delete on public.letters to authenticated;
+grant update (reply, reply_from, reply_day, replied_at, seen) on public.letters to authenticated;
+drop policy if exists "letters: writer or DM reads" on public.letters;
+drop policy if exists "letters: players write their own" on public.letters;
+drop policy if exists "letters: DM answers, writer marks seen" on public.letters;
+drop policy if exists "letters: writer or DM deletes" on public.letters;
+create policy "letters: writer or DM reads" on public.letters for select to authenticated using (author_id = auth.uid() or public.is_admin());
+create policy "letters: players write their own" on public.letters for insert to authenticated with check (
+  author_id = auth.uid() and (public.is_admin() or public.is_member(campaign_id)) and reply is null and replied_at is null
+  and (character_id is null or exists (select 1 from public.characters c where c.id = character_id and c.owner_id = auth.uid())));
+create policy "letters: DM answers, writer marks seen" on public.letters for update to authenticated using (author_id = auth.uid() or public.is_admin());
+create policy "letters: writer or DM deletes" on public.letters for delete to authenticated using ((author_id = auth.uid() and reply is null) or public.is_admin());
+-- a player can only mark their answer seen; the answer itself is the DM's
+create or replace function public._letters_guard() returns trigger language plpgsql as $$
+begin
+  if not public.is_admin() and (new.reply is distinct from old.reply or new.reply_from is distinct from old.reply_from
+    or new.reply_day is distinct from old.reply_day or new.replied_at is distinct from old.replied_at) then
+    raise exception 'Only the DM answers letters';
+  end if;
+  return new;
+end $$;
+drop trigger if exists letters_guard on public.letters;
+create trigger letters_guard before update on public.letters for each row execute function public._letters_guard();
+
+-- ============================================================================================================
+-- Rival parties. NPC adventuring parties on the guild board, per campaign. As the calendar moves (rivals_tick, run
+-- by a trigger on campaign_calendar), a rival takes a posted contract the party has left past its due day, or one
+-- that has sat on the board longer than the rival's patience, if it's within the rival's tier. Rivals also do work
+-- off the board (one job at their own colour every `pace` days) and climb the Guild tiers by the Charter's counts:
+-- 10 Green for Tier 4, 20 Blue for Tier 3, 15 Red and 1 Black for Tier 2. The party sees the rivals the DM shows.
+-- ============================================================================================================
+create table if not exists public.rival_parties (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text not null check (length(trim(name)) between 1 and 80),
+  members     text not null default '' check (length(members) <= 1000),
+  about       text not null default '' check (length(about) <= 2000),
+  tier        int not null default 5 check (tier between 1 and 5),
+  counts      jsonb not null default '{}'::jsonb check (jsonb_typeof(counts) = 'object' and length(counts::text) <= 400),
+  patience    int not null default 10 check (patience between 1 and 365),
+  pace        int not null default 7 check (pace between 0 and 365),
+  last_day    int,
+  shown       boolean not null default true,
+  active      boolean not null default true,
+  log         jsonb not null default '[]'::jsonb check (jsonb_typeof(log) = 'array' and length(log::text) <= 30000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists rival_parties_idx on public.rival_parties(campaign_id);
+drop trigger if exists rival_parties_touch on public.rival_parties;
+create trigger rival_parties_touch before update on public.rival_parties for each row execute function public.touch_updated_at();
+alter table public.rival_parties enable row level security;
+revoke all on public.rival_parties from anon;
+grant select, insert, update, delete on public.rival_parties to authenticated;
+drop policy if exists "rivals: the party sees the shown ones" on public.rival_parties;
+drop policy if exists "rivals: DM keeps them" on public.rival_parties;
+create policy "rivals: the party sees the shown ones" on public.rival_parties for select to authenticated using (public.is_admin() or (shown and public.is_member(campaign_id)));
+create policy "rivals: DM keeps them" on public.rival_parties for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+alter table public.contracts add column if not exists rival_id uuid references public.rival_parties(id) on delete set null;
+alter table public.contracts add column if not exists posted_day int check (posted_day is null or posted_day between 0 and 100000000);
+alter table public.contracts drop constraint if exists contracts_status_check;
+alter table public.contracts add constraint contracts_status_check check (status in ('draft', 'open', 'taken', 'done', 'failed', 'withdrawn', 'rival'));
+-- the board day a contract went up, for the rivals' patience
+create or replace function public._contracts_posted_day() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'open' and (tg_op = 'INSERT' or old.status is distinct from 'open') and new.posted_day is null then
+    select day into new.posted_day from public.campaign_calendar where campaign_id = new.campaign_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists contracts_posted_day on public.contracts;
+create trigger contracts_posted_day before insert or update of status on public.contracts for each row execute function public._contracts_posted_day();
+
+-- the tier a rival reaches with these counts (the Charter's promotion counts; Tier 1 is never counted towards)
+create or replace function public._rival_tier(t int, k jsonb) returns int language plpgsql immutable as $$
+declare g int := coalesce((k->>'5')::int, 0); b int := coalesce((k->>'4')::int, 0); r int := coalesce((k->>'3')::int, 0); x int := coalesce((k->>'2')::int, 0);
+begin
+  if t = 5 and g >= 10 then t := 4; end if;
+  if t = 4 and b >= 20 then t := 3; end if;
+  if t = 3 and r >= 15 and x >= 1 then t := 2; end if;
+  return t;
+end $$;
+
+create or replace function public._rivals_tick(c uuid, today int) returns int
+language plpgsql security definer set search_path = public as $$
+declare rv public.rival_parties; k public.contracts; n int := 0; jobs int; ct int; t2 int; kk jsonb;
+begin
+  if today is null then return 0; end if;
+  -- off the board: one job at the rival's own colour every `pace` days
+  for rv in select * from public.rival_parties where campaign_id = c and active order by created_at loop
+    if rv.last_day is null then update public.rival_parties set last_day = today where id = rv.id; continue; end if;
+    if rv.pace > 0 and today > rv.last_day then
+      jobs := (today - rv.last_day) / rv.pace;
+      if jobs > 0 then
+        kk := jsonb_set(rv.counts, array[rv.tier::text], to_jsonb(coalesce((rv.counts->>rv.tier::text)::int, 0) + least(jobs, 50)));
+        t2 := public._rival_tier(rv.tier, kk);
+        update public.rival_parties set counts = kk, tier = t2, last_day = rv.last_day + jobs * rv.pace,
+          log = (case when t2 <> rv.tier then log || jsonb_build_array(jsonb_build_object('day', today, 'text', 'Promoted to Tier ' || t2)) else log end)
+          where id = rv.id;
+      end if;
+    end if;
+  end loop;
+  -- on the board: contracts left too long go to a rival that may take them (the lowest-ranked one first)
+  for k in select * from public.contracts where campaign_id = c and status = 'open'
+      and ((due_day is not null and due_day < today) or (posted_day is not null and today - posted_day >= 1)) order by created_at loop
+    select * into rv from public.rival_parties r where r.campaign_id = c and r.active
+      and (k.tier is null or k.tier >= r.tier)
+      and ((k.due_day is not null and k.due_day < today) or (k.posted_day is not null and today - k.posted_day >= r.patience))
+      order by r.tier desc, random() limit 1;
+    if not found then continue; end if;
+    update public.contracts set status = 'rival', rival_id = rv.id, closed_at = now() where id = k.id;
+    ct := coalesce(k.tier, rv.tier);
+    if ct between 1 and 5 then
+      kk := jsonb_set(rv.counts, array[ct::text], to_jsonb(coalesce((rv.counts->>ct::text)::int, 0) + 1));
+    else kk := rv.counts; end if;
+    t2 := public._rival_tier(rv.tier, kk);
+    update public.rival_parties set counts = kk, tier = t2,
+      log = log || jsonb_build_array(jsonb_build_object('day', today, 'text', 'Took ' || k.title)) ||
+        (case when t2 <> rv.tier then jsonb_build_array(jsonb_build_object('day', today, 'text', 'Promoted to Tier ' || t2)) else '[]'::jsonb end)
+      where id = rv.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public._rivals_tick(uuid, int), public._rival_tier(int, jsonb), public._contracts_posted_day() from public, anon, authenticated;
+create or replace function public._calendar_rivals() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._rivals_tick(new.campaign_id, new.day);
+  return new;
+end $$;
+drop trigger if exists campaign_calendar_rivals on public.campaign_calendar;
+create trigger campaign_calendar_rivals after insert or update of day on public.campaign_calendar
+  for each row execute function public._calendar_rivals();
+-- the DM can run it by hand (after adding a rival, say)
+create or replace function public.rivals_tick(c uuid) returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only the DM does that'; end if;
+  return public._rivals_tick(c, (select day from public.campaign_calendar where campaign_id = c));
+end $$;
+revoke all on function public.rivals_tick(uuid) from public, anon;
+grant execute on function public.rivals_tick(uuid) to authenticated;
+
+-- ============================================================================================================
+-- The one-shot shelf (DM only). Each pack is a ready-to-run one-shot: its story for the DM, the people and places,
+-- quests, handouts and pregens. Packs live here, not in the site's files, so the lore in them stays private.
+-- Run it makes a campaign (or uses one) with the pack's quests and handouts hidden and its pregens as the DM's own
+-- characters, ready to hand to players; oneshot_runs remembers what each run made so it can be cleared.
+-- ============================================================================================================
+create table if not exists public.oneshot_packs (
+  id         uuid primary key default gen_random_uuid(),
+  key        text unique check (key is null or key ~ '^[a-z0-9-]{1,60}$'),
+  name       text not null check (length(trim(name)) between 1 and 120),
+  data       jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and length(data::text) <= 400000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+drop trigger if exists oneshot_packs_touch on public.oneshot_packs;
+create trigger oneshot_packs_touch before update on public.oneshot_packs for each row execute function public.touch_updated_at();
+create table if not exists public.oneshot_runs (
+  id          uuid primary key default gen_random_uuid(),
+  pack_id     uuid references public.oneshot_packs(id) on delete set null,
+  pack_name   text not null default '' check (length(pack_name) <= 120),
+  campaign_id uuid references public.campaigns(id) on delete set null,
+  made        jsonb not null default '{}'::jsonb check (jsonb_typeof(made) = 'object' and length(made::text) <= 20000),
+  new_camp    boolean not null default false,
+  at          timestamptz not null default now()
+);
+alter table public.oneshot_packs enable row level security;
+alter table public.oneshot_runs enable row level security;
+revoke all on public.oneshot_packs, public.oneshot_runs from anon;
+grant select, insert, update, delete on public.oneshot_packs, public.oneshot_runs to authenticated;
+drop policy if exists "one-shots: DM only" on public.oneshot_packs;
+drop policy if exists "one-shot runs: DM only" on public.oneshot_runs;
+create policy "one-shots: DM only" on public.oneshot_packs for all to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "one-shot runs: DM only" on public.oneshot_runs for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================================================================
+-- v79. Faction clocks: progress clocks for factions, threats and projects. A clock has a number of segments; the DM
+-- fills them by hand, or sets it to tick by itself every so many days as the campaign calendar moves. Each change is
+-- logged, and `seen` keeps how full it was when the DM last looked, so the site can say what moved. Only the DM reads
+-- the table (what happens when a clock fills is a secret); players see the clocks the DM shows through clocks_shown.
+-- ============================================================================================================
+create table if not exists public.faction_clocks (
+  id          uuid primary key default gen_random_uuid(),
+  campaign_id uuid not null references public.campaigns(id) on delete cascade,
+  name        text not null check (length(trim(name)) between 1 and 120),
+  kind        text not null default 'faction' check (kind in ('faction', 'threat', 'project')),
+  faction_id  uuid references public.atlas(id) on delete set null,
+  segments    int not null default 6 check (segments between 2 and 24),
+  filled      int not null default 0,
+  every_days  int not null default 0 check (every_days between 0 and 3650),
+  step        int not null default 1 check (step between 1 and 12),
+  last_day    int,
+  seen        int not null default 0,
+  full_day    int,
+  when_full   text not null default '' check (length(when_full) <= 2000),
+  note        text not null default '' check (length(note) <= 2000),
+  shown       boolean not null default false,
+  active      boolean not null default true,
+  log         jsonb not null default '[]'::jsonb check (jsonb_typeof(log) = 'array' and length(log::text) <= 20000),
+  sort        int not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  check (filled between 0 and segments)
+);
+create index if not exists faction_clocks_idx on public.faction_clocks(campaign_id, sort);
+alter table public.faction_clocks enable row level security;
+revoke all on public.faction_clocks from anon;
+grant select, insert, update, delete on public.faction_clocks to authenticated;
+drop policy if exists "clocks: DM only" on public.faction_clocks;
+create policy "clocks: DM only" on public.faction_clocks for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- the calendar moved: clocks that tick by themselves fill one step for every `every_days` that passed
+create or replace function public._clocks_tick(c uuid, today int) returns int
+language plpgsql security definer set search_path = public as $$
+declare k public.faction_clocks; n int; nf int; moved int := 0;
+begin
+  if today is null then return 0; end if;
+  for k in select * from public.faction_clocks where campaign_id = c and active and every_days > 0 loop
+    if k.last_day is null or today < k.last_day then
+      update public.faction_clocks set last_day = today where id = k.id; continue;
+    end if;
+    n := (today - k.last_day) / k.every_days;
+    if n <= 0 then continue; end if;
+    if k.filled >= k.segments then update public.faction_clocks set last_day = k.last_day + n * k.every_days where id = k.id; continue; end if;
+    nf := least(k.segments, k.filled + n * k.step);
+    update public.faction_clocks set filled = nf, last_day = k.last_day + n * k.every_days,
+      full_day = case when nf >= k.segments and k.full_day is null then today else full_day end,
+      log = (select coalesce(jsonb_agg(e order by o), '[]'::jsonb) from (
+               select e, o from jsonb_array_elements(k.log || jsonb_build_array(jsonb_build_object('day', today, 'at', now(), 'from', k.filled, 'to', nf, 'why', 'Time passed')))
+               with ordinality as t(e, o) order by o desc limit 40) z),
+      updated_at = now()
+    where id = k.id;
+    moved := moved + 1;
+  end loop;
+  return moved;
+end $$;
+revoke all on function public._clocks_tick(uuid, int) from public, anon, authenticated;
+create or replace function public._calendar_clocks() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._clocks_tick(new.campaign_id, new.day);
+  return new;
+end $$;
+revoke all on function public._calendar_clocks() from public, anon, authenticated;
+drop trigger if exists campaign_calendar_clocks on public.campaign_calendar;
+create trigger campaign_calendar_clocks after insert or update of day on public.campaign_calendar
+  for each row execute function public._calendar_clocks();
+
+-- what the players may see: shown clocks, without the DM's notes or what happens when they fill
+create or replace function public.clocks_shown(c uuid) returns table (id uuid, name text, kind text, faction text, segments int, filled int)
+language sql stable security definer set search_path = public as $$
+  select k.id, k.name, k.kind, a.name, k.segments, k.filled
+  from public.faction_clocks k left join public.atlas a on a.id = k.faction_id and a.revealed
+  where k.campaign_id = c and k.shown and (public.is_admin() or public.is_member(c))
+  order by k.sort, k.created_at
+$$;
+revoke all on function public.clocks_shown(uuid) from public, anon;
+grant execute on function public.clocks_shown(uuid) to authenticated;
+
+-- ============================================================================================================
+-- v79. Player tracker (DM only): the DM's own list of hooks for each character in a campaign (threads to pull for
+-- that player), with a note. The rest of the tracker (unspent rewards, last spotlight) is worked out from the
+-- characters, rolls, Marks and handouts the DM can already read.
+-- ============================================================================================================
+create table if not exists public.player_hooks (
+  character_id uuid primary key references public.characters(id) on delete cascade,
+  campaign_id  uuid references public.campaigns(id) on delete cascade,
+  hooks        jsonb not null default '[]'::jsonb check (jsonb_typeof(hooks) = 'array' and length(hooks::text) <= 20000),
+  note         text not null default '' check (length(note) <= 4000),
+  updated_at   timestamptz not null default now()
+);
+alter table public.player_hooks enable row level security;
+revoke all on public.player_hooks from anon;
+grant select, insert, update, delete on public.player_hooks to authenticated;
+drop policy if exists "player hooks: DM only" on public.player_hooks;
+create policy "player hooks: DM only" on public.player_hooks for all to authenticated using (public.is_admin()) with check (public.is_admin());
