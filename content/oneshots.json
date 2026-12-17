@@ -1,0 +1,1518 @@
+{
+ "format": "handbook-oneshots",
+ "version": 1,
+ "packs": [
+  {
+   "key": "drowned-bell",
+   "name": "The Drowned Bell",
+   "tagline": "At every low tide, a bell rings from under the sea.",
+   "level": "Low (about 3 to 5)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Coastal mystery with a ghost story's chill",
+   "featuring": "",
+   "summary": "The fishing village of Kelloway lost its chapel to the sea forty years ago. Now, at every low tide, the old bell rings from under the water, and each time it rings a villager walks into the surf and doesn't come back. The party learns the chapel was not lost to a storm: it was scuttled by smugglers who drowned the priest who threatened to expose them. One of those smugglers is now the village's beloved harbourmaster.",
+   "dm": "The bell is rung by the drowned priest, Father Aubrey, who cannot rest until the truth is spoken aloud in Kelloway. The walkers are not chosen at random: each is a child or grandchild of one of the four smugglers. Three of the smugglers are dead. The fourth, Harbourmaster Ewan Tregar, is alive, and he knows exactly why the bell rings. He has been quietly trying to keep his own granddaughter, Merryn, indoors at low tide. The ghost is not evil; it is a debt being collected. It stops if Tregar confesses publicly, or if the bell is raised and the priest's bones are buried on land with his name said over them.",
+   "hook": "A widow in Kelloway writes to the nearest town offering every coin the village can raise to anyone who can stop the bell. Her son walked into the sea three days ago. The letter arrives on the day the party passes through, and low tide is tonight.",
+   "acts": [
+    {
+     "title": "Act one: the tide goes out",
+     "body": "Kelloway is grey stone, nets and gulls. People are frightened and close-mouthed.\n\n- The widow, **Jenna Hale**, tells them the walkers looked asleep, smiling, and could not be held back.\n- At low tide the bell rings, slow and muffled. Anyone with a link to the old smugglers starts walking. Let the party physically stop someone: it should feel like holding back a sleepwalker who is very strong.\n- **Harbourmaster Tregar** organises the watch with real energy and is very keen that no one dives near the old chapel rocks. *Too dangerous. Currents.*"
+    },
+    {
+     "title": "Act two: what the sea keeps",
+     "body": "Daylight work: the parish register, the old men at the tavern, the chapel rocks at slack water.\n\n- **The register** has a gap: the last forty years of burials are in a new hand, and the old priest's death is recorded as 'lost with the chapel' with no body.\n- **The tavern** remembers four men who grew rich very fast the winter the chapel fell. Three are named; the fourth name is always skipped.\n- **The dive.** The chapel lies in ten fathoms off the rocks. The bell hangs in its tower still. Inside, a skeleton is chained to the altar rail. Whatever guards the wreck (pick creatures from the bestiary that suit your party's level) does not like visitors.\n- A ring on the skeleton's finger is engraved *A.*, and a smuggler's tally is scratched into the pew beside it."
+    },
+    {
+     "title": "Act three: the last low tide",
+     "body": "Tonight's tide is the lowest of the year, and Merryn Tregar is next. Tregar will lock her in, and when that fails he will try to drag her away from the shore himself.\n\nThe party can confront Tregar, raise the bell or the bones, or both. If Tregar confesses in front of the village, the bell rings once more, softly, and stops. If he refuses, Father Aubrey rises as a drowned shape in the surf and takes Merryn's hand, and the party has to choose how far to go to stop him."
+    }
+   ],
+   "people": [
+    {
+     "name": "Ewan Tregar",
+     "role": "Harbourmaster, the last smuggler",
+     "atlas": true,
+     "look": "Seventy, broad, salt-white beard, a voice used to shouting over wind.",
+     "notes": "Loved, capable, generous to widows. He has spent forty years being a good man to make up for one night. He will lie to protect Merryn, but he will not let anyone else die for him if pushed."
+    },
+    {
+     "name": "Father Aubrey",
+     "role": "The drowned priest",
+     "atlas": true,
+     "look": "Seen only as a shape in the water: a cassock, weed for hair, a lantern that burns green.",
+     "notes": "Not cruel. Patient. He wants his name said and the truth told."
+    },
+    {
+     "name": "Jenna Hale",
+     "role": "Widow, who sent for help",
+     "look": "Thin, fierce, red-eyed.",
+     "notes": "Her husband was a smuggler's son. She doesn't know it."
+    },
+    {
+     "name": "Merryn Tregar",
+     "role": "Tregar's granddaughter, twelve",
+     "look": "Barefoot, freckled, always in the boats.",
+     "notes": "Knows her grandfather is frightened of the sea and doesn't know why."
+    }
+   ],
+   "places": [
+    {
+     "name": "Kelloway",
+     "look": "A single street down to a stone harbour, cottages with blue doors, drying nets everywhere.",
+     "notes": "The chapel stood on the rocks at the harbour mouth. The new chapel, up the hill, was paid for by Tregar."
+    },
+    {
+     "name": "The drowned chapel",
+     "look": "A squat stone chapel on its side in green water, the bell tower intact, fish in the nave.",
+     "notes": "Air pocket in the belfry. The altar rail holds Aubrey's chain."
+    }
+   ],
+   "details": [
+    {
+     "where": "Kelloway",
+     "items": [
+      "Every door has a knotted rope hung on it: an old charm against drowning.",
+      "The new chapel's bell has never been rung. Tregar won't allow it.",
+      "Children play a skipping game: 'one for the bell and two for the sea'."
+     ]
+    },
+    {
+     "where": "The wreck",
+     "items": [
+      "Smuggled brandy casks still sealed in the crypt.",
+      "A lantern in the belfry that is somehow lit.",
+      "Aubrey's prayer book, swollen, with one page legible: the four names."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Silence the bell",
+     "summary": "Every low tide the drowned bell rings and someone walks into the sea. Stop it.",
+     "objectives": [
+      "Hear the widow out",
+      "Stand watch at low tide",
+      "Find out what the bell wants"
+     ],
+     "hidden": [
+      "Find the priest's bones",
+      "Learn who drowned him",
+      "Bring the truth to the village"
+     ],
+     "note": "Tregar confessing in public, or Aubrey's bones buried with his name said, ends it."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The prayer book page",
+     "when": "later",
+     "body": "*Lord, I have told them I will speak on Sunday. Pascoe, Hendy, Rowe and Tregar. If I am not in the pulpit, look for me in the sea.*\n\n*A.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "Tregar confesses",
+     "body": "The bell rings once and stops. The village is split: some forgive, some never will. Tregar gives his fortune to the walkers' families."
+    },
+    {
+     "title": "The bones are raised",
+     "body": "Aubrey is buried on land and the walking ends, but Tregar's secret stays hidden unless the party tells it. They'll have to decide whether that's justice."
+    },
+    {
+     "title": "Merryn walks",
+     "body": "If no one stops it, Merryn goes into the sea. Tregar follows her in. The bell never rings again."
+    }
+   ],
+   "after": [
+    {
+     "title": "The brandy",
+     "body": "Forty-year-old smuggled brandy is worth a fortune to the right buyer, and the smugglers' old contacts may still want it."
+    },
+    {
+     "title": "A grateful village",
+     "body": "Kelloway's boats will carry the party anywhere along the coast, free, for as long as Jenna Hale lives."
+    }
+   ],
+   "notes": "Run the walkers like a slow horror: calm, smiling, unstoppable without real effort."
+  },
+  {
+   "key": "snowbound-inn",
+   "name": "Snowbound at the Lantern Inn",
+   "tagline": "A blizzard, a locked inn, and a body in the cellar by morning.",
+   "level": "Any",
+   "players": "3 to 6",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Fireside whodunnit",
+   "featuring": "",
+   "summary": "A blizzard traps the party in the Lantern Inn, high on a mountain pass, with six other travellers. In the night the toll-collector of the pass is found dead in the cellar. No one can leave and no one can get in. One of the guests did it, and by the second night they may need to do it again.",
+   "dm": "The killer is **Sister Brannagh**, a travelling healer, who is really the toll-collector's abandoned wife. He sold her into indenture twenty years ago and kept her dowry. She learned he would be here and came to see if he remembered her. He didn't. She poisoned his wine with nightshade from her own kit and carried him to the cellar to make it look like a fall. Her mistake: she used the last of her nightshade, and her kit's empty slot is visible to anyone who checks. Everyone else has a secret too, which makes them all look guilty. The merchant is smuggling, the young couple are eloping, the soldier is a deserter, and the innkeeper owes the dead man money.",
+   "hook": "The party is crossing the pass when the storm comes in. The Lantern Inn's lamp is the only light for miles. Inside: a fire, stew, six strangers, and a toll-collector checking everyone's papers with obvious pleasure.",
+   "acts": [
+    {
+     "title": "Act one: the evening",
+     "body": "Let the party meet everyone over supper. **Collector Pell** is rude to each guest in turn, and each one has a reason to hate him. Give every guest one moment with him the party can witness or overhear.\n\nIn the small hours, a scream: the innkeeper's boy has found Pell at the foot of the cellar stairs."
+    },
+    {
+     "title": "Act two: the investigation",
+     "body": "The snow is head-high. No one leaves. The guests look to the party.\n\n- **The body** smells faintly bitter. A wine cup in his room has a dark residue. His neck isn't broken: the fall came after death.\n- **The papers** in Pell's satchel include a ledger of bribes, an IOU from the innkeeper, a warrant for a deserter, and a yellowed indenture contract with a woman's name: *Brannagh Pell*.\n- **The guests' secrets** come out one by one under questioning. Each one is a red herring with real consequences.\n- Brannagh helps with the body, offers remedies, and steers suspicion gently toward the deserter."
+    },
+    {
+     "title": "Act three: the second night",
+     "body": "The deserter is about to be lynched by the merchant and the innkeeper. Brannagh says nothing. If the party hasn't solved it, the soldier dies, or a second guest who worked it out is found poisoned with something else from her kit.\n\nThe accusation scene: gather everyone by the fire. Brannagh will confess if shown the indenture and the empty slot in her kit. She will ask the party what they would have done."
+    }
+   ],
+   "people": [
+    {
+     "name": "Collector Pell",
+     "role": "The victim, toll-collector of the pass",
+     "look": "Thin, fussy, ink-stained fingers, a chain of office.",
+     "notes": "Petty, greedy, takes bribes, enjoys power over travellers."
+    },
+    {
+     "name": "Sister Brannagh",
+     "role": "Travelling healer, the killer",
+     "atlas": true,
+     "look": "Fifties, grey robes, gentle hands, a healer's leather kit.",
+     "notes": "Kind to everyone else, genuinely. Twenty years of bitterness, one night of revenge. Will not let an innocent hang if the party presses her conscience."
+    },
+    {
+     "name": "Corporal Davin Ash",
+     "role": "A soldier on the road",
+     "look": "Young, hollow-eyed, mud-caked boots.",
+     "notes": "A deserter after a massacre he refused to join. Pell recognised him."
+    },
+    {
+     "name": "Mistress Odell",
+     "role": "Wool merchant",
+     "look": "Broad, loud, rings on every finger.",
+     "notes": "Smuggling silver in her wool bales; Pell demanded a cut."
+    },
+    {
+     "name": "Tam and Elsie",
+     "role": "A young couple",
+     "look": "Barely twenty, nervous, holding hands under the table.",
+     "notes": "Eloping; her father is a lord who'd pay Pell well to know where she is."
+    },
+    {
+     "name": "Innkeeper Rusk",
+     "role": "Owner of the Lantern",
+     "look": "Big, slow-spoken, a limp.",
+     "notes": "Owes Pell more than the inn is worth."
+    }
+   ],
+   "places": [
+    {
+     "name": "The Lantern Inn",
+     "look": "Stone walls, one long common room, a huge hearth, six small rooms upstairs, a cellar of barrels and ice.",
+     "notes": "The great lamp over the door is lit every night of winter, by law."
+    }
+   ],
+   "details": [
+    {
+     "where": "The inn",
+     "items": [
+      "Snow presses against the shutters; the upper windows are the only way out, onto drifts.",
+      "The innkeeper's boy keeps a tally of guests on a slate by the door.",
+      "Pell's room has the only lock; he paid extra for it."
+     ]
+    },
+    {
+     "where": "Clues",
+     "items": [
+      "The wine cup's bitter residue.",
+      "Brannagh's kit: every herb labelled, one slot empty, labelled 'belladonna'.",
+      "Mud on the cellar stairs that doesn't match Pell's boots but does match the healer's."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Who killed the collector?",
+     "summary": "Collector Pell is dead in the cellar and the snow won't let anyone leave. Find the killer before it happens again.",
+     "objectives": [
+      "Examine the body",
+      "Question every guest",
+      "Name the killer"
+     ],
+     "hidden": [
+      "Find the indenture contract",
+      "Find the empty slot in the healer's kit"
+     ],
+     "note": "Sister Brannagh, Pell's wife, with nightshade."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "An old contract",
+     "when": "later",
+     "body": "*Let it be known that Brannagh Pell, wife of the undersigned, is bound in service to the Dyers of Holloway for a term of twenty years, her dowry held in trust by her husband.*\n\n*Signed: Aldous Pell.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "The truth comes out",
+     "body": "Brannagh confesses. The guests argue about what to do with her until the snow clears. The party decides."
+    },
+    {
+     "title": "The wrong one hangs",
+     "body": "If the deserter is blamed, Brannagh slips away when the pass opens. Years later, the party may hear of a healer with a guilty conscience."
+    },
+    {
+     "title": "Mercy",
+     "body": "If the party lets her go, she leaves them her kit and a list of names: others Pell sold."
+    }
+   ],
+   "after": [
+    {
+     "title": "The ledger",
+     "body": "Pell's ledger of bribes names officials all down the pass. Someone will want it back."
+    },
+    {
+     "title": "The eloping pair",
+     "body": "Elsie's father is a lord with a long reach, and he'll know who helped them."
+    }
+   ],
+   "notes": "Give each guest a clear tell when lying so the party can feel clever. Keep combat optional: a brawl over the deserter at most."
+  },
+  {
+   "key": "pale-orchard",
+   "name": "The Pale Orchard",
+   "tagline": "The apples this year have faces.",
+   "level": "Low to middling (about 3 to 7)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Fey folk tale, eerie and sweet",
+   "featuring": "",
+   "summary": "The village of Applecombe made a bargain with the fey of the old wood: a perfect harvest every year, in return for one thing the village would not miss. Fifty years on, nobody remembers what they promised. This autumn the apples have faces, people who eat them forget their own names, and the fey have come to collect.",
+   "dm": "The bargain was struck by the village's founder, Old Mother Wren, with the **Lady of Thorns**: a perfect harvest for fifty years in return for 'the name of every child born under the orchard's boughs'. Wren thought it meant nothing. It meant the children's true names, and with them their memories, which the Lady now harvests through the apples. The faces on the apples are the villagers' own. The bargain can be broken by giving the Lady something she values more (a true name freely given, a song no one has heard, a promise kept), by outwitting her in a riddle, or by burning the orchard, which ends the bargain and the village's prosperity for good.",
+   "hook": "A cart of Applecombe's famous apples arrives at a market the party is visiting. A child bites one, then can't remember her mother. The carter, horrified, begs the party to come back with him.",
+   "acts": [
+    {
+     "title": "Act one: Applecombe",
+     "body": "A gold and red village drowned in orchards. Half the people seem dazed; a few have forgotten whole years.\n\n- **The faces**: each apple shows a tiny, sleeping face. Villagers recognise them as themselves.\n- **Old Mother Wren's granddaughter**, **Hester**, keeps her grandmother's diary and knows a bargain was made, but not its terms.\n- At dusk, music from the wood. Anyone who follows it ends up in the orchard at midnight."
+    },
+    {
+     "title": "Act two: the midnight orchard",
+     "body": "Under the moon the orchard changes: the trees are taller, pale, the grass silver. Fey servants pick apples into baskets of woven hair.\n\n- **The Lady's steward**, a courteous hare-headed fey named **Mallow**, explains the bargain to anyone polite. To anyone rude, he sets the hounds loose (pick creatures from the bestiary that suit your party's level).\n- The baskets are going to the Lady's hall under the hill. Following them is the way in."
+    },
+    {
+     "title": "Act three: the hall under the hill",
+     "body": "A banquet hall of roots and lanterns. The Lady of Thorns sits on a throne of briars, eating an apple with Hester's face.\n\nShe is delighted by visitors. She will bargain, riddle or fight. Every deal must be exact: she keeps the letter of every word. Let the players feel how dangerous a careless sentence is."
+    }
+   ],
+   "people": [
+    {
+     "name": "The Lady of Thorns",
+     "role": "Fey noble",
+     "atlas": true,
+     "look": "Tall, crowned in briars, a gown of falling leaves, eyes like dark honey.",
+     "notes": "Charming, playful, utterly bound by her word. She doesn't think she's cruel; a bargain is a bargain."
+    },
+    {
+     "name": "Mallow",
+     "role": "The Lady's steward",
+     "look": "A man's body in green velvet with a hare's head; spectacles.",
+     "notes": "Fussy, fair, secretly tired of the Lady's games. Can be won over."
+    },
+    {
+     "name": "Hester Wren",
+     "role": "Granddaughter of the founder",
+     "atlas": true,
+     "look": "Forty, brisk, flour on her apron.",
+     "notes": "Feels responsible. Will offer her own name to save the village if no one stops her."
+    }
+   ],
+   "places": [
+    {
+     "name": "Applecombe",
+     "look": "Thatched cottages, cider presses, orchards on every slope.",
+     "notes": "Everything is a little too perfect: no blight, no wasps, no windfalls."
+    },
+    {
+     "name": "The hall under the hill",
+     "look": "A vast root-roofed hall lit by lanterns of trapped fireflies, a long table of fruit no one should eat.",
+     "notes": "Time runs oddly: an hour here may be a night outside."
+    }
+   ],
+   "details": [
+    {
+     "where": "Applecombe",
+     "items": [
+      "A dog that has forgotten its own master.",
+      "A wedding planned for tomorrow where the groom no longer remembers the bride.",
+      "Wren's diary: 'She asked for so little. Names. We have so many.'"
+     ]
+    },
+    {
+     "where": "The hall",
+     "items": [
+      "Anyone who eats the fey food must stay until the next feast.",
+      "A harpist with no face plays a song the party half remembers.",
+      "A cage of songbirds, each one a stolen name."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Break the bargain",
+     "summary": "Applecombe's apples are stealing its people's names. Find what was promised and undo it.",
+     "objectives": [
+      "Find out what the village promised",
+      "Reach the Lady of Thorns"
+     ],
+     "hidden": [
+      "Free the stolen names",
+      "Strike a better bargain"
+     ],
+     "note": "Options: a greater gift, a riddle, or burning the orchard."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "Old Mother Wren's diary",
+     "when": "later",
+     "body": "*Midsummer. She came to me in the orchard and asked only for the names of the children born beneath the boughs. Not the children. The names. I said yes. What is a name to a harvest like that?*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "A better bargain",
+     "body": "The names are returned. Applecombe keeps a smaller harvest. The party owes or is owed a fey favour."
+    },
+    {
+     "title": "The orchard burns",
+     "body": "The names fly free as birds, the bargain dies, and Applecombe's luck dies with it. The Lady will remember who held the torch."
+    },
+    {
+     "title": "Hester's sacrifice",
+     "body": "If no one stops her, Hester gives her own true name. The village is saved and she becomes a stranger in her own house."
+    }
+   ],
+   "after": [
+    {
+     "title": "A fey debt",
+     "body": "The Lady always collects, and always exactly what was promised."
+    },
+    {
+     "title": "Mallow's letter",
+     "body": "If the party was kind to the steward, a letter arrives months later asking for help escaping the Lady's service."
+    }
+   ],
+   "notes": "Every fey speaks precisely. Write down exactly what the players promise."
+  },
+  {
+   "key": "gilded-scale-heist",
+   "name": "Heist at the Gilded Scale",
+   "tagline": "A masked ball, a moneylender's vault, and one night to empty it.",
+   "level": "Middling (about 5 to 9)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Swashbuckling heist",
+   "featuring": "",
+   "summary": "Lord Corvin Vell, the city's richest moneylender, holds a masked ball every midwinter in his townhouse, the Gilded Scale. Under the ballroom sits his vault, and in it the debt ledgers that keep half the city in his pocket. A client hires the party to steal the ledgers during the ball. Planning, disguises, a vault with three locks, and a double-cross.",
+   "dm": "The client, **Madame Ysolde Marr**, says she wants the ledgers burned to free the city's debtors. In fact she wants them to replace Vell as the city's blackmailer. Vell suspects a theft and has hired a thief-taker, **Captain Rook**, who is at the ball in a fox mask. The vault needs three things: Vell's signet ring (on his hand all night), the word spoken at the door (changes nightly; Vell's steward knows it), and the weight of gold on the scale-lock to balance (a puzzle: put the right amount on the pan). Inside: the ledgers, a fortune in coin, and one debt that names a party member's family, if the DM wants it personal.",
+   "hook": "A note slipped under the party's door: *A night's work, a fortune in pay, and the chance to free a city. The Swan's Rest, tomorrow at noon. Come masked.*",
+   "acts": [
+    {
+     "title": "Act one: the plan",
+     "body": "Madame Marr lays out what she knows: a floor plan, the guest list, the three locks. The party has a day to prepare.\n\nLet them case the house (servants' entrances, the kitchen's wine delivery, the roof), forge invitations, or bribe a musician. Reward good plans with real advantages. Keep a list of everything they set up: it matters later."
+    },
+    {
+     "title": "Act two: the ball",
+     "body": "Two hundred guests in masks, an orchestra, a dancing floor, champagne.\n\n- **The ring**: Vell dances, toasts and gambles. Pick-pocketing, a drugged glass or a dance with a distraction all work.\n- **The word**: the steward, **Greaves**, carries it on a card and is loyal, tired and underpaid.\n- **Captain Rook** watches. He'll notice the party if they're careless and start closing in, politely.\n- Have something go wrong that the plan didn't cover: Vell announces a surprise unmasking at midnight."
+    },
+    {
+     "title": "Act three: the vault",
+     "body": "Down the stairs behind the wine cellar, past the guards (pick creatures from the bestiary that suit your party's level), to the vault door with its golden scale.\n\nInside, the ledgers. Then Madame Marr's people arrive to take them, at knifepoint if needed, and Rook arrives behind them. Three-way standoff."
+    }
+   ],
+   "people": [
+    {
+     "name": "Lord Corvin Vell",
+     "role": "Moneylender",
+     "atlas": true,
+     "look": "Sixty, silver mask shaped like a scale, rings on every finger.",
+     "notes": "Cold, witty, paranoid. Never takes the signet ring off, even to wash."
+    },
+    {
+     "name": "Madame Ysolde Marr",
+     "role": "The client",
+     "atlas": true,
+     "look": "Swan mask, white gloves, a soft voice.",
+     "notes": "Wants the ledgers for herself. Will pay what she promised if she gets them, and betray the party if she can't."
+    },
+    {
+     "name": "Captain Rook",
+     "role": "Thief-taker",
+     "look": "Fox mask, grey coat, a smile like a trap.",
+     "notes": "Honest, in his way. He might be turned against Marr if shown her plan."
+    },
+    {
+     "name": "Greaves",
+     "role": "Vell's steward",
+     "look": "Old, stooped, gloves too big for him.",
+     "notes": "Owes Vell more than he'll ever earn. Easy to sympathise with, hard to bribe."
+    }
+   ],
+   "places": [
+    {
+     "name": "The Gilded Scale",
+     "look": "A tall townhouse of white stone, a ballroom of mirrors, galleries above.",
+     "notes": "Servants' stair from the kitchen to the wine cellar; the vault is beyond."
+    },
+    {
+     "name": "The vault",
+     "look": "A round chamber of iron behind a door bearing a golden balance.",
+     "notes": "The scale-lock opens when the pan holds exactly the sum written over the door in old coin."
+    }
+   ],
+   "details": [
+    {
+     "where": "The ball",
+     "items": [
+      "A fortune-teller who really is one, and tells a party member something true.",
+      "A drunk duke who wants to fight someone, anyone.",
+      "The champagne fountain, which hides a listening tube to Vell's study."
+     ]
+    },
+    {
+     "where": "The vault",
+     "items": [
+      "Ledgers bound in red leather, one per district.",
+      "A chest of coin too heavy to carry quickly.",
+      "A small box: Vell's own will, leaving everything to Greaves's dead son."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Steal the debt ledgers",
+     "summary": "Madame Marr wants Lord Vell's debt ledgers taken from his vault during the masked ball.",
+     "objectives": [
+      "Plan the job",
+      "Get into the ball",
+      "Open the vault"
+     ],
+     "hidden": [
+      "Get the signet ring",
+      "Get the door word",
+      "Find out what Marr really wants"
+     ],
+     "note": "Marr will betray them at the vault."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The floor plan",
+     "when": "later",
+     "body": "A sketch in ink: ballroom, galleries, kitchen, servants' stair to the wine cellar. Beyond the cellar, a circle marked *vault* and a note: *three locks: ring, word, weight.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "The ledgers burn",
+     "body": "Half the city's debts vanish overnight. Vell and Marr both want the party dead."
+    },
+    {
+     "title": "Marr gets them",
+     "body": "The party is paid and the city has a new master. They may come to regret it."
+    },
+    {
+     "title": "Rook's way",
+     "body": "The party hands Marr to the thief-taker and walks away with a reward and a powerful friend in the watch."
+    }
+   ],
+   "after": [
+    {
+     "title": "Greaves's inheritance",
+     "body": "The will in the vault could make the steward rich, if someone gets it to a lawyer before Vell burns it."
+    },
+    {
+     "title": "A name in the ledgers",
+     "body": "If you made it personal, the party's family debt is now in their hands. What they do with it is a story."
+    }
+   ],
+   "notes": "Say yes to clever plans. Then complicate them."
+  },
+  {
+   "key": "last-ferry",
+   "name": "The Last Ferry",
+   "tagline": "On the night of the dead, the ferry carries passengers who should not be aboard.",
+   "level": "Any",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Ghost story on a river",
+   "featuring": "",
+   "summary": "On one night each year the river Maren runs black and the old ferry makes its last crossing of the season. The party boards with a handful of travellers. Halfway across, the far bank vanishes in mist, the ferryman stops rowing, and it becomes clear that some of the passengers are dead, and the river will not let the boat land until each one has been put to rest.",
+   "dm": "Four of the passengers are ghosts who don't know they're dead, each held by unfinished business: **Old Corran** (left a debt unpaid), **Lisette** (never said goodbye to her sister), **Brother Tobin** (buried a secret), and **the boy, Pip** (waits for a father who never came). The ferryman, **Charrow**, knows. He has rowed this crossing for two hundred years and he is tired. The living may not know who is dead until they work it out from small wrongnesses. Each ghost resolved lets the boat move a little; failing makes the river rise and pale hands grip the gunwales (pick creatures from the bestiary that suit your party's level: drowned things). The last passenger to resolve is Charrow himself, who wants someone to take the oar so he can rest. He will ask. He will not force.",
+   "hook": "The party needs to cross the Maren tonight, and the last ferry is the only way. The fare is a copper coin each and the ferryman insists it be placed in his hand, not his purse.",
+   "acts": [
+    {
+     "title": "Act one: boarding",
+     "body": "A flat-bottomed ferry with lanterns on poles, mist on the water. Let the party meet the passengers before they know anything is wrong.\n\nSmall signs: Corran's coat is out of fashion by fifty years. Lisette's hair is wet though it isn't raining. Tobin's breath doesn't mist. Pip has no shadow under the lantern."
+    },
+    {
+     "title": "Act two: midstream",
+     "body": "The far bank vanishes. Charrow stops rowing and lights a black candle. 'We wait until the river is satisfied.'\n\nEach ghost's story can be drawn out by talking, by objects in their pockets, or by visions in the black water when someone looks too long. Resolving one can be as simple as a promise to pay the debt, a letter to the sister, a confession heard, or a father's voice found."
+    },
+    {
+     "title": "Act three: the far bank",
+     "body": "With the ghosts at rest, the mist thins and the bank appears, but Charrow doesn't move. He tells his story: he took the oar from the last ferryman and has never been allowed to put it down. He asks if anyone will row the last crossing. If someone agrees, they may row once and pass the oar on, or keep it forever; Charrow doesn't know which."
+    }
+   ],
+   "people": [
+    {
+     "name": "Charrow",
+     "role": "The ferryman",
+     "atlas": true,
+     "look": "Tall, grey, a wide hat, hands like roots.",
+     "notes": "Polite, weary, honest if asked a direct question."
+    },
+    {
+     "name": "Old Corran",
+     "role": "A ghost: a debtor",
+     "look": "Fine old coat, a pocket watch that's stopped.",
+     "notes": "Owes the widow Fenn ten silver. Wants it paid."
+    },
+    {
+     "name": "Lisette",
+     "role": "A ghost: a drowned sister",
+     "look": "Wet hair, a wedding ribbon on her wrist.",
+     "notes": "Drowned the night before her sister's wedding. Never said goodbye."
+    },
+    {
+     "name": "Brother Tobin",
+     "role": "A ghost: a monk",
+     "look": "Hood up, rope belt, hands that won't stop shaking.",
+     "notes": "Buried his abbot's stolen gold and blamed a novice. Needs to confess."
+    },
+    {
+     "name": "Pip",
+     "role": "A ghost: a boy",
+     "look": "Seven, barefoot, clutching a wooden horse.",
+     "notes": "His father promised to meet him at the ferry. His father died on the way."
+    }
+   ],
+   "places": [
+    {
+     "name": "The river Maren",
+     "look": "Wide, slow, black on this one night.",
+     "notes": "Anyone who falls in sees their own reflection reach for them."
+    },
+    {
+     "name": "The ferry",
+     "look": "A wide wooden raft with rails, lanterns on poles, a bench for passengers.",
+     "notes": "It doesn't move without the river's leave."
+    }
+   ],
+   "details": [
+    {
+     "where": "On board",
+     "items": [
+      "The coins the living paid turn to river stones in Charrow's palm; the ghosts' coins stay coins.",
+      "A lantern that burns blue near the dead.",
+      "Something bumps the hull from below every few minutes."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Cross the Maren",
+     "summary": "The last ferry of the season has stopped midstream and won't go on.",
+     "objectives": [
+      "Find out why the ferry has stopped",
+      "Reach the far bank"
+     ],
+     "hidden": [
+      "Put Corran to rest",
+      "Put Lisette to rest",
+      "Put Tobin to rest",
+      "Put Pip to rest",
+      "Answer Charrow"
+     ],
+     "note": "Four passengers are ghosts; the ferryman wants to rest."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "A letter in Lisette's pocket",
+     "when": "later",
+     "body": "*Dearest Marguerite, I'll be at the church before the bells. Don't you dare cry before I get there. L.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "All at rest",
+     "body": "The ferry lands at dawn. Charrow is gone; the oar lies on the bench."
+    },
+    {
+     "title": "A new ferryman",
+     "body": "A party member takes the oar. What that means is up to you and them."
+    },
+    {
+     "title": "The river takes its toll",
+     "body": "If the ghosts aren't resolved by dawn, the river takes one of the living in their place."
+    }
+   ],
+   "after": [
+    {
+     "title": "Promises kept",
+     "body": "Debts to pay, letters to deliver, a confession to carry to an abbey: the ghosts' business may become the party's."
+    }
+   ],
+   "notes": "Keep it quiet and sad. Combat only if the river rises."
+  },
+  {
+   "key": "bridge-of-nine-tolls",
+   "name": "The Bridge of Nine Tolls",
+   "tagline": "Goblins hold the only bridge, and every crossing costs something stranger.",
+   "level": "Low (about 1 to 4)",
+   "players": "3 to 6",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Comic, with teeth",
+   "featuring": "",
+   "summary": "A goblin tribe has taken the old stone bridge over the Grimbeck gorge and declared it a toll bridge. There are nine toll gates on it, and each charges something different: a song, a secret, a hat, a riddle. The party must cross to deliver urgent medicine. Negotiation, mischief and a goblin king who wants nothing more than to be taken seriously.",
+   "dm": "The goblins are led by **King Snigget the Ninth** (there were never eight others), who took the bridge because his tribe was driven out of their caves by something in the deep tunnels. They aren't evil, just hungry, proud and silly. The ninth toll is to meet the King, who wants the party to deal with what's in the caves. Fighting through all nine gates is possible but hard and loud. Paying every toll is possible but costs the party some dignity. Helping the goblins makes them allies. What's in the caves: pick a creature or two from the bestiary that suits the party.",
+   "hook": "The village of Thornby has a fever and the only physician's supplies are on the far side of the Grimbeck. The party is asked to carry the medicine chest across before dark. The bridge was free last week.",
+   "acts": [
+    {
+     "title": "Act one: the first gates",
+     "body": "Each gate is a barricade of junk with a goblin in a stolen hat. Play each toll for comedy, and let the party pay, trick, bribe or bully.\n\n1. **A song**, sung badly on purpose.\n2. **A hat**, any hat.\n3. **A secret**, true, whispered.\n4. **A riddle** the goblins can't solve (they'll pretend they can).\n5. **A dance**.\n6. **Something shiny**.\n7. **A compliment** the goblin believes."
+    },
+    {
+     "title": "Act two: the eighth gate",
+     "body": "The eighth gate is guarded by **Grizzlegob**, the King's champion, who demands single combat, or a contest of strength or of insults. If the party wins honestly, the goblins cheer. If they cheat and get caught, the bridge rings with alarm horns."
+    },
+    {
+     "title": "Act three: the King",
+     "body": "King Snigget sits on a throne of cart wheels at the far end, wearing a saucepan crown. He wants to be addressed properly and taken seriously.\n\nHe explains the caves. If the party agrees to help, the medicine goes free and the goblins escort them. The caves are a short crawl: dark, wet, and home to what drove the goblins out."
+    }
+   ],
+   "people": [
+    {
+     "name": "King Snigget the Ninth",
+     "role": "Goblin king",
+     "atlas": true,
+     "look": "Small even for a goblin, saucepan crown, a cloak made from a tablecloth.",
+     "notes": "Desperate for dignity. Kindness and ceremony win him over; mockery makes him dig in."
+    },
+    {
+     "name": "Grizzlegob",
+     "role": "The King's champion",
+     "look": "Biggest goblin, missing an ear, wears a door as a shield.",
+     "notes": "Loves a fair fight. Will respect anyone who beats him."
+    },
+    {
+     "name": "Nettle",
+     "role": "Gatekeeper of the riddle gate",
+     "look": "Spectacles with no glass, a book she can't read.",
+     "notes": "Wants to learn to read. Teach her a letter and she'll wave the party through."
+    }
+   ],
+   "places": [
+    {
+     "name": "The Grimbeck bridge",
+     "look": "An old stone bridge over a deep gorge, now cluttered with nine junk barricades and goblin washing lines.",
+     "notes": "A long way down. The wind is strong in the middle."
+    },
+    {
+     "name": "The goblin caves",
+     "look": "Low tunnels under the gorge, goblin drawings on the walls.",
+     "notes": "Deeper in, the drawings stop and the claw marks start."
+    }
+   ],
+   "details": [
+    {
+     "where": "The bridge",
+     "items": [
+      "A goblin choir practising very badly.",
+      "A pot of stew that has a boot in it.",
+      "A sign: TOLES. PAY OR ELS. (KING SAYS)."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Get the medicine to Thornby",
+     "summary": "Carry the medicine chest across the Grimbeck before dark.",
+     "objectives": [
+      "Cross the bridge",
+      "Deliver the medicine"
+     ],
+     "hidden": [
+      "Meet the goblin king",
+      "Clear the goblins' caves"
+     ],
+     "note": "The goblins were driven out of their caves; helping them wins the bridge."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The toll list",
+     "when": "session",
+     "body": "**TOLES OF THE BRIGE** (by order of KING SNIGGET THE NINETH)\n\n1. a song\n2. a hat\n3. a seekret\n4. a riddel\n5. a dans\n6. sumthing shiney\n7. say sumthing nice\n8. FITE GRIZZLEGOB\n9. see the KING"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "Allies",
+     "body": "The goblins go home and the bridge is free. King Snigget names the party Friends of the Crown (with a certificate, misspelled)."
+    },
+    {
+     "title": "Forced through",
+     "body": "The party fights its way across. The medicine arrives, but the goblins hold a grudge and the bridge stays closed to others."
+    },
+    {
+     "title": "Paid in full",
+     "body": "Every toll paid, nothing solved. The goblins are still on the bridge next time."
+    }
+   ],
+   "after": [
+    {
+     "title": "Goblin friends",
+     "body": "A goblin turns up later with a message from the King, or a warning, or a hat."
+    }
+   ],
+   "notes": "Let players win by being silly as well as by being brave."
+  },
+  {
+   "key": "clockwork-saint",
+   "name": "The Clockwork Saint",
+   "tagline": "The city's mechanical saint has stopped, and its heart has been stolen.",
+   "level": "Middling (about 5 to 9)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Clockwork mystery and dungeon crawl",
+   "featuring": "",
+   "summary": "For three hundred years the Clockwork Saint in the cathedral tower of Brassmere has struck the hours and blessed the city. Last night it stopped. Its heart, a jewelled mainspring, has been stolen, and without it the wards on the city walls will fail at the next new moon. The trail runs through a guild of tinkers, a cult of the stopped hour, and up the inside of the great clock itself.",
+   "dm": "The heart was stolen by **Sister Ilse Vantor**, the cathedral's own clockkeeper. She believes the Saint is not a blessing but a prison: inside the mechanism is the soul of the inventor, **Master Corwen**, bound there to power the wards. She heard him speak through the gears. She's right. She hid the heart in the clock's highest chamber, guarded by the Saint's own defensive automata, which she has turned to protect it. The **Cult of the Stopped Hour** also wants the heart, to sell its power. The party must decide: restore the Saint (and Corwen's imprisonment), free Corwen (and lose the wards), or find a third way.",
+   "hook": "The Bishop of Brassmere hires the party at dawn. 'Find the heart. Quietly. If the city learns the wards may fail, there will be a riot.'",
+   "acts": [
+    {
+     "title": "Act one: the stopped clock",
+     "body": "The cathedral is full of anxious pilgrims. The Saint, a twenty-foot figure of brass, stands frozen mid-blessing.\n\n- **The tinkers' guild** points out that only someone with keys to the clock could open the heart chamber without breaking it.\n- **Sister Ilse** has the keys. She is helpful, pale and nervous.\n- **The Cult of the Stopped Hour** leaves a calling card: a pocket watch with no hands."
+    },
+    {
+     "title": "Act two: the cult",
+     "body": "The cult meets in the old bell foundry. They don't have the heart, but they know Ilse took it, and they'll trade that knowledge or try to beat the party to it.\n\nA fight or a deal (pick creatures from the bestiary that suit your party's level: cultists with clockwork weapons). Their leader, **Gearwright Fosk**, lets slip that the heart 'speaks'."
+    },
+    {
+     "title": "Act three: inside the clock",
+     "body": "The ascent: a dungeon of turning gears, swinging pendulums, timed doors that open only on the chime. The automata guard the way.\n\nAt the top, Ilse kneels by the heart. A voice speaks from the gears: Master Corwen, three hundred years a prisoner. He begs to be let go."
+    }
+   ],
+   "people": [
+    {
+     "name": "Sister Ilse Vantor",
+     "role": "Clockkeeper, the thief",
+     "atlas": true,
+     "look": "Thirty, oil-stained habit, a ring of keys, sleepless eyes.",
+     "notes": "Compassionate and certain. Will defend Corwen to the end but will listen to a better plan."
+    },
+    {
+     "name": "Master Corwen",
+     "role": "The voice in the clock",
+     "atlas": true,
+     "look": "A voice in the gears, warm, old and tired.",
+     "notes": "Built the Saint, was bound into it by the church that paid him. Doesn't want the city to fall; wants to rest."
+    },
+    {
+     "name": "Bishop Aldane",
+     "role": "The employer",
+     "look": "Fat, silk-robed, worried.",
+     "notes": "Knows about Corwen. Has always known."
+    },
+    {
+     "name": "Gearwright Fosk",
+     "role": "Cult leader",
+     "look": "A brass hand, a coat of watch-chains.",
+     "notes": "A mercenary with a religion. Wants to sell the heart to a foreign power."
+    }
+   ],
+   "places": [
+    {
+     "name": "Brassmere Cathedral",
+     "look": "A soaring cathedral with a great clock tower; the Saint stands in a niche on its face.",
+     "notes": "The clockwork goes down three storeys and up seven."
+    },
+    {
+     "name": "Inside the clock",
+     "look": "Gears as big as cartwheels, catwalks, the tick of a thousand mechanisms.",
+     "notes": "Timed doors, moving floors, pendulum blades; the higher the floor, the faster it turns."
+    }
+   ],
+   "details": [
+    {
+     "where": "The city",
+     "items": [
+      "Every clock in Brassmere has stopped at the same minute.",
+      "Children leave bolts at the Saint's feet for luck.",
+      "The wall wards flicker faintly at night."
+     ]
+    },
+    {
+     "where": "The clock",
+     "items": [
+      "Corwen's initials hidden on every gear.",
+      "A logbook of the clockkeepers, the last entry: 'He spoke to me again.'",
+      "The heart: a mainspring set with rubies, warm to the touch."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Find the Saint's heart",
+     "summary": "The Clockwork Saint's heart has been stolen. Find it before the new moon.",
+     "objectives": [
+      "Search the cathedral",
+      "Find the thief",
+      "Recover the heart"
+     ],
+     "hidden": [
+      "Deal with the Cult of the Stopped Hour",
+      "Hear the voice in the clock",
+      "Decide Corwen's fate"
+     ],
+     "note": "Sister Ilse took it to free the inventor's bound soul."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The clockkeepers' log",
+     "when": "later",
+     "body": "*Third night. The gears are saying a name. Corwen. Corwen. I have looked it up. He built the Saint and died the day it first struck the hour. I do not think he died.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "The Saint strikes again",
+     "body": "The heart is returned, the wards hold, and Corwen goes on serving. Ilse is excommunicated."
+    },
+    {
+     "title": "Corwen is freed",
+     "body": "The Saint falls silent forever. The city must find new defences before the next new moon."
+    },
+    {
+     "title": "A new mainspring",
+     "body": "With the tinkers' help, a willing soul or a great artifice could replace Corwen. That will cost something."
+    }
+   ],
+   "after": [
+    {
+     "title": "The Bishop's secret",
+     "body": "The church bound Corwen and has hidden it for three hundred years. The party now knows."
+    },
+    {
+     "title": "The foreign buyer",
+     "body": "Fosk was selling the heart to someone. They still want it."
+    }
+   ],
+   "notes": "Make the clock a living dungeon: the chime every few rounds changes the room."
+  },
+  {
+   "key": "salt-mine",
+   "name": "Beneath the Salt Mine",
+   "tagline": "The miners broke through into something old, and it woke.",
+   "level": "Middling (about 4 to 8)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Underground survival horror",
+   "featuring": "",
+   "summary": "The salt mine at Saltcross has been worked for a hundred years. Three days ago the miners broke through a wall into a sealed vault older than the town. Twelve miners went down to look. None came back up, but their lamps can still be seen moving in the deep tunnels. The party goes down to bring them out.",
+   "dm": "The vault is a prison built long ago to hold a **salt wight**, a thing that drinks moisture from the living and leaves them as salt statues. The miners broke its seal. Eight are already salt. Four are alive, hiding in a flooded gallery where the wight can't follow (it fears fresh water). The wight can't leave the salt; it needs the mine. The party can re-seal the vault (the old seal-stones are scattered in the tunnels), lure the wight into fresh water, or bring the river down into the mine and drown it, which also drowns the mine and the town's livelihood.",
+   "hook": "The mine owner, **Mistress Halloran**, has offered a fortune to anyone who brings her miners out. The miners' families have offered less, and mean it more.",
+   "acts": [
+    {
+     "title": "Act one: the descent",
+     "body": "Down the main shaft in a creaking cage, into white tunnels that glitter in lamplight.\n\n- Signs of panic: dropped picks, a lamp still burning, a trail of salt footprints going the wrong way.\n- The first salt statue: a miner frozen mid-run, his face a perfect cast of terror. Touch it and it crumbles.\n- Far down, lamps moving. They don't come closer when called."
+    },
+    {
+     "title": "Act two: the deep galleries",
+     "body": "The lamps are carried by the wight's salt servants (pick creatures from the bestiary that suit your party's level): the dead miners, moving.\n\n- The survivors in the flooded gallery, waist-deep, freezing, hungry. They know the wight hates fresh water.\n- The old vault: carvings show the binding, and the seal-stones that held it. Three of four are scattered through the mine."
+    },
+    {
+     "title": "Act three: the wight",
+     "body": "The wight comes for them as they try to get the survivors out: a tall thing of crystal and dry skin that cracks the air dry around it.\n\nThe party can run, fight, re-seal, or flood. The mine shakes; the old tunnels are not safe."
+    }
+   ],
+   "people": [
+    {
+     "name": "Mistress Halloran",
+     "role": "Mine owner",
+     "atlas": true,
+     "look": "Sixty, iron-grey hair, a cane of polished salt.",
+     "notes": "Knew there was a sealed vault. Ordered the miners to open it, hoping for treasure."
+    },
+    {
+     "name": "Dellan",
+     "role": "Survivor, the foreman",
+     "look": "Big, bloody hands, a voice gone hoarse.",
+     "notes": "Kept the other three alive. Will go back for the bodies if not stopped."
+    },
+    {
+     "name": "The salt wight",
+     "role": "The thing in the vault",
+     "atlas": true,
+     "look": "Seven feet of crystal-crusted skin, eyes like pools of brine.",
+     "notes": "Old, hungry, patient. It doesn't speak, but it hums."
+    }
+   ],
+   "places": [
+    {
+     "name": "Saltcross mine",
+     "look": "White tunnels glittering like frost, wooden props, cart rails.",
+     "notes": "The deepest levels are older, carved by hands that weren't human."
+    },
+    {
+     "name": "The sealed vault",
+     "look": "A round chamber of black stone in the white salt, its door broken outward.",
+     "notes": "Four sockets around the door for the seal-stones; one stone is still in place."
+    }
+   ],
+   "details": [
+    {
+     "where": "The mine",
+     "items": [
+      "Every drop of water in the mine has dried; the party's own waterskins feel lighter.",
+      "Canaries in cages, all salt.",
+      "A child's lunch pail left by the shaft: a miner's daughter's, waiting."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Bring the miners out",
+     "summary": "Twelve miners went down into the Saltcross mine and didn't come back. Bring them out.",
+     "objectives": [
+      "Go down the mine",
+      "Find the miners",
+      "Get the survivors out"
+     ],
+     "hidden": [
+      "Find the sealed vault",
+      "Recover the seal-stones",
+      "Deal with the wight"
+     ],
+     "note": "Four are alive in a flooded gallery; the wight fears fresh water."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The vault carving",
+     "when": "later",
+     "body": "A carving in black stone: a tall figure of crystal, bound by four stones at the points of a square. Below, a river flows over it, drowning it."
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "Sealed again",
+     "body": "The vault is sealed and the mine reopens, haunted by its dead."
+    },
+    {
+     "title": "Drowned",
+     "body": "The river pours in. The wight is gone, and so is the mine. Saltcross must find a new trade."
+    },
+    {
+     "title": "Halloran pays",
+     "body": "Exposing that the owner opened the vault on purpose may matter more to the families than any reward."
+    }
+   ],
+   "after": [
+    {
+     "title": "Other vaults",
+     "body": "The carvings suggest four prisons. Where are the other three?"
+    }
+   ],
+   "notes": "Water is precious down here: make the party feel thirsty."
+  },
+  {
+   "key": "wedding-at-crowmere",
+   "name": "The Wedding at Crowmere",
+   "tagline": "Two noble houses, one marriage, and a poisoner among the guests.",
+   "level": "Any",
+   "players": "3 to 6",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Courtly intrigue",
+   "featuring": "",
+   "summary": "House Crowmere and House Ashby have feuded for three generations. Now their heirs are to marry, and the peace of the whole valley rides on the wedding. The party are guests, guards, or musicians. Over one day of ceremony and feasting, someone tries to make sure the wedding never ends in a marriage.",
+   "dm": "The plotter is **Lady Morwenna Crowmere**, the groom's aunt, who would inherit if her nephew dies unmarried. She plans to poison the wedding cup and blame House Ashby, restarting the feud. Her tool is **Pell the cupbearer**, who she's blackmailing. But there's a second secret: the bride, **Rosalind Ashby**, doesn't want to marry and has her own plan to vanish during the feast with her true love, **Tomas**, a minstrel. Both plans go off at the same moment unless the party intervenes. The groom, **Edric**, is a decent young man who knows Rosalind doesn't love him and is willing to let her go, if anyone asks him.",
+   "hook": "The party is hired (as guards, entertainers or honoured guests) for the wedding at Crowmere Hall. On arrival, a note is pressed into a party member's hand: *Watch the cup.*",
+   "acts": [
+    {
+     "title": "Act one: arrival",
+     "body": "Crowmere Hall in late summer: banners, two households trying to be polite. Introduce the key people at a garden reception.\n\nThe note was written by Pell, who wants to be caught. He's too frightened to say more."
+    },
+    {
+     "title": "Act two: the day",
+     "body": "Run the day as scenes: the ceremony rehearsal, the hunt in the morning, the gift-giving, the musicians' rehearsal.\n\n- Each scene offers a clue to Morwenna's plot or Rosalind's escape.\n- Both houses' guards are itching for a fight. Small insults escalate.\n- A sudden accident (a falling statue, a bolting horse) nearly kills Edric. Morwenna's first attempt."
+    },
+    {
+     "title": "Act three: the feast",
+     "body": "The wedding cup is raised. If the party hasn't acted, Edric drinks and falls; swords come out; the feud is reborn in blood.\n\nIf they have acted, unmasking Morwenna before both houses keeps the peace. Rosalind's escape still happens unless dealt with, and could ruin everything, or turn out fine if Edric agrees."
+    }
+   ],
+   "people": [
+    {
+     "name": "Lady Morwenna Crowmere",
+     "role": "The groom's aunt, the poisoner",
+     "atlas": true,
+     "look": "Elegant, fifty, black lace even at a wedding.",
+     "notes": "Charming, patient, utterly ruthless."
+    },
+    {
+     "name": "Edric Crowmere",
+     "role": "The groom",
+     "look": "Twenty, earnest, more scholar than soldier.",
+     "notes": "Knows Rosalind doesn't love him. Would rather free her than marry her unwilling."
+    },
+    {
+     "name": "Rosalind Ashby",
+     "role": "The bride",
+     "look": "Nineteen, quick-eyed, a riding scar on her chin.",
+     "notes": "Plans to run away with Tomas. Not a villain; desperate."
+    },
+    {
+     "name": "Pell",
+     "role": "Cupbearer",
+     "look": "Sixteen, shaking hands.",
+     "notes": "Blackmailed by Morwenna over a theft. Wants to be stopped."
+    },
+    {
+     "name": "Tomas",
+     "role": "Minstrel",
+     "look": "Lute, a borrowed coat, a terrible poker face.",
+     "notes": "Will do anything Rosalind asks."
+    }
+   ],
+   "places": [
+    {
+     "name": "Crowmere Hall",
+     "look": "A great old manor with gardens, a chapel and a long hall hung with crows on banners.",
+     "notes": "Servants' passages behind every wall; Morwenna knows them all."
+    }
+   ],
+   "details": [
+    {
+     "where": "The hall",
+     "items": [
+      "A vial of something in Pell's boot.",
+      "Ashby guards counting Crowmere swords.",
+      "A wedding cake shaped like the two houses' crests, which no one wants to cut first."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Keep the wedding peaceful",
+     "summary": "Someone warned the party to watch the wedding cup.",
+     "objectives": [
+      "Find out who sent the note",
+      "Protect the wedding"
+     ],
+     "hidden": [
+      "Unmask the poisoner",
+      "Learn the bride's secret"
+     ],
+     "note": "Lady Morwenna is poisoning the cup; Rosalind plans to run."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The note",
+     "when": "session",
+     "body": "*Watch the cup.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "Peace, unexpected",
+     "body": "Morwenna is exposed; Edric frees Rosalind; the houses agree to peace anyway, binding it with a treaty instead of a marriage."
+    },
+    {
+     "title": "The feud returns",
+     "body": "Edric dies or Rosalind vanishes in scandal. The valley burns by autumn."
+    },
+    {
+     "title": "A marriage of duty",
+     "body": "Morwenna is stopped and the wedding goes ahead. Rosalind never forgives the party."
+    }
+   ],
+   "after": [
+    {
+     "title": "Morwenna's friends",
+     "body": "Morwenna didn't act alone; someone in another court funded her."
+    }
+   ],
+   "notes": "Give every scene a clock: when the bells ring, it ends."
+  },
+  {
+   "key": "white-stag",
+   "name": "Hunt of the White Stag",
+   "tagline": "The king's hunt is after a white stag. The stag is the king's lost son.",
+   "level": "Low to middling (about 3 to 7)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Forest adventure and fairy tale",
+   "featuring": "",
+   "summary": "The old king has called a great hunt for the white stag seen in the Greywood. Whoever brings back its heart wins a royal favour. The party joins the hunt, but the stag is the king's son, cursed by a witch ten years ago, and the king's own steward has rigged the hunt to make sure he dies.",
+   "dm": "Ten years ago, Prince **Aldric** angered the witch **Mother Brindle** by burning her grove for sport. She cursed him: to be a stag until someone chose to spare him knowing what he was. The king has never known. **Steward Garrow** knows and wants the prince dead so he can rule through the old king. He has hired a ruthless hunter, **Kestrel**, to make the kill. The curse breaks if a hunter spares the stag knowing it's the prince, or if Brindle chooses to lift it, which she will if the prince shows real remorse, but he can't speak as a stag. Only a dream, a vision or Brindle's magic can carry his voice.",
+   "hook": "Heralds announce the hunt in every town: *The white stag of the Greywood. A favour of the crown for its heart.* The party is invited, or simply goes.",
+   "acts": [
+    {
+     "title": "Act one: the hunt rides out",
+     "body": "Horns, hounds, banners. The king rides at the front, frail but eager. Introduce rival hunters: nobles, mercenaries, and Kestrel, silent with a black bow.\n\nIn the Greywood, strange signs: the hounds refuse to follow one trail. A woodcutter mutters that the stag 'weeps'."
+    },
+    {
+     "title": "Act two: the witch's hollow",
+     "body": "The trail leads past Mother Brindle's hollow. She's old, sharp and sour. Polite visitors learn the truth: the stag is Aldric. Rude ones get riddles and a curse of their own (a minor one).\n\nShe tells them the curse breaks only if someone spares him *knowing who he is*."
+    },
+    {
+     "title": "Act three: the white stag",
+     "body": "The stag in a clearing at dusk. Kestrel and Garrow's men arrive at the same time (pick creatures from the bestiary that suit your party's level: hunters and their hounds). The party must protect the stag, or let it die.\n\nIf the king arrives in time, the curse breaking in front of him is the best ending, and Garrow's treachery is laid bare."
+    }
+   ],
+   "people": [
+    {
+     "name": "Prince Aldric",
+     "role": "The white stag",
+     "atlas": true,
+     "look": "A white stag with silver antlers and very human eyes.",
+     "notes": "He has had ten years to regret. He is not the boy who burned the grove."
+    },
+    {
+     "name": "Mother Brindle",
+     "role": "Witch of the Greywood",
+     "atlas": true,
+     "look": "Tiny, ancient, a nose like a beak, a cloak of moss.",
+     "notes": "Fair, not kind. Respects honesty and courage."
+    },
+    {
+     "name": "Steward Garrow",
+     "role": "The traitor",
+     "look": "Fifty, smooth, a chain of office, cold eyes.",
+     "notes": "Has run the kingdom in all but name for ten years and won't give it up."
+    },
+    {
+     "name": "Kestrel",
+     "role": "Garrow's hunter",
+     "look": "Lean, scarred, a black bow.",
+     "notes": "A professional. Might be turned if offered more, or shamed."
+    },
+    {
+     "name": "King Alaric",
+     "role": "The old king",
+     "look": "Frail, white-haired, still proud on horseback.",
+     "notes": "Has never stopped grieving his son."
+    }
+   ],
+   "places": [
+    {
+     "name": "The Greywood",
+     "look": "An old forest of grey-barked trees and mist, ancient and quiet.",
+     "notes": "Paths shift; the stag's trail always leads somewhere it wants to go."
+    },
+    {
+     "name": "Brindle's hollow",
+     "look": "A hut built into a hollow oak, herbs hanging everywhere, a cauldron that smells of rain.",
+     "notes": "The burnt grove is nearby, still black after ten years."
+    }
+   ],
+   "details": [
+    {
+     "where": "The Greywood",
+     "items": [
+      "Tracks of a stag that walks in circles around the castle hill, as if trying to go home.",
+      "A prince's signet ring caught in a thorn bush.",
+      "Hounds that whimper and won't hunt."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "The king's hunt",
+     "summary": "Hunt the white stag of the Greywood for a royal favour.",
+     "objectives": [
+      "Join the hunt",
+      "Track the white stag"
+     ],
+     "hidden": [
+      "Learn what the stag is",
+      "Stop the steward's hunter",
+      "Break the curse"
+     ],
+     "note": "The stag is Prince Aldric; Garrow wants him dead."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "The herald's proclamation",
+     "when": "session",
+     "body": "**BY ORDER OF THE CROWN.** Let all who hunt know: a white stag has been seen in the Greywood. The hunter who brings its heart to the king shall have a favour of the crown. The hunt rides at dawn."
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "The prince returns",
+     "body": "The curse breaks, the king has his son back, Garrow is arrested, and the party has a royal friend."
+    },
+    {
+     "title": "The stag dies",
+     "body": "The heart is brought to the king. Garrow rules on."
+    },
+    {
+     "title": "Spared but cursed",
+     "body": "If they spare him without knowing, he escapes still a stag, and the story waits."
+    }
+   ],
+   "after": [
+    {
+     "title": "Brindle's grove",
+     "body": "The prince promises to replant the burned grove. He'll need help."
+    }
+   ],
+   "notes": "Let the stag's eyes do the talking."
+  },
+  {
+   "key": "fever-in-low-market",
+   "name": "Fever in Low Market",
+   "tagline": "A plague in the slums, a miracle cure, and the rats are watching.",
+   "level": "Low to middling (about 2 to 6)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Grim investigation with a moral choice",
+   "featuring": "",
+   "summary": "A fever is spreading through Low Market, the city's poorest quarter. A charming apothecary sells a 'miracle tonic' that seems to work, for a price only some can pay. The city watch has sealed the district. The party investigates and finds the fever was started on purpose, the tonic is part of the plan, and the rats have a king.",
+   "dm": "The apothecary, **Doctor Sallow**, is working for **the Rat King**, a wererat crime lord who wants Low Market emptied so he can buy it cheap. Sallow spread the fever by poisoning the wells; the tonic delays it but doesn't cure it, and keeps people paying. The real cure is simple (clean water and a common herb, feverfew), and the old midwife **Granny Moss** knows it, but Sallow's thugs have frightened her silent. The party can expose Sallow, cure the district, take down the Rat King or make a deal with him. The Rat King's lair is in the old sewers (pick creatures from the bestiary that suit your party's level: rats and wererats).",
+   "hook": "The watch captain, **Captain Holt**, hires the party to go into the sealed district and find the source, because none of his men will.",
+   "acts": [
+    {
+     "title": "Act one: the sealed quarter",
+     "body": "Barricades, the smell of sickness, families at windows. Sallow's stall has a queue round the corner.\n\n- Sallow is charming, reassuring and rich.\n- People who can't pay for the tonic get worse; people who can get worse more slowly.\n- Rats everywhere, and they don't run from people."
+    },
+    {
+     "title": "Act two: the wells and the midwife",
+     "body": "Investigation: the sick all drew water from three wells. The wells have a faint chemical taste.\n\nGranny Moss, hiding in her cellar, knows the cure and knows who's behind it, but she's terrified. Earn her trust and she talks. Sallow's thugs will try to stop her."
+    },
+    {
+     "title": "Act three: the Rat King",
+     "body": "Sallow's ledgers lead into the sewers. The Rat King holds court on a throne of stolen goods, surrounded by rats.\n\nHe's practical, not mad. He'll offer the party a cut. Or they can fight. Either way, the wells need cleaning and the cure needs spreading before the watch decides to burn the quarter."
+    }
+   ],
+   "people": [
+    {
+     "name": "Doctor Sallow",
+     "role": "Apothecary",
+     "atlas": true,
+     "look": "Neat, smiling, a velvet coat and clean hands.",
+     "notes": "A coward at heart; will sell out the Rat King to save himself."
+    },
+    {
+     "name": "The Rat King",
+     "role": "Wererat crime lord",
+     "atlas": true,
+     "look": "A thin man with a rat's eyes, a crown of rusted keys.",
+     "notes": "Wants land and money, not deaths for their own sake, though he doesn't mind them."
+    },
+    {
+     "name": "Granny Moss",
+     "role": "Midwife",
+     "look": "Tiny, ancient, hands stained green.",
+     "notes": "Knows the cure. Brave once she has someone to stand behind."
+    },
+    {
+     "name": "Captain Holt",
+     "role": "Watch captain",
+     "look": "Tired, grey stubble, a dented helm.",
+     "notes": "Under pressure from the council to burn the quarter if it's not solved in three days."
+    }
+   ],
+   "places": [
+    {
+     "name": "Low Market",
+     "look": "Crowded tenements, a market square, open drains, laundry lines.",
+     "notes": "Three wells; two are poisoned."
+    },
+    {
+     "name": "The Rat King's court",
+     "look": "An old sewer junction, a throne of crates and stolen silver, rats in the thousands.",
+     "notes": "Tunnels lead to every cellar in the quarter."
+    }
+   ],
+   "details": [
+    {
+     "where": "Low Market",
+     "items": [
+      "A boy selling 'lucky' rat tails.",
+      "Chalk marks on the doors of houses that have paid for tonic.",
+      "The one healthy street: the one that draws from the third well."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "Find the source of the fever",
+     "summary": "A fever is killing Low Market. The watch has sealed the quarter.",
+     "objectives": [
+      "Enter the sealed quarter",
+      "Find how the fever spreads"
+     ],
+     "hidden": [
+      "Win the midwife's trust",
+      "Expose the apothecary",
+      "Face the Rat King"
+     ],
+     "note": "Sallow poisoned the wells for the Rat King; the cure is clean water and feverfew."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "A page from Sallow's ledger",
+     "when": "later",
+     "body": "*Wells two and three dosed. Tonic sales: 340 silver. R.K.'s share delivered by the usual way. Holt's council meets on fifth-day. If they burn it, so much the better.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "The cure spreads",
+     "body": "The wells are cleaned, the fever breaks, Sallow hangs. The Rat King slips away."
+    },
+    {
+     "title": "A deal with the rats",
+     "body": "The party takes the Rat King's money. The quarter recovers, and the Rat King buys it anyway."
+    },
+    {
+     "title": "Fire",
+     "body": "If no one acts in time, the council burns Low Market. The Rat King gets his land."
+    }
+   ],
+   "after": [
+    {
+     "title": "The Rat King's grudge",
+     "body": "Rats watch the party in every city after this."
+    }
+   ],
+   "notes": "Keep the deadline visible: three days until the burning."
+  },
+  {
+   "key": "sunken-library",
+   "name": "The Sunken Library",
+   "tagline": "A library at the bottom of a lake, a ghost who won't lend, and the one book you need.",
+   "level": "Middling (about 5 to 9)",
+   "players": "3 to 5",
+   "length": "One session (3 to 4 hours)",
+   "tone": "Puzzle dungeon with a gentle ghost",
+   "featuring": "",
+   "summary": "The great library of Merrowmere sank into its lake a century ago when the dam broke. The party needs one book from it: a cure, a map, a spell, a family record (pick what suits your campaign). The library is still there, half flooded, guarded by its last librarian, who never left and never will, and who does not lend books without a library card.",
+   "dm": "The librarian, **Archivist Penhallow**, is a ghost who died keeping the books safe as the water rose. He believes the library is still open and the lake is temporary. He is courteous and rule-bound: borrowers must have a card, sign the register and return the book within a fortnight. The way to the book is a dungeon of flooded reading rooms, shelves that rearrange themselves, and puzzles from the old cataloguing system. Things that live in the water (pick creatures from the bestiary that suit your party's level) don't care about the rules. To get a card, the party must answer three questions about the library's founding, found in the founder's memorial in the entrance hall.",
+   "hook": "A scholar, **Iona Fairweather**, hires the party: the book they need is in Merrowmere. She has a diving bell and a map of the old library. She'll come along, and she's never been in a fight.",
+   "acts": [
+    {
+     "title": "Act one: the descent",
+     "body": "A diving bell lowered into the cold green lake. The library's domes rise from the deep, some air-filled, some drowned.\n\nThe entrance hall is in an air pocket. Penhallow is at his desk. 'Good afternoon. Do you have your cards?'"
+    },
+    {
+     "title": "Act two: the stacks",
+     "body": "The book is in the Restricted Wing, three halls away.\n\n- **The Reading Room**: flooded to the ceiling; swim between the shelves.\n- **The Catalogue Hall**: drawers that open by number. The catalogue tells where the book is, if read right.\n- **The Moving Stacks**: shelves on rails that shift when a book is taken. Take the wrong one and the way closes.\n- Things in the water hunt the party between air pockets."
+    },
+    {
+     "title": "Act three: the Restricted Wing",
+     "body": "The book is guarded by Penhallow's last ward: the room fills with water when anyone removes a book without signing it out.\n\nIf they have a card and sign it, the room stays dry. If not, a race against the rising water. Penhallow arrives, grieved. 'You could have asked.'"
+    }
+   ],
+   "people": [
+    {
+     "name": "Archivist Penhallow",
+     "role": "The ghost librarian",
+     "atlas": true,
+     "look": "Half-moon spectacles, a velvet waistcoat, hair drifting as if underwater.",
+     "notes": "Polite, pedantic, lonely. Delighted by anyone who loves books."
+    },
+    {
+     "name": "Iona Fairweather",
+     "role": "Scholar and guide",
+     "look": "Twenty-five, ink-stained, tremendous glasses.",
+     "notes": "Brilliant, terrified of water, determined."
+    }
+   ],
+   "places": [
+    {
+     "name": "Merrowmere",
+     "look": "A great domed library half sunk in a cold green lake.",
+     "notes": "Air pockets in the domes; everything else drowned."
+    },
+    {
+     "name": "The Restricted Wing",
+     "look": "A round room of iron shelves, chained books, a single dry lectern.",
+     "notes": "Fills with water if a book leaves unsigned."
+    }
+   ],
+   "details": [
+    {
+     "where": "The library",
+     "items": [
+      "Fish nesting in an encyclopaedia.",
+      "A reading lamp that still glows underwater.",
+      "Overdue notices on Penhallow's desk, a century old, all for the same patron: the founder."
+     ]
+    }
+   ],
+   "quests": [
+    {
+     "title": "The book in the lake",
+     "summary": "Bring back the book the party needs from the sunken library of Merrowmere.",
+     "objectives": [
+      "Reach the library",
+      "Find the book",
+      "Bring it back"
+     ],
+     "hidden": [
+      "Earn a library card",
+      "Lay the librarian to rest"
+     ],
+     "note": "Signing the book out properly keeps the Restricted Wing dry."
+    }
+   ],
+   "handouts": [
+    {
+     "title": "Library rules",
+     "when": "later",
+     "body": "**MERROWMERE LIBRARY.** Borrowers must hold a card. Books to be signed out at the desk. Fourteen days. Silence in the reading rooms. *By order of the Archivist.*"
+    }
+   ],
+   "pregens": [],
+   "endings": [
+    {
+     "title": "Signed out",
+     "body": "The book is borrowed properly. Penhallow expects it back in a fortnight, and he'll know if it isn't."
+    },
+    {
+     "title": "Stolen",
+     "body": "The book is taken. Penhallow's ward floods the wing. The party escapes, wet and guilty."
+    },
+    {
+     "title": "Rest",
+     "body": "If the party returns the founder's long-overdue book (found in the stacks), Penhallow finally closes the library and rests."
+    }
+   ],
+   "after": [
+    {
+     "title": "The due date",
+     "body": "In fourteen days, a wet ghost in spectacles turns up wherever the book is."
+    }
+   ],
+   "notes": "Reward players who are polite to the librarian."
+  }
+ ]
+}

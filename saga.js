@@ -7,7 +7,8 @@
    - standing changes logged for the character, with the faction and the reason;
    - downtime the DM approved or finished, with the DM's outcome;
    - the character's Adventurers' Guild tier;
-   - the Hall of heroes, if they have retired or fallen.
+   - the Hall of heroes, if they have retired or fallen;
+   - nights the table voted one of their moments the moment of the night.
    Players read what they can already see elsewhere (the same row-level rules), so a saga never gives away anything
    hidden. It can be copied as text or printed. */
 window.HandbookSaga = function (H) {
@@ -24,13 +25,14 @@ window.HandbookSaga = function (H) {
     if (C.has(id) && !force) return;
     C.set(id, null);
     const q = p => p.then(r => (r && !r.error ? r.data : null), () => null);
-    const [contracts, log, plans, guild, hero, factions] = await Promise.all([
+    const [contracts, log, plans, guild, hero, factions, moments] = await Promise.all([
       camp ? q(sb().from('contracts').select('id, title, client, closed_at, credited, led_by').eq('campaign_id', camp).eq('status', 'done')) : null,
       q(sb().from('standing_log').select('faction_id, delta, after, reason, game_day, created_at').eq('character_id', id).order('id', { ascending: true })),
       q(sb().from('downtime_plans').select('kind, days, status, outcome, updated_at').eq('character_id', id).in('status', ['approved', 'done']).order('created_at', { ascending: true })),
       q(sb().from('guild_members').select('tier, leader').eq('character_id', id).maybeSingle()),
       q(sb().from('heroes').select('fate, note, at').eq('character_id', id).order('at', { ascending: false }).limit(1)),
       q(sb().from('atlas').select('id, name').eq('kind', 'faction')),
+      camp ? q(sb().from('moment_polls').select('winner, closed_at').eq('campaign_id', camp).eq('status', 'closed').order('closed_at', { ascending: true })) : null,
     ]);
     for (const f of factions || []) FN.set(f.id, f.name);
     C.set(id, {
@@ -38,6 +40,7 @@ window.HandbookSaga = function (H) {
       contracts: (contracts || []).filter(k => (Array.isArray(k.credited) && k.credited.includes(id)) || k.led_by === id)
         .sort((a, b) => String(a.closed_at || '').localeCompare(String(b.closed_at || ''))),
       log: log || [], plans: plans || [], guild: guild || null, hero: (hero || [])[0] || null,
+      moments: (moments || []).filter(m => m.winner && m.winner.text && m.winner.character_id === id),
     });
     if (H.render) H.render();
   }
@@ -83,6 +86,12 @@ window.HandbookSaga = function (H) {
       h: 'Marks of their deeds',
       p: f.marks.map(m => [`${m.name}.`, m.deed ? cap(stop(m.deed)) : '', m.at ? `(${m.at})` : ''].filter(Boolean).join(' ')),
       quotes: f.marks.map(m => m.text || ''),
+    });
+
+    // nights the table voted their moment the best (moment.js)
+    if ((X.moments || []).length) out.push({
+      h: 'Moments of the night',
+      p: X.moments.map(m => `${m.closed_at ? `On ${realDate(m.closed_at)}` : 'One night'} the table named it the moment of the night: ${stop(m.winner.text)}`),
     });
 
     // honours: the DM's feats and other gifts

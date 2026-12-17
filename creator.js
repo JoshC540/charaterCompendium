@@ -267,7 +267,7 @@
       });
       return {
         race: d.r ? (d.r2 ? `${d.r.name} / ${d.r2.name}` : d.r.name) : '', level: d.L, classes,
-        languages: [...new Set(langs)].slice(0, 20),
+        languages: [...new Set(langs)].slice(0, 20), ...(c.god ? { god: String(c.god).slice(0, 80) } : {}),
         skills: Object.fromEntries(Object.entries(sk).filter(([, r]) => num(r) > 0).map(([n, r]) => [String(n).slice(0, 60), Math.min(5, num(r))]).slice(0, 60)),
       };
     }
@@ -832,6 +832,7 @@
           el('button', { onclick: e => { e.target.closest('details').open = false; downloadDocx(cur.data); } }, 'Download Word'),
           spellCardList(cur.data).length ? el('button', { onclick: e => { e.target.closest('details').open = false; printSpellCards(cur.data); } }, 'Print spell cards') : null,
           H.saga && H.saga() ? el('button', { onclick: e => { e.target.closest('details').open = false; openSaga(); } }, 'Hero’s saga') : null,
+          cur.id && (!cur.readOnly || admin()) && H.history && H.history() ? el('button', { onclick: e => { e.target.closest('details').open = false; openHistory(); } }, 'History and undo') : null,
           cur.id && cur.campaign_id && (!cur.readOnly || admin()) ? el('button', { onclick: e => { e.target.closest('details').open = false; RT.open = true; render(); } }, 'Retire or mark as fallen…') : null,
           canDel ? el('button', { class: 'danger', onclick: () => { confirmDel = true; render(); } }, 'Delete character…') : null));
     }
@@ -891,6 +892,24 @@
       const S = H.saga && H.saga();
       if (!S) return el('p', { class: 'd-note' }, 'The saga couldn’t load.');
       return S.view(sagaFacts(c, d, cur.id, cur.campaign_id), () => { mode = sagaFrom === 'saga' || (cur.readOnly && sagaFrom !== 'play') ? 'sheet' : sagaFrom; render(); toTop(); });
+    }
+
+    /* ---- history and undo (history.js): every change to the sheet and at the table, and putting it back ---- */
+    let histFrom = 'sheet';
+    function openHistory() { if (mode !== 'history') histFrom = mode; mode = 'history'; render(); toTop(); }
+    function historyView(c) {
+      const X = H.history && H.history();
+      if (!X) return el('p', { class: 'd-note' }, 'The history couldn’t load.');
+      const canEdit = !!(user() && (cur.owner_id === user().id || admin()));
+      return [cur.dirty && !cur.readOnly ? el('p', { class: 'notice' }, 'This sheet has unsaved changes. The history starts from the last save, and undoing a sheet change replaces what isn’t saved.') : null,
+        X.view({ id: cur.id, canEdit, current: { sheet: c, play: (H.Play && H.Play.get(cur.id)) || {} },
+          back: () => { mode = histFrom === 'history' ? 'sheet' : histFrom; render(); toTop(); },
+          onRestored: async row => {
+            if (row.kind !== 'sheet') return;
+            const id = cur.id, keep = mode;
+            await refreshList();
+            if (cur && cur.id === id) { cur = null; ensureCurrent(); mode = keep; }
+          } })];
     }
 
     function modeBar(c, d) {
@@ -1023,7 +1042,7 @@
           'Start a new character, or open one you’ve saved.'));
         return true;
       }
-      if (cur.readOnly && mode !== 'play' && mode !== 'saga') mode = 'sheet';
+      if (cur.readOnly && mode !== 'play' && mode !== 'saga' && !(mode === 'history' && admin())) mode = 'sheet';
       if (H.Legend && cur.id && cur.data && Array.isArray(cur.data.items) && cur.data.items.some(it => it && it.leg)) H.Legend.need(cur.id);   // legendary items' numbers
       if (mode === 'play' && !canPlay()) mode = 'sheet';
       const c = cur.data;
@@ -1057,6 +1076,7 @@
       let body;
       if (mode === 'play') body = [playView(c, d)];
       else if (mode === 'saga') body = [sagaView(c, d)];
+      else if (mode === 'history') body = historyView(c);
       else if (CHARUX() && (mode === 'sheet' || mode === 'levelup' || mode === 'guide')) body = window.HandbookCharUX.body(API(), c, d);
       else if (mode === 'sheet') {
         const sh = sheet(c, d);
@@ -1776,12 +1796,15 @@
             attacks: d.attacks.filter(a => a.name.trim() || diceOk(a.dice)).map(a => { const st = d.stats.find(x => x.k === a.stat); return { name: a.name.trim() || 'Attack', stat: a.stat, need: st && st.final != null ? st.final : null, dice: diceOk(a.dice) ? a.dice.replace(/\s/g, '') : '', dis: !!a.untrained }; }),
             statuses: ((H.Play.get(cur.id) || {}).statuses) || {} }) : null,
           defence: d.defence, minHit: d.minHit }) : null;
-        if (deck) return deck;
+        const undo = H.history && H.history() ? H.history().undoLine(cur.id, canEdit) : null;
+        if (deck) { if (undo) deck.prepend(undo); return deck; }
         if (parts && parts.nodeType) return parts;
       }
       return el('div', { class: 'cc-play' },
         el('p', { class: 'd-note' }, canEdit ? 'Your character at the table. Changes save at once, and the DM sees them in the combat tracker (and can change them too).' : 'This character’s live sheet. Only its player and the DM can change it.'),
         H.Dice && cur.campaign_id ? H.Dice.fight(cur.campaign_id, cur.id, canEdit ? initOf(c, d) : null) : null,
+        H.history && H.history() ? H.history().undoLine(cur.id, canEdit) : null,
+        canEdit && cur.campaign_id && !admin() && H.safety && H.safety() ? el('div', { class: 'sf-playx' }, H.safety().xButton(cur.campaign_id, 'play'), el('span', { class: 'bs-fine' }, 'Tells only your DM, with no name.')) : null,
         H.Play.sheet({ id: cur.id, name: c.name, maxHp: d.hp, syncMax: true, canEdit, suggestions: canEdit ? playSuggestions(c) : [], hitDie: bestDie(d) || '', armourThp: d.armourThp, campaign: cur.campaign_id || null, legendItems: c.items, legendFx: d.legend, spellUses: spellUses(c, d), wis: wisOf(d), concSpells: concSpellsOf(c, d) }),
         H.Comp ? H.Comp.section({ charId: cur.id, canEdit, isDM: admin(), campaign: cur.campaign_id || null, spells: canEdit ? summonSpellsOf(c, d) : [], isConc: isConcSpell, wis: wisOf(d),
           cap: summonCap(c, d), battle: !!cur.campaign_id,
@@ -1870,7 +1893,37 @@
         el('div', { class: 'cc-b-name' }, field('Name', textInput('name', { maxlength: '80', placeholder: 'Character name' }))),
         field('Level', el('input', { type: 'number', min: '0', class: 'cc-small', title: 'To add one level with its choices, use Level up', value: String(num(c.level)), onchange: e => set('level', Math.max(0, num(e.target.value))) })),
         field('Age', textInput('age', { maxlength: '20', class: 'cc-small' })),
-        el('div', { class: 'cc-wide' }, field('Background', area('background', 3, 'Where they come from, who they were before the adventure…'))));
+        el('div', { class: 'cc-wide' }, field('Background', area('background', 3, 'Where they come from, who they were before the adventure…'))),
+        el('div', { class: 'cc-wide' }, godField(c)));
+    }
+    /* a patron god (M22): any god in the Gods chapter (the Twelve Thrones, the Thirteenth Seat and its Night Court, the
+       courts, the Primordials and the rest), or one written in. Kept as godId (the entry, or entry#heading for a god
+       inside a court) and god (the name, so a renamed entry still reads). */
+    function godList() {
+      const out = [];
+      for (const i of (DB.docs && DB.docs.god) || []) {
+        if (i.name === i.chapter) continue;
+        if (/,/.test(i.name)) out.push({ id: i.id, name: i.name, group: i.chapter });
+        for (const h of i.heads || []) if (/,/.test(h) && !/^Faith and lore/i.test(h)) out.push({ id: `${i.id}#${h}`, name: h, group: i.name });
+      }
+      return out;
+    }
+    const godName = n => String(n || '').split(',')[0].trim();
+    function godField(c) {
+      const L = godList();
+      const groups = [...new Set(L.map(g => g.group))];
+      const other = c.godId === 'other';
+      return el('div', { class: 'cc-god' },
+        field('Patron god', el('select', { class: 'select', 'aria-label': 'Patron god', onchange: e => {
+          const v = e.target.value, g = L.find(x => x.id === v);
+          cur.data.godId = v; cur.data.god = g ? g.name : v === 'other' ? (cur.data.god && !L.some(x => x.name === cur.data.god) ? cur.data.god : '') : '';
+          changed(); render();
+        } },
+          el('option', { value: '', selected: !c.godId }, 'None'),
+          ...groups.map(gr => el('optgroup', { label: gr }, ...L.filter(x => x.group === gr).map(x => el('option', { value: x.id, selected: c.godId === x.id }, x.name)))),
+          el('option', { value: 'other', selected: other }, 'Another (write it in)'))),
+        other ? field('Their god', textInput('god', { maxlength: '80', placeholder: 'A local saint, a river spirit…' })) : null,
+        c.godId && !other && openItem ? el('button', { type: 'button', class: 'mini', onclick: () => openItem(String(c.godId).split('#')[0]) }, `Read about ${godName(c.god)}`) : null);
     }
 
 
@@ -1935,6 +1988,8 @@
       for (const k of classes()) (cats[k.category] = cats[k.category] || []).push(k);
       const taken = i => d.slots.filter(x => x.i !== i).map(x => x.groupKey).filter(Boolean);
       const kids = [];
+      // the class finder (finder.js): five questions, three classes that suit
+      if (!cur.readOnly && H.finder && H.finder()) kids.push(H.finder().panel({ onClass: id => setSlotClass(0, id), onRace: id => set('raceId', id), raceSet: !!c.raceId }));
       for (const slot of d.slots) {
         const other = taken(slot.i);
         const fullyTaken = k => { const gs = groupsOf(k); return gs.length && gs.every(g => other.includes(g.key)); };
@@ -3252,8 +3307,10 @@
         M.custom ? el('label', { class: 'field' }, el('span', { class: 'k' }, 'Mark'), el('input', { type: 'text', value: M.name, maxlength: '120', placeholder: 'Ashwalker', oninput: e => { M.name = e.target.value; } })) : el('p', {}, el('strong', {}, M.name), ' ', el('span', { class: 'bs-fine' }, markText(M))),
         M.custom ? el('label', { class: 'field' }, el('span', { class: 'k' }, 'What it does'), el('input', { type: 'text', value: M.text, maxlength: '600', placeholder: 'Resistance to fire; +2 to rolls in burning places', oninput: e => { M.text = e.target.value; } })) : null,
         el('label', { class: 'field' }, el('span', { class: 'k' }, 'Earned for'), el('input', { type: 'text', value: M.deed, maxlength: '300', placeholder: 'Walking out of the burning mill', oninput: e => { M.deed = e.target.value; } })),
+        cur.campaign_id && H.marks && H.marks() ? el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: M.screen !== false, onchange: e => { M.screen = e.target.checked; } }), 'Show it on the table screen, with the deed') : null,
         el('div', { class: 'cc-row' },
-          el('button', { class: 'btn small primary', onclick: () => { if (!M.name.trim()) return; add('marks', { name: M.name.trim(), deed: M.deed.trim(), ...(M.custom && M.text.trim() ? { text: M.text.trim() } : {}), at: new Date().toISOString() }); markDraft = null; } }, 'Award it'),
+          el('button', { class: 'btn small primary', onclick: () => { if (!M.name.trim()) return; add('marks', { name: M.name.trim(), deed: M.deed.trim(), ...(M.custom && M.text.trim() ? { text: M.text.trim() } : {}), at: new Date().toISOString() });
+            if (cur.campaign_id && H.marks && H.marks()) H.marks().awarded({ campaign_id: cur.campaign_id, character_id: id, char_name: String(c.name || cur.name || '').slice(0, 80), name: M.name.trim(), deed: M.deed.trim(), on_screen: M.screen !== false }); markDraft = null; } }, 'Award it'),
           el('button', { class: 'mini', onclick: () => { markDraft = null; render(); } }, 'Cancel'))) : null;
       const O = otherDraft;
       const otherForm = O ? el('div', { class: 'cc-dmform' },
@@ -3339,6 +3396,7 @@
         const sv = k => { const st = d.stats.find(x => x.k === k); return st && st.final != null ? st.final : '—'; };
         out.blocks.push({ h: 'Attacks', whyRows: true, grid: [['Attack', 'Hits on', 'Damage', 'Notes'], ...atks.map(a => [a.name.trim() || 'Attack', `${a.stat} ${sv(a.stat)}${a.untrained ? ' (disadvantage: not trained)' : ''}`, a.dice.trim() || '—', a.notes.trim()])] });
       }
+      if (c.god) out.blocks.push({ h: 'Patron god', text: c.god });
       if (c.background) out.blocks.push({ h: 'Background', text: c.background });
       if (d.r) {
         const { traits, feats } = d.kit;
@@ -3411,7 +3469,7 @@
       if (c.notes) out.blocks.push({ h: 'Notes', text: c.notes });
       legendBlocks(out, d);
       // table order: what you need mid-fight first (HP, attacks, stats), then abilities and spells, then gear, then background
-      const RANK = { 'Legendary items': 8, 'At a glance': 0, 'Attacks': 1, 'Stats': 2, 'Combat stats': 3, 'Soft skills': 6, 'Milestone boons': 7, 'Marks': 7, 'From the DM': 7, 'Drawbacks and quirks': 8, 'Inventory': 9, 'Starting gear': 9, 'Equipment': 9, 'Background': 10, 'Notes': 11 };
+      const RANK = { 'Legendary items': 8, 'At a glance': 0, 'Attacks': 1, 'Stats': 2, 'Combat stats': 3, 'Soft skills': 6, 'Milestone boons': 7, 'Marks': 7, 'From the DM': 7, 'Drawbacks and quirks': 8, 'Inventory': 9, 'Starting gear': 9, 'Equipment': 9, 'Patron god': 10, 'Background': 10, 'Notes': 11 };
       out.blocks = out.blocks.map((b, i) => ({ b, i, r: RANK[b.h] == null ? 5 : RANK[b.h] })).sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.b);
       return out;
     }
@@ -3675,6 +3733,21 @@
           canEdit && H.Dice && row.campaign_id ? H.Dice.panel({ campaign: row.campaign_id, charId: id, stats: d.stats.filter(s => s.final != null).map(s => ({ k: s.k, v: s.final })),
             attacks: d.attacks.filter(a => a.name.trim() || diceOk(a.dice)).map(a => { const st = d.stats.find(x => x.k === a.stat); return { name: a.name.trim() || 'Attack', stat: a.stat, need: st && st.final != null ? st.final : null, dice: diceOk(a.dice) ? a.dice.replace(/\s/g, '') : '', dis: !!a.untrained }; }),
             statuses: ((H.Play.get(id) || {}).statuses) || {} }) : null);
+      },
+      // the names a sheet is made of (race, classes, subclasses, feats, spells, skills, gear), for "What changed for you"
+      // the player tracker's "not spent yet": what's left to choose on a saved sheet, and unused I.M.P.
+      todosOf: data => { try { const c = normalize(JSON.parse(JSON.stringify(data || {}))); const d = derived(c); const t = todos(c, d).filter(x => !x.bad && !/^(Name your|Choose a race|Choose a class|Roll your)/.test(x.text)).map(x => x.text); const imp = (d.imp | 0) - (d.impUsed | 0); if (imp > 0) t.push(`${imp} I.M.P. unused`); return { level: d.L, list: t }; } catch (e) { return null; } },
+      namesOf: data => {
+        try {
+          const c = normalize(JSON.parse(JSON.stringify(data || {}))), d = derived(c), out = new Set();
+          const add = n => { n = String(n || '').replace(/\s*\(.*?\)\s*/g, ' ').trim(); if (n.length >= 4) out.add(n); };
+          if (d.r) add(d.r.name); if (d.r2) add(d.r2.name);
+          for (const x of d.slots || []) { if (x.cls) add(x.cls.name); if (x.g) { add(x.g.title); for (const sub of x.g.items || []) if ((c.buys.abil[sub.id] || []).length || (c.buys.tiers[sub.id] || []).length || c.buys.feat[sub.id]) add(sub.name); } }
+          const sd = sheetData(c);
+          for (const b of sd.blocks || []) { for (const it of b.items || []) add(it.name); for (const sp of b.spells || []) add(sp.name); for (const pr of b.pairs || []) add(pr[0]); }
+          for (const it of c.items || []) add(it.name);
+          return [...out];
+        } catch (e) { return []; }
       },
       // the signed-in player's own saved characters, for the home page (null until the list has loaded)
       mine: () => { if (!list) { refreshList().then(() => { if (state.tab === 'all') render(); }); return null; } return user() ? list.filter(r => r.owner_id === user().id) : []; },

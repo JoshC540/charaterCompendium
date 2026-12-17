@@ -1,4 +1,4 @@
-/* Fates, the push-your-luck card game (Party → Fates). One shared fate deck: on your turn you draw cards into your pot,
+/* Fates, the push-your-luck card game (Party → Card games → Fates). One shared fate deck: on your turn you draw cards into your pot,
    one at a time, and after each you may bank the pot into your score or draw again. Draw a card whose omen is already
    in your pot and the pot is lost. First to the target ends the game at the end of that round; the highest score wins.
    The deck and the numbers are in content/fates.json (Draft); the house players are the Embers ones.

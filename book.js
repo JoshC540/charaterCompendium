@@ -157,7 +157,15 @@ a { color: inherit; }
         el('div', { class: 'seg' }, ...['A4', 'Letter'].map(p => el('label', {}, el('input', { type: 'radio', name: 'bk-paper', checked: O.paper === p, onchange: () => { O.paper = p; } }), el('span', {}, p))))),
       el('div', { class: 'ed-btns' }, el('button', { class: 'btn primary', onclick: open }, 'Lay out the book')),
       el('p', { class: 'bs-fine' }, 'In the new tab, choose “Save as PDF” as the printer for a PDF. Chrome or Edge lay the pages out best. With every part ticked it runs to about 300 pages and takes a minute or two to lay out; the pages appear as they’re done.'),
-      O.msg ? el('p', { class: 'set-status', role: 'status' }, O.msg) : null));
+      O.msg ? el('p', { class: 'set-status', role: 'status' }, O.msg) : null,
+      // one-page printouts made from the same rules (refcard.js)
+      H.refcard && H.refcard() ? el('section', { class: 'bk-cards' },
+        el('h2', {}, 'Reference cards'),
+        el('p', {}, 'One-page printouts of the rules you reach for at the table, made from the handbook as it is now.'),
+        el('div', { class: 'ed-btns' },
+          el('button', { class: 'btn', onclick: () => { if (!H.refcard().open('player')) { O.msg = 'Your browser blocked the new tab: allow pop-ups for this site and try again.'; H.render(); } } }, 'Player reference card'),
+          el('button', { class: 'btn', onclick: () => { if (!H.refcard().open('dm')) { O.msg = 'Your browser blocked the new tab: allow pop-ups for this site and try again.'; H.render(); } } }, 'The DM screen')),
+        el('p', { class: 'bs-fine' }, 'The player card is portrait, in three columns: rolls, attacks, your turn, dodging, dropping to 0 HP, resting and your chance on the d20. The DM screen is landscape, in four: initiative, ranges and cover, dodging, 0 HP, light, travel, resting, Renown, the odds and every status effect.')) : null));
   }
   return { page, _build: build, _opts: O };
 };

@@ -458,7 +458,8 @@ window.HandbookTable = function (H) {
     jobs = r.data || []; jobsErr = ''; jobsFor = id;
     render();
   }
-  const STATUS = { draft: 'Draft (only you see it)', open: 'Open', taken: 'Taken', done: 'Done', failed: 'Failed', withdrawn: 'Withdrawn' };
+  const STATUS = { draft: 'Draft (only you see it)', open: 'Open', taken: 'Taken', done: 'Done', failed: 'Failed', withdrawn: 'Withdrawn', rival: 'Taken by rivals' };
+  const takenBy = k => k.status === 'rival' ? `Taken by ${H.rivals && H.rivals() ? H.rivals().nameOf(campId, k.rival_id) : 'rivals'}` : `Taken by ${nameOf(k.taken_by)}`;
   // whether the party's leader's guild tier lets the party take a contract (the Charter: their colour and below, one
   // colour higher with a sponsor)
   function reachBadge(k) {
@@ -477,7 +478,7 @@ window.HandbookTable = function (H) {
       el('span', { class: 'sub' }, k.tier != null ? el('span', { class: 'gt-chip ' + (SD() ? SD().tierClass(k.tier) : '') }, SD() ? SD().tierText(k.tier) : `Tier ${k.tier}`) : null,
         [k.reward_cp ? fmt(k.reward_cp) : '', k.client || '', k.faction_id && SD() && !k.client ? SD().factionName(k.faction_id) : '', k.due_day != null && CAL() && ['open', 'taken'].includes(k.status) ? CAL().dueText(campId, k.due_day) : ''].filter(x => x !== '' && x != null).join(' · ')),
       ['open', 'taken'].includes(k.status) ? reachBadge(k) : null,
-      k.status !== 'open' ? el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' ? `Taken by ${nameOf(k.taken_by)}` : STATUS[k.status]) : null);
+      k.status !== 'open' ? el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' || k.status === 'rival' ? takenBy(k) : STATUS[k.status]) : null);
     const grp = (title, list) => list.length ? el('section', { class: 'tb-grp' }, el('h2', { class: 'section-head' }, title), el('div', { class: 'tb-rows' }, ...list.map(row))) : null;
     box.replaceChildren(el('div', { class: 'tb-list' },
       el('div', { class: 'tb-head' }, el('h1', { class: 'tb-title' }, 'Contracts'), campSel(),
@@ -486,6 +487,7 @@ window.HandbookTable = function (H) {
       grp('On the board', jobs.filter(k => k.status === 'open')),
       grp('Taken', jobs.filter(k => k.status === 'taken')),
       admin() ? grp('Drafts', jobs.filter(k => k.status === 'draft')) : null,
+      grp('Taken by rivals', jobs.filter(k => k.status === 'rival').slice(0, 12)),
       grp('Finished', jobs.filter(k => k.status === 'done' || k.status === 'failed').slice(0, 20)),
       !jobs.some(k => admin() || k.status !== 'withdrawn') ? el('div', { class: 'empty' }, admin() ? 'No contracts yet.' : 'Nothing on the board right now.') : null));
   }
@@ -525,7 +527,7 @@ window.HandbookTable = function (H) {
       el('button', { class: 'back', onclick: () => go({ pick: '' }, true) }, '← Contracts'),
       el('div', { class: 'd-kicker' }, k.tier != null ? el('span', { class: 'badge gt-chip ' + (SD() ? SD().tierClass(k.tier) : '') }, SD() ? SD().tierText(k.tier) : `Tier ${k.tier}`) : null, k.client ? el('span', {}, k.client) : null,
         k.faction_id && SD() ? el('span', {}, SD().factionName(k.faction_id)) : null,
-        el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' ? `Taken by ${nameOf(k.taken_by)}` : STATUS[k.status]), ['open', 'taken'].includes(k.status) ? reachBadge(k) : null),
+        el('span', { class: 'tb-badge ' + k.status }, k.status === 'taken' || k.status === 'rival' ? takenBy(k) : STATUS[k.status]), ['open', 'taken'].includes(k.status) ? reachBadge(k) : null),
       el('h1', { class: 'd-title' }, k.title),
       msgBox(),
       el('dl', { class: 'tb-facts' },
@@ -693,7 +695,7 @@ window.HandbookTable = function (H) {
         el('span', { class: 'nm' }, h.title), el('span', { class: 'sub' }, [day(h.shown_at), (camps || []).length > 1 ? cname(h.campaign_id) : ''].filter(Boolean).join(' · '))))));
   }
   // the DM's handouts for a campaign (on the Session screen)
-  let hoDm = null, hoDmFor = '', hoDraft = { title: '', body: '', url: '', file: null, to: [] }, hoErr = '', hoPlayers = [];
+  let hoDm = null, hoDmFor = '', hoDraft = { title: '', body: '', url: '', file: null, to: [], when: 'now', day: null }, hoErr = '', hoPlayers = [];
   async function loadDmHandouts(c) {
     hoDmFor = c;
     const [r, m] = await Promise.all([sb().from('handouts').select('*').eq('campaign_id', c).order('created_at', { ascending: false }),
@@ -713,7 +715,10 @@ window.HandbookTable = function (H) {
       if (!D.title.trim()) { hoMsg = 'Give the handout a title.'; render(); return; }
       busy = true; hoMsg = 'Saving…'; render();
       const row = { campaign_id: c, title: D.title.trim().slice(0, 120), body: D.body.trim() || null, image_url: !D.file && D.url.trim() ? D.url.trim() : null, shown: !!show, shown_at: show ? new Date().toISOString() : null,
-        ...(D.to.length ? { to_users: [...D.to] } : {}) };
+        ...(D.to.length ? { to_users: [...D.to] } : {}),
+        // a handout that turns up by itself (S29): on a day of the campaign calendar, or when the next session starts
+        ...(!show && D.when === 'day' && D.day != null ? { show_day: D.day } : {}), ...(!show && D.when === 'session' ? { show_session: true } : {}) };
+      if (!show && D.when === 'day' && D.day == null) { busy = false; hoMsg = 'Choose the day it turns up.'; render(); return; }
       const r = await sb().from('handouts').insert(row).select().single();
       if (r.error) { busy = false; hoMsg = missing(r.error) ? SETUP : friendly(r.error); render(); return; }
       if (D.file) {
@@ -727,14 +732,14 @@ window.HandbookTable = function (H) {
       }
       busy = false;
       const forWhom = D.to.length ? hoPlayers.filter(p => D.to.includes(p.id)).map(p => p.name).join(', ') : '';
-      if (!/didn’t upload/.test(hoMsg)) hoMsg = show ? (forWhom ? `Shown to ${forWhom}.` : 'Shown to the players.') : 'Saved. Show it when the moment comes.';
+      if (!/didn’t upload/.test(hoMsg)) hoMsg = show ? (forWhom ? `Shown to ${forWhom}.` : 'Shown to the players.') : row.show_day != null ? `Saved. It turns up by itself on ${CAL() ? CAL().dateText(row.show_day) : 'its day'}.` : row.show_session ? 'Saved. It turns up by itself when the next session starts.' : 'Saved. Show it when the moment comes.';
       if (show && logFn) logFn('handout', `Handout shown: ${row.title}${forWhom ? ` (to ${forWhom})` : ''}`);
-      hoDraft = { title: '', body: '', url: '', file: null, to: [] };
+      hoDraft = { title: '', body: '', url: '', file: null, to: [], when: 'now', day: null };
       await loadDmHandouts(c);
     };
     const toggle = async h => {
       busy = true; render();
-      const r = await sb().from('handouts').update({ shown: !h.shown, shown_at: h.shown ? h.shown_at : new Date().toISOString() }).eq('id', h.id);
+      const r = await sb().from('handouts').update({ shown: !h.shown, shown_at: h.shown ? h.shown_at : new Date().toISOString(), ...(!h.shown && (h.show_day != null || h.show_session) ? { show_day: null, show_session: false } : {}) }).eq('id', h.id);
       busy = false; hoMsg = r.error ? friendly(r.error) : h.shown ? 'Hidden again.' : 'Shown to the players.';
       if (!r.error && !h.shown && logFn) logFn('handout', `Handout shown: ${h.title}`);
       await loadDmHandouts(c);
@@ -760,12 +765,19 @@ window.HandbookTable = function (H) {
           el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: !D.to.length, onchange: e => { if (e.target.checked) D.to = []; render(); } }), 'Everyone'),
           ...hoPlayers.map(p => el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: D.to.includes(p.id), onchange: e => { D.to = e.target.checked ? [...D.to, p.id] : D.to.filter(x => x !== p.id); render(); } }), p.name)),
           D.to.length ? el('span', { class: 'bs-fine' }, 'Only them: it doesn’t go on the table screen.') : null) : null,
+        el('fieldset', { class: 'wide ho-when' }, el('legend', { class: 'k' }, 'If you save it'),
+          ...[['now', 'Keep it until I show it'], ['day', 'It turns up by itself on a day'], ['session', 'It turns up when the next session starts']].map(([v, t]) =>
+            el('label', { class: 'toggle' }, el('input', { type: 'radio', name: 'ho-when', checked: D.when === v, onchange: () => { D.when = v; if (v === 'day' && D.day == null && CAL()) { const t0 = CAL().today(c); D.day = t0 == null ? null : t0 + 1; } render(); } }), t)),
+          D.when === 'day' ? (CAL() && CAL().today(c) != null
+            ? el('div', { class: 'ho-day' }, CAL().picker(D.day == null ? CAL().today(c) + 1 : D.day, n => { D.day = n; render(); }, 'The day it turns up'),
+              el('span', { class: 'bs-fine' }, D.day != null ? `${CAL().dateText(D.day)}: shows when the calendar reaches it.` : ''))
+            : el('p', { class: 'bs-fine' }, 'Set the campaign’s date on the Calendar page first.')) : null),
         el('div', { class: 'tb-actions wide' },
           el('button', { class: 'btn small primary', disabled: busy, onclick: () => add(true) }, 'Show it now'),
-          el('button', { class: 'btn small', disabled: busy, onclick: () => add(false) }, 'Save for later'))),
+          el('button', { class: 'btn small', disabled: busy, onclick: () => add(false) }, D.when === 'day' ? 'Save it for that day' : D.when === 'session' ? 'Save it for the next session' : 'Save for later'))),
       hoDm && hoDm.length ? el('ul', { class: 'ho-dmlist' }, ...hoDm.slice(0, 15).map(h => el('li', {},
         el('button', { type: 'button', class: 'linkbtn', onclick: () => openHandout(h) }, h.title),
-        el('span', { class: 'tb-badge ' + (h.shown ? 'on' : 'off') }, h.shown ? `Shown ${day(h.shown_at)}` : 'Not shown'),
+        el('span', { class: 'tb-badge ' + (h.shown ? 'on' : 'off') }, h.shown ? `Shown ${day(h.shown_at)}` : h.show_day != null ? `Waits for ${CAL() ? CAL().dateText(h.show_day) : 'its day'}` : h.show_session ? 'Waits for the next session' : 'Not shown'),
         Array.isArray(h.to_users) && h.to_users.length ? el('span', { class: 'bs-fine' }, `For ${hoPlayers.filter(p => h.to_users.includes(p.id)).map(p => p.name).join(', ') || 'some players'}`) : null,
         el('button', { class: 'mini', disabled: busy, onclick: () => toggle(h) }, h.shown ? 'Hide' : 'Show'),
         el('button', { class: 'mini danger', disabled: busy, onclick: () => del(h) }, 'Delete')))) : null);
@@ -924,6 +936,7 @@ window.HandbookTable = function (H) {
     const stampEl = CAL() ? CAL().stamp(scr.camp) : null;
     const dateCard = stampEl ? el('section', { class: 'ts-card ts-date' }, stampEl) : null;
     const B = H.Battle, battle = !!(B && B.isOn(scr.camp));
+    const markCard = H.marks && H.marks() ? H.marks().screen(scr.camp) : null;   // a Mark just awarded (marks.js)
     const main = battle ? null : showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, true))
       : mapRow && H.Atlas.figure ? el('section', { class: 'ts-card ts-map' }, el('h2', {}, mapRow.name), H.Atlas.figure(mapRow.id, { bare: true }))
       : el('section', { class: 'ts-card ts-idle' }, el('p', {}, admin() ? 'Choose a map below to show here. Handouts you show appear here for 15 minutes.' : 'The DM chooses what shows here.'));
@@ -938,7 +951,7 @@ window.HandbookTable = function (H) {
     if (battle) {
       // the battle map stays in place between redraws (so a drag or a pinch isn't cut short); only the rest is redrawn
       const node = B.view(scr.camp, { fight: d });
-      const side = el('div', { class: 'ts-side' }, dateCard, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls, sound);
+      const side = el('div', { class: 'ts-side' }, markCard, dateCard, showHo ? el('section', { class: 'ts-card ts-ho' }, handoutView(showHo, false)) : null, order, rolls, sound);
       const old = box.firstElementChild;
       if (old && old.classList.contains('battle') && old.contains(node)) {
         for (const ch of [...old.children]) if (!ch.classList.contains('ts-main')) ch.remove();
@@ -951,7 +964,7 @@ window.HandbookTable = function (H) {
       return;
     }
     box.replaceChildren(el('div', { class: 'ts' + (fighting ? ' fighting' : '') },
-      el('div', { class: 'ts-main' }, main),
+      el('div', { class: 'ts-main' }, markCard, main),
       el('div', { class: 'ts-side' }, dateCard, order, rolls, sound),
       msgBox(), controls));
   }
@@ -1049,7 +1062,7 @@ window.HandbookTable = function (H) {
         face(p, 'md'),
         el('div', { class: 'pv-who' },
           el('h2', { class: 'pv-name' }, p.name, p.owner === me ? el('span', { class: 'cc-tag' }, 'Yours') : null),
-          k ? el('p', { class: 'pv-line' }, [k.race, `Level ${k.level | 0}`].filter(Boolean).join(' · ')) : null,
+          k ? el('p', { class: 'pv-line' }, [k.race, `Level ${k.level | 0}`, k.god ? `Follows ${String(k.god).split(',')[0]}` : ''].filter(Boolean).join(' · ')) : null,
           k && k.classes && k.classes.length ? el('p', { class: 'pv-classes' }, ...k.classes.flatMap((x, i) => [i ? ' / ' : '', el('strong', {}, x.c), x.lead ? ` (${x.lead})` : ''])) : null,
           !k ? el('p', { class: 'hint' }, 'Their summary shows here once the character is next saved.') : null,
           who(p.owner) ? el('p', { class: 'pv-player' }, `Played by ${who(p.owner)}`) : null));
@@ -1095,9 +1108,13 @@ window.HandbookTable = function (H) {
     else if (state.tab === 'story') { if (H.Story) H.Story.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'story.js didn’t load.')); }
     else if (state.tab === 'screen') screenView(box, meta);
     else if (state.tab === 'down') { if (H.Downtime) H.Downtime.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'downtime.js didn’t load.')); }
+    else if (state.tab === 'cards') { if (H.Cards) H.Cards.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'cards.js didn’t load.')); }
     else if (state.tab === 'masks') { if (H.Masks) H.Masks.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'masks.js didn’t load.')); }
     else if (state.tab === 'fates') { if (H.Fates) H.Fates.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'fates.js didn’t load.')); }
     else if (state.tab === 'embers') { if (H.Embers) H.Embers.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'embers.js didn’t load.')); }
+    else if (state.tab === 'journal') { if (H.Journal) H.Journal.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'journal.js didn’t load.')); }
+    else if (state.tab === 'zero') { if (H.Safety) H.Safety.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'safety.js didn’t load.')); }
+    else if (H.Pages && H.Pages[state.tab]) { const m = H.Pages[state.tab](); if (m) m.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, `${state.tab}.js didn’t load.`)); }
     else if (state.tab === 'hold') { if (H.Holdings) H.Holdings.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'holdings.js didn’t load.')); }
     else if (state.tab === 'stand') { if (H.Standing) H.Standing.page(box, meta, { gate, campSel, campId: () => campId, camps: () => camps }); else box.replaceChildren(el('div', { class: 'empty' }, 'standing.js didn’t load.')); }
   }

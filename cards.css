@@ -1,0 +1,57 @@
+/* Card games (cards.js): the row of games, playing cards, Blackjack and Poker (classic.js), and Draw a card (draw.js).
+   The games share the Embers page styles (embers.css, fates.css). */
+.cg { display: grid; gap: 12px; }
+.cg-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cg-opt { display: grid; gap: 2px; text-align: left; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; min-height: 44px; }
+.cg-opt:hover { border-color: var(--gold); }
+.cg-opt.on { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); background: var(--surface-2); }
+.cg-nm { font-family: var(--head); font-weight: 700; }
+.cg-bl { font-size: .84rem; color: var(--ink-2); }
+.cg-tag { justify-self: start; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+.cg-tag.on { color: var(--race); border-color: var(--race); }
+
+/* a playing card */
+.pc { display: grid; grid-template-rows: auto auto; justify-items: center; align-content: center; width: 58px; height: 82px; border: 1px solid var(--line); border-radius: 7px;
+  background: #fbf7ee; color: #1d1a16; box-shadow: var(--shadow); font-family: var(--head); line-height: 1; }
+.pc.red { color: #a3231a; }
+.pc-r { font-weight: 700; font-size: 1.5rem; }
+.pc-s { font-size: 1.5rem; }
+.pc.small { width: 44px; height: 62px; }
+.pc.small .pc-r, .pc.small .pc-s { font-size: 1.1rem; }
+.pc.back { background: repeating-linear-gradient(45deg, var(--accent) 0 6px, #6d1f14 6px 12px); border-color: var(--gold); }
+.pc.empty { background: transparent; border-style: dashed; box-shadow: none; }
+.pc.hi { outline: 2px solid var(--gold); }
+
+/* Blackjack and Poker */
+.cl-table .fa-row { gap: 5px; }
+.cl-dealer, .cl-board { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px 12px; display: grid; gap: 8px; }
+.cl-seats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.cl-seat { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 8px 10px; display: grid; gap: 6px; align-content: start; }
+.cl-seat.now { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+.cl-seat.won { border-color: var(--race); box-shadow: inset 0 0 0 2px var(--race); }
+.cl-seat.out { opacity: .6; }
+.cl-sh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.cl-hand { display: grid; gap: 4px; padding: 4px; border-radius: 6px; }
+.cl-hand.now { background: var(--accent-soft); }
+.cl-val { font-size: .88rem; color: var(--ink-2); }
+.cl-ranks { margin: 0; padding-left: 22px; columns: 2; }
+.cl-swap { align-items: end; }
+
+/* Draw a card */
+.dr-top { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.dr-mode { display: flex; gap: 6px; }
+.dr-left { color: var(--ink-2); font-size: .92rem; }
+.dr-n { display: inline-flex; gap: 6px; align-items: center; }
+.dr-n .input { width: 4.5em; }
+.dr-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dr-card { display: flex; gap: 12px; align-items: center; }
+.dr-txt { display: grid; gap: 2px; }
+.dr-fx { color: var(--ink-2); font-size: .92rem; }
+.dr-total { font-family: var(--head); font-weight: 700; margin: 0; }
+
+@media (max-width: 560px) {
+  .cg-pick { grid-template-columns: repeat(2, 1fr); }
+  .cl-seats { grid-template-columns: 1fr 1fr; }
+  .pc { width: 48px; height: 68px; }
+  .pc-r, .pc-s { font-size: 1.2rem; }
+}

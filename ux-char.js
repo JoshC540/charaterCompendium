@@ -180,6 +180,7 @@
         fact(A, 'I.M.P.', A.whyBtn('imp', `${d.impUsed} of ${d.imp} used`, `I.M.P. ${d.impUsed} of ${d.imp} used`, null, 'cx'), null),
         fact(A, 'Renown', A.whyBtn('renown', String(d.R), `Renown ${d.R}`, null, 'cx'), null),
         c.age ? fact(A, 'Age', c.age, 'Basics') : null,
+        c.god ? fact(A, 'Patron god', c.god, 'Basics') : null,
         fact(A, 'Drawbacks and quirks', traits.length ? traits.join(', ') : 'None', 'Drawbacks and quirks')),
       A.whyPanel(c, d, ['imp', 'renown'], 'cx'),
       editable(A) && !A.lvlup ? el('div', { class: 'cx-next' },

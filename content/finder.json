@@ -1,0 +1,491 @@
+{
+ "about": "The class finder (Character → Edit → Class → Find a class for me). Each class: where it fights (front, mid, range, back), how much magic (0 none, 1 some, 2 mostly), whether it plays for itself (lone), for the party (support) or either, and how it likes to win (hit hardest, clever tricks and control, tough and steady, bringing friends). Complexity comes from classes.md. Change a class's tags here and the finder follows.",
+ "questions": [
+  {
+   "id": "pos",
+   "q": "Where do you like to be in a fight?",
+   "a": [
+    [
+     "front",
+     "In the thick of it, toe to toe"
+    ],
+    [
+     "mid",
+     "Darting in and out, picking my moment"
+    ],
+    [
+     "range",
+     "At range, out of reach"
+    ],
+    [
+     "back",
+     "At the back, shaping the whole fight"
+    ]
+   ]
+  },
+  {
+   "id": "cx",
+   "q": "How much do you want to keep track of?",
+   "a": [
+    [
+     "1",
+     "Keep it simple: a few clear choices"
+    ],
+    [
+     "2",
+     "Some choices each turn"
+    ],
+    [
+     "3",
+     "Lots of moving parts: I like fiddly"
+    ]
+   ]
+  },
+  {
+   "id": "mag",
+   "q": "Magic or steel?",
+   "a": [
+    [
+     "0",
+     "Steel and skill"
+    ],
+    [
+     "1",
+     "A bit of both"
+    ],
+    [
+     "2",
+     "Magic, all the way"
+    ]
+   ]
+  },
+  {
+   "id": "team",
+   "q": "Your own glory, or the party's?",
+   "a": [
+    [
+     "lone",
+     "My own glory: I want the big moments"
+    ],
+    [
+     "either",
+     "A bit of both"
+    ],
+    [
+     "support",
+     "The party's: protect, heal, set them up"
+    ]
+   ]
+  },
+  {
+   "id": "win",
+   "q": "How do you like to win?",
+   "a": [
+    [
+     "hit",
+     "Hit harder than anything else"
+    ],
+    [
+     "clever",
+     "Out-think them: tricks, traps, control"
+    ],
+    [
+     "tough",
+     "Outlast them: tough and steady"
+    ],
+    [
+     "friends",
+     "Bring friends: a companion, a mount, summons"
+    ]
+   ]
+  }
+ ],
+ "classes": {
+  "Soldier": {
+   "pos": [
+    "front"
+   ],
+   "magic": 0,
+   "team": "support",
+   "win": [
+    "tough"
+   ]
+  },
+  "Berserker": {
+   "pos": [
+    "front"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Gladiator": {
+   "pos": [
+    "front"
+   ],
+   "magic": 0,
+   "team": "either",
+   "win": [
+    "hit",
+    "clever"
+   ]
+  },
+  "Wardancer": {
+   "pos": [
+    "mid"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Duelist": {
+   "pos": [
+    "mid",
+    "front"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit",
+    "clever"
+   ]
+  },
+  "Paladin": {
+   "pos": [
+    "front"
+   ],
+   "magic": 0,
+   "team": "support",
+   "win": [
+    "tough"
+   ]
+  },
+  "Monk": {
+   "pos": [
+    "front",
+    "mid"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "tough"
+   ]
+  },
+  "Rogue": {
+   "pos": [
+    "mid"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit",
+    "clever"
+   ]
+  },
+  "Reaper": {
+   "pos": [
+    "mid"
+   ],
+   "magic": 1,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Blade Singer": {
+   "pos": [
+    "front",
+    "mid"
+   ],
+   "magic": 1,
+   "team": "either",
+   "win": [
+    "hit",
+    "tough"
+   ]
+  },
+  "Cavalier": {
+   "pos": [
+    "front",
+    "mid"
+   ],
+   "magic": 0,
+   "team": "either",
+   "win": [
+    "hit",
+    "friends"
+   ]
+  },
+  "Ranger": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Hunter": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Wildsman": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "either",
+   "win": [
+    "friends"
+   ]
+  },
+  "Waywatcher": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit",
+    "clever"
+   ]
+  },
+  "Trapper": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Marksman": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Harrier": {
+   "pos": [
+    "range"
+   ],
+   "magic": 0,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Mage": {
+   "pos": [
+    "back"
+   ],
+   "magic": 2,
+   "team": "either",
+   "win": [
+    "hit",
+    "clever"
+   ]
+  },
+  "Cleric": {
+   "pos": [
+    "back"
+   ],
+   "magic": 2,
+   "team": "support",
+   "win": [
+    "tough"
+   ]
+  },
+  "Warlock": {
+   "pos": [
+    "back",
+    "range"
+   ],
+   "magic": 2,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Seer": {
+   "pos": [
+    "back"
+   ],
+   "magic": 2,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Enhancer": {
+   "pos": [
+    "mid",
+    "back"
+   ],
+   "magic": 2,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Druid": {
+   "pos": [
+    "mid",
+    "back"
+   ],
+   "magic": 2,
+   "team": "either",
+   "win": [
+    "tough",
+    "clever"
+   ]
+  },
+  "Shaman": {
+   "pos": [
+    "back"
+   ],
+   "magic": 2,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Hemomancer": {
+   "pos": [
+    "mid",
+    "back"
+   ],
+   "magic": 2,
+   "team": "lone",
+   "win": [
+    "hit"
+   ]
+  },
+  "Summoner": {
+   "pos": [
+    "back"
+   ],
+   "magic": 2,
+   "team": "either",
+   "win": [
+    "friends",
+    "clever"
+   ]
+  },
+  "Tinkerer": {
+   "pos": [
+    "back",
+    "range"
+   ],
+   "magic": 1,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Beastmaster": {
+   "pos": [
+    "mid"
+   ],
+   "magic": 0,
+   "team": "either",
+   "win": [
+    "friends"
+   ]
+  },
+  "Tracker": {
+   "pos": [
+    "mid",
+    "range"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "clever"
+   ]
+  },
+  "Siege Master": {
+   "pos": [
+    "range",
+    "back"
+   ],
+   "magic": 0,
+   "team": "either",
+   "win": [
+    "hit"
+   ]
+  },
+  "Bard": {
+   "pos": [
+    "back"
+   ],
+   "magic": 1,
+   "team": "support",
+   "win": [
+    "clever"
+   ]
+  },
+  "Trickster": {
+   "pos": [
+    "mid"
+   ],
+   "magic": 1,
+   "team": "either",
+   "win": [
+    "clever"
+   ]
+  },
+  "Runesmith": {
+   "pos": [
+    "mid",
+    "back"
+   ],
+   "magic": 1,
+   "team": "support",
+   "win": [
+    "clever",
+    "tough"
+   ]
+  },
+  "Skinwalker": {
+   "pos": [
+    "front",
+    "mid"
+   ],
+   "magic": 1,
+   "team": "lone",
+   "win": [
+    "tough",
+    "hit"
+   ]
+  },
+  "Pirate": {
+   "pos": [
+    "front",
+    "mid"
+   ],
+   "magic": 0,
+   "team": "lone",
+   "win": [
+    "hit",
+    "clever"
+   ]
+  }
+ }
+}

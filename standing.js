@@ -146,7 +146,8 @@ window.HandbookStanding = function (H) {
         el('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === k), onclick: () => { msg = ''; go({ pick: k }, false); } }, t))),
       c.err ? el('p', { class: 'notes-msg' }, c.err) : null,
       msg ? el('p', { class: 'notes-msg' + (msgOk ? ' ok' : ''), role: 'status' }, msg) : null,
-      body));
+      body,
+      view === 'factions' && H.clocks && H.clocks() ? H.clocks().shownBlock(id) : null));
   }
 
   // −5 … +5 as a row of pips with the standing marked

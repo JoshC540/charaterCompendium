@@ -449,6 +449,29 @@ window.HandbookAtlas = function (H) {
   const routes = new Map();   // map id → { mode: 'measure' | 'scale', path: [pin ids], miles, days, camp }
   const CAL = () => H.Calendar || null;
   const pinOf = id => pins.find(p => p.id === id);
+  // travel: miles a day for the suggested number of days (change the days to suit), and weather by season when the
+  // DM has no Weather roll table; "3x " makes a line three times as likely, as in roll tables
+  const PACES = { foot: ['On foot', 24], horse: ['Mounted', 36], cart: ['By cart or wagon', 18], boat: ['By boat', 48] };
+  const WEATHER = [
+    ['3x Clear and fresh', '3x Showers on and off', '2x Grey and drizzly all day', 'Warm sun, the roads drying out', 'Heavy rain, the rivers rising', 'Morning fog', 'Blustery wind'],
+    ['4x Hot and clear', '2x Warm, with high cloud', 'A thunderstorm in the afternoon', 'Sweltering and still', 'Warm rain overnight', 'A dry wind full of dust'],
+    ['3x Cool and bright', '3x Overcast and damp', '2x Steady rain', 'Gales', 'Thick fog all morning', 'The first frost at dawn'],
+    ['3x Bitter cold under clear skies', '2x Grey and freezing', 'Snow showers', 'Heavy snow, slow going', 'Freezing fog', 'Sleet and wind', 'A thaw: mud everywhere']];
+  function pickW(list) {
+    const rs = list.map(l => { const m = l.match(/^(\d+)x (.*)$/); return m ? { w: +m[1], t: m[2] } : { w: 1, t: l }; });
+    let k = Math.random() * rs.reduce((a, x) => a + x.w, 0);
+    for (const x of rs) { k -= x.w; if (k < 0) return x.t; }
+    return rs[0].t;
+  }
+  // the weather for the calendar log: same weather on days in a row is said once
+  function weatherLine(days) {
+    const runs = [];
+    for (const x of days) { const l = runs[runs.length - 1]; if (l && l.t === x.weather) l.n++; else runs.push({ t: x.weather, n: 1 }); }
+    const parts = runs.map(r => r.n > 1 ? `${r.t.replace(/\.$/, '')} (${r.n} days)` : r.t.replace(/\.$/, ''));
+    let out = '';
+    for (const p of parts) { const nx = out ? `${out}; ${p}` : p; if (nx.length > 240) return out + '; and so on'; out = nx; }
+    return out;
+  }
   function span(a, b, aspect) { const dx = a.x - b.x, dy = (a.y - b.y) * (aspect || 1); return Math.sqrt(dx * dx + dy * dy); }
   function milesPer(mapId) {
     const S = scales.get(mapId); if (!S) return null;
@@ -494,17 +517,48 @@ window.HandbookAtlas = function (H) {
     const total = routeMiles(r.id, R.path);
     const camps = CAL() ? CAL().camps() : [];
     if (!R.camp && camps.length) R.camp = (camps.find(c => CAL().get(c.id)) || camps[0]).id;
+    const pace = PACES[R.pace || 'foot'] || PACES.foot;
+    const guess = total != null && total > 0 ? Math.max(1, Math.ceil(total / pace[1])) : null;
+    const dayCount = () => { const d = parseInt(R.days, 10); return d >= 0 ? d : guess; };
     const travel = async () => {
-      const days = parseInt(R.days, 10);
+      const days = dayCount();
       if (!(days >= 0)) { msg = 'Type how many days the journey takes.'; render(); return; }
       if (!R.camp || !CAL().get(R.camp)) { msg = 'Start that campaign’s calendar first (Party → Calendar).'; render(); return; }
       const last = pinOf(R.path[R.path.length - 1]), e = last && byId(last.entry_id);
-      const text = `Travelled ${names.join(' → ')}${total != null ? ` (${milesText(total)})` : ''}, ${days} day${days === 1 ? '' : 's'}`;
+      const road = R.road && R.road.camp === R.camp && R.road.days.length === days ? R.road : null;
+      const wx = road ? weatherLine(road.days) : '';
+      const text = `Travelled ${names.join(' → ')}${total != null ? ` (${milesText(total)})` : ''}, ${days} day${days === 1 ? '' : 's'}${wx ? `. Weather: ${wx}` : ''}`;
       busy = true; render();
-      const ok = await CAL().advance(R.camp, days, text, e ? { map: r.id, entry: e.id, name: e.name } : undefined);
+      const ok = await CAL().advance(R.camp, days, text.slice(0, 400), e ? { map: r.id, entry: e.id, name: e.name } : undefined);
       busy = false;
-      msg = ok ? `${text}. The calendar has moved on.` : 'The calendar couldn’t be moved on.';
+      const met = road ? road.days.filter(x => x.enc) : [];
+      if (ok && met.length) {
+        // what happens on the road goes on the Session screen's prep list, for the DM only
+        try { window.dispatchEvent(new CustomEvent('hb-prep', { detail: { campaign: R.camp, items: met.map(x => ({ kind: 'fight', text: `On the road to ${names[names.length - 1]}, day ${x.n}: ${x.enc}` })) } })); } catch (er) { /* older browsers */ }
+      }
+      msg = ok ? `${text.split('. Weather:')[0]}. The calendar has moved on.${met.length ? ` ${met.length === 1 ? 'One thing' : met.length + ' things'} on the road ${met.length === 1 ? 'is' : 'are'} on the prep list on the Session screen.` : ''}` : 'The calendar couldn’t be moved on.';
       if (ok) routes.delete(r.id);
+      render();
+    };
+    // the road, day by day: weather from the DM's Weather table (or the season's), and encounters from a table
+    const TB = H.tables && H.tables();
+    const tbls = TB ? TB.list() || [] : [];
+    if (R.enc === undefined && tbls.length) { const t = tbls.find(x => /road encounter/i.test(x.name)) || tbls.find(x => /encounter/i.test(x.name)); R.enc = t ? t.id : ''; }
+    const rollRoad = () => {
+      const days = dayCount();
+      if (!(days >= 1)) { msg = 'Type how many days the journey takes first.'; render(); return; }
+      if (!R.camp || !CAL().get(R.camp)) { msg = 'Start that campaign’s calendar first (Party → Calendar).'; render(); return; }
+      const start = CAL().today(R.camp), wT = TB && TB.byName ? TB.byName('Weather') : null, eT = tbls.find(x => x.id === R.enc);
+      const every = Number(R.chance) || 2;
+      const out = [];
+      for (let i = 1; i <= Math.min(days, 60); i++) {
+        const P = CAL().parts(start + i);
+        const weather = wT ? TB.rollText(wT) : pickW(WEATHER[P.s] || WEATHER[0]);
+        let enc = '';
+        if (eT && Math.random() < 1 / every) { enc = TB.rollText(eT); if (/^nothing\b/i.test(enc)) enc = ''; }
+        out.push({ n: i, date: `${P.weekday} ${P.d} ${P.month}`, weather, enc });
+      }
+      R.road = { camp: R.camp, days: out, own: !!wT };
       render();
     };
     return el('div', { class: 'at-route on' },
@@ -516,9 +570,23 @@ window.HandbookAtlas = function (H) {
         el('button', { type: 'button', class: 'mini', onclick: close }, 'Done')),
       admin() && CAL() && R.path.length > 1 ? el('div', { class: 'at-travel' },
         camps.length > 1 ? el('select', { class: 'select', 'aria-label': 'Campaign that travels', onchange: e => { R.camp = e.target.value; } }, ...camps.map(c => el('option', { value: c.id, selected: c.id === R.camp || null }, c.name))) : null,
-        el('label', {}, el('input', { type: 'number', min: '0', inputmode: 'numeric', value: R.days, 'aria-label': 'Days the journey takes', placeholder: 'days', oninput: e => { R.days = e.target.value; } }), ' days'),
+        el('select', { class: 'select', 'aria-label': 'How they travel', onchange: e => { R.pace = e.target.value; R.road = null; render(); } },
+          ...Object.entries(PACES).map(([k, p]) => el('option', { value: k, selected: (R.pace || 'foot') === k || null }, `${p[0]}, ${p[1]} miles a day`))),
+        el('label', {}, el('input', { type: 'number', min: '0', inputmode: 'numeric', value: R.days, 'aria-label': 'Days the journey takes', placeholder: guess != null ? String(guess) : 'days', oninput: e => { R.days = e.target.value; R.road = null; const t = e.target.closest('.at-travel'); const b = t && t.querySelector('.trv-road'); if (b) b.remove(); } }), ' days'),
         el('button', { type: 'button', class: 'btn small primary', disabled: busy, onclick: travel }, 'Travel'),
-        el('span', { class: 'bs-fine' }, 'Moves the calendar on and marks where the party is.')) : null);
+        el('span', { class: 'bs-fine' }, guess != null && R.days === '' ? `About ${guess} day${guess === 1 ? '' : 's'} at that pace. Travel moves the calendar on and marks where the party is.` : 'Moves the calendar on and marks where the party is.'),
+        el('div', { class: 'trv-opts' },
+          tbls.length ? el('select', { class: 'select', 'aria-label': 'Encounters on the road from', onchange: e => { R.enc = e.target.value; } },
+            el('option', { value: '' }, 'No encounters'), ...tbls.map(t => el('option', { value: t.id, selected: R.enc === t.id || null }, `Encounters: ${t.name}`))) : null,
+          tbls.length ? el('select', { class: 'select', 'aria-label': 'How often', onchange: e => { R.chance = e.target.value; } },
+            ...[['1', 'every day'], ['2', '1 day in 2'], ['3', '1 day in 3'], ['6', '1 day in 6']].map(([v, t]) => el('option', { value: v, selected: String(R.chance || 2) === v || null }, t))) : null,
+          el('button', { type: 'button', class: 'btn small', onclick: rollRoad }, R.road ? 'Roll the road again' : 'Roll the road'),
+          tbls.length ? null : el('span', { class: 'bs-fine' }, 'Weather by season. Add roll tables (DM → Roll tables) to roll encounters too.')),
+        R.road && R.road.camp === R.camp ? el('ol', { class: 'trv-road', 'aria-label': 'The road, day by day' }, ...R.road.days.map(x => el('li', {},
+          el('span', { class: 'trv-day' }, `Day ${x.n}`, el('span', { class: 'bs-fine' }, ` · ${x.date}`)),
+          el('span', { class: 'trv-wx' }, x.weather),
+          x.enc ? el('span', { class: 'trv-enc' }, el('strong', {}, 'On the road: '), x.enc) : null))) : null,
+        R.road && R.road.camp === R.camp ? el('p', { class: 'bs-fine' }, `The weather goes into the calendar's log for the party to read${R.road.own ? ' (from your Weather table)' : ''}; what happens on the road goes on your prep list on the Session screen, where only you see it.`) : null) : null);
   }
   // the route drawn over the map
   function routeLine(r) {

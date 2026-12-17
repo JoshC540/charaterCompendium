@@ -1,4 +1,4 @@
-/* Masks, the bluffing card game (Party → Masks). Everyone holds a hidden hand of court cards (Thief, Priest, Knight,
+/* Masks, the bluffing card game (Party → Card games → Masks). Everyone holds a hidden hand of court cards (Thief, Priest, Knight,
    Queen, King, and wild Fools). In turn, each player bids that there are at least so many of one mask among all the
    hands, raising the last bid, or calls the last bidder a liar. Then every hand is shown: if the bid holds, the caller
    loses a card; if not, the bidder does. Hands get smaller; with no cards you're out; the last one holding cards wins.

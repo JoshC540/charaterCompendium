@@ -82,6 +82,75 @@ window.HandbookRolls = function ({ el, Notes, render }) {
     return out;
   }
 
+  /* ---------------- people: a whole NPC (name, look, voice, want, secret) ----------------
+     Generic tables, nothing from the campaign. Keep saves the person to the Atlas, hidden, with the want and the
+     secret in the DM's own notes on that entry (atlas_dm), so the Atlas's people are the roster. */
+  const ROLES = {
+    any: 'Anyone', innkeeper: 'Innkeeper', merchant: 'Merchant', guard: 'Guard', noble: 'Noble', priest: 'Priest',
+    farmer: 'Farmer', scholar: 'Scholar', criminal: 'Criminal', sailor: 'Sailor', soldier: 'Soldier', hunter: 'Hunter',
+    crafter: 'Crafter', healer: 'Healer', entertainer: 'Entertainer', official: 'Official', hermit: 'Hermit', servant: 'Servant',
+  };
+  const AGE = ['young', 'young', 'in their prime', 'in their prime', 'middle-aged', 'middle-aged', 'greying', 'old', 'very old'];
+  const LOOK = ['a scar through one eyebrow', 'ink-stained fingers', 'a missing front tooth', 'very tall and stooped', 'short and broad as a barrel',
+    'immaculate clothes, a size too small', 'a patched travelling cloak', 'rings on every finger', 'a burn across the back of one hand',
+    'a nervous blink', 'mud to the knees', 'a bright scarf against the cold', 'one glass eye', 'freckles everywhere', 'a shaved head and a braided beard',
+    'smells faintly of smoke', 'smells of lavender', 'a limp they try to hide', 'spectacles on a chain', 'paint under the fingernails',
+    'an old soldier’s posture', 'a shy, lopsided smile', 'heavy boots, always muddy', 'a tattoo of a fish on the wrist', 'hair tied with string',
+    'a pet mouse in a pocket', 'a hat with a broken feather', 'hands that never stop moving', 'calloused, enormous hands', 'a fine voice and worn shoes'];
+  const VOICE = ['speaks very softly; you lean in to hear', 'laughs at their own jokes before the end', 'answers questions with questions',
+    'uses your name in every sentence', 'talks fast and never finishes a sentence', 'slow and careful, as if every word costs money',
+    'loud, as if across a field', 'whistles through a gap in the teeth', 'calls everyone “friend”, never warmly', 'formal to the point of comedy',
+    'swears creatively and apologises for it', 'clears their throat before anything important', 'hums when thinking', 'repeats the last word you said',
+    'mixes up common sayings', 'never makes eye contact', 'stares a beat too long', 'counts things under their breath', 'a thick accent from far away',
+    'speaks in proverbs nobody has heard of', 'sighs before every answer', 'gossips about everyone, including you', 'polite until crossed, then ice-cold',
+    'cheerful no matter the news', 'drops their voice for secrets that aren’t', 'quotes scripture, slightly wrong', 'talks to their animal more than to you',
+    'flatters shamelessly', 'deadpan; you can never tell if they’re joking', 'stammers when lying'];
+  const WANT = ['to pay off a debt before the end of the month', 'to get their brother out of the gaol', 'a quiet life, and they’re not getting it',
+    'to see the sea once before they die', 'revenge on the guild that ruined them', 'to marry above their station', 'to find out who their real parents were',
+    'their stolen heirloom back', 'to be taken seriously', 'to leave this town and never come back', 'to win the coming election', 'a cure for their daughter’s cough',
+    'to buy the shop they work in', 'to be forgiven by an old friend', 'proof that the old stories are true', 'to keep a secret buried', 'someone to inherit their trade',
+    'to win a bet they made while drunk', 'to protect their village from what’s coming', 'their name in a song', 'a rare herb that only grows on the hills',
+    'to get rid of a troublesome guest', 'to sell a cursed thing without anyone noticing', 'news of a missing sailor', 'to see their rival humiliated',
+    'enough coin to start again elsewhere', 'a map they lost at cards', 'to atone for something they did in the war', 'to be left alone with their books', 'to know what is under the hill'];
+  const SECRET = ['is not who they say they are', 'owes money to dangerous people', 'informs for the local lord', 'smuggles goods on the side',
+    'saw the murder everyone is talking about', 'is secretly a minor noble in hiding', 'is far older than they look', 'is in love with their employer',
+    'has a second family in the next town', 'stole the thing they now guard', 'knows a hidden way into the castle', 'is being blackmailed',
+    'started the fire that everyone blames on someone else', 'worships a forbidden god', 'is dying and has told no one', 'can do a little magic and hides it',
+    'buried a fortune and forgot where', 'is a deserter from an army', 'poisoned someone once, and got away with it', 'writes the anonymous pamphlets everyone reads',
+    'has been replaced by something else', 'is the heir to a ruined house', 'sold out their friends to save themselves', 'is plotting to rob their own shop',
+    'knows the party’s enemy personally', 'keeps a monster as a pet', 'cheats at every game they play', 'is terrified of their own reflection',
+    'has a map tattooed on their back', 'is the real author of a famous song'];
+  const pickN = a => a[Math.floor(Math.random() * a.length)];
+  // one of a race, from its plural label: Dwarves → Dwarf, Ratmen → Ratman, The Lost → Lost
+  const oneOf = l => String(l).replace(/^The /, '').replace(/ & .*$/, '').replace(/ves$/, 'f').replace(/men$/, 'man').replace(/([^s])s$/, '$1');
+  async function npcs(raceId, role, n = 3) {
+    const R = races() || [];
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      let id = raceId || (R.length ? pickN(R).id : ''), nm = id ? (await names(id, 1, 'mix'))[0] : null;
+      // a race whose lore has no naming table: any race picks another; a chosen one borrows a name from elsewhere
+      for (let k = 0; !nm && k < 8 && R.length; k++) { const o = pickN(R).id; nm = (await names(o, 1, 'mix'))[0]; if (nm && !raceId) id = o; }
+      const race = R.find(x => x.id === id);
+      const rl = role && role !== 'any' ? ROLES[role] : pickN(Object.values(ROLES).slice(1));
+      out.push({ name: nm ? nm.name : 'Someone', race: race ? oneOf(race.label) : '', role: rl, age: pickN(AGE), look: pickN(LOOK), voice: pickN(VOICE), want: pickN(WANT), secret: pickN(SECRET) });
+    }
+    return out;
+  }
+  const npcSummary = x => `${[x.race, x.role.toLowerCase()].filter(Boolean).join(' ').replace(/^./, c => c.toUpperCase())}, ${x.age}. ${x.look.replace(/^./, c => c.toUpperCase())}. Voice: ${x.voice}.`;
+  const npcNotes = x => `Wants ${x.want}.\nSecret: ${x.secret}.`;
+  async function keepNpc(x, ctx) {
+    if (!sb()) return;
+    S.busy = true; S.msg = ''; render();
+    const r = await sb().from('atlas').insert({ kind: 'person', name: x.name.slice(0, 120), summary: npcSummary(x).slice(0, 2000), revealed: false }).select('id').single();
+    if (r.error) { S.busy = false; S.msg = friendly(r.error); render(); return; }
+    const d = await sb().from('atlas_dm').upsert({ id: r.data.id, notes: npcNotes(x) });
+    S.busy = false;
+    S.saved.add(x.name);
+    S.msg = d.error ? `${x.name} is in the Atlas, but the want and secret didn’t save: ${friendly(d.error)}` : `${x.name} is in the Atlas, hidden from the players. The want and secret are in your notes on them.`;
+    if (ctx.onAtlas) ctx.onAtlas();
+    render();
+  }
+
   /* ---------------- taverns, shops and temples ---------------- */
 
   const ADJ = ['Gilded', 'Drowned', 'Laughing', 'Crooked', 'Silver', 'Sleeping', 'Rusty', 'Blind', 'Merry', 'Broken', 'Hollow', 'Wandering', 'Salted', 'Burning', 'Quiet', 'Red', 'Old', 'Weeping', 'Lucky', 'Last', 'Green', 'Drunken', 'Grey', 'Golden'];
@@ -147,7 +216,8 @@ window.HandbookRolls = function ({ el, Notes, render }) {
     for (const [k, x] of e) { r -= x; if (r <= 0) return k; }
     return e[e.length - 1][0];
   }
-  function lootFor(K) {
+  const regionsOf = () => Object.entries((rules && rules.regions) || {}).filter(([k, v]) => k[0] !== '_' && v && v.label);
+  function lootFor(K, region) {
     if (!items || !rules) return null;
     K = Math.max(0.25, Number(K) || 0);
     const R = rules, Q = new Map((items.qualities || []).map(q => [q.name, q]));
@@ -158,26 +228,28 @@ window.HandbookRolls = function ({ el, Notes, render }) {
     const qual = (R.quality.filter(q => K >= q.fromKr).pop() || R.quality[0]).weights;
     const cap = Math.min(R.maxItems.cap, R.maxItems.base + Math.floor(Math.log2(K + 1) * R.maxItems.perDoubling));
     const pool = items.items.filter(i => R.categories.includes(i.cat) && i.tier <= maxTier && i.cp > 0 && !i.illegal && !R.skip.some(k => i[k]));
+    const RW = (region && R.regions && R.regions[region] && R.regions[region].w) || {};
+    const rw = i => RW[i.cat] == null ? 1 : Math.max(0, Number(RW[i.cat]) || 0);
     const out = [];
     for (let n = 0; n < cap; n++) {
       const qn = weighted(qual), q = Q.get(qn) || { mult: 1 };
-      const fits = pool.filter(i => i.cp * q.mult <= left && i.cp * q.mult >= left * 0.04);
+      const fits = pool.filter(i => rw(i) > 0 && i.cp * q.mult <= left && i.cp * q.mult >= left * 0.04);
       if (!fits.length) break;
-      // the dearer things a little more likely, so a hoard isn't all spoons
-      const tot = fits.reduce((a, i) => a + Math.sqrt(i.cp), 0);
+      // the dearer things a little more likely, so a hoard isn't all spoons; the region tilts it towards what's found there
+      const tot = fits.reduce((a, i) => a + Math.sqrt(i.cp) * rw(i), 0);
       let r = Math.random() * tot, it = fits[0];
-      for (const i of fits) { r -= Math.sqrt(i.cp); if (r <= 0) { it = i; break; } }
+      for (const i of fits) { r -= Math.sqrt(i.cp) * rw(i); if (r <= 0) { it = i; break; } }
       const v = Math.round(it.cp * q.mult);
       out.push({ name: qn === 'Normal' ? it.name : `${it.name} (${qn})`, cp: v, note: it.note || '' });
       left -= v;
     }
     coinCp += Math.max(0, left);
-    return { K, coin: Math.round(coinCp / 100) * 100, items: out, draft: !!R.draft };
+    return { K, region: region && R.regions && R.regions[region] ? R.regions[region].label : '', coin: Math.round(coinCp / 100) * 100, items: out, draft: !!R.draft };
   }
 
   /* ---------------- the card ---------------- */
 
-  const S = { tab: 'names', race: '', style: 'mix', place: 'tavern', trade: 'general', kr: '', res: null, msg: '', busy: false, saved: new Set() };
+  const S = { tab: 'names', race: '', style: 'mix', role: 'any', by: 'kr', lvl: '', heroes: '', region: '', place: 'tavern', trade: 'general', kr: '', res: null, msg: '', busy: false, saved: new Set() };
   async function toAtlas(kind, name, summary, onAtlas) {
     if (!sb()) return;
     S.busy = true; S.msg = ''; render();
@@ -191,7 +263,7 @@ window.HandbookRolls = function ({ el, Notes, render }) {
   function card(ctx = {}) {
     const R = races();
     const tabs = el('div', { class: 'rl-tabs', role: 'group', 'aria-label': 'What to roll' },
-      ...[['names', 'Names'], ['loot', 'Loot'], ['places', 'Places']].map(([k, t]) =>
+      ...[['names', 'Names'], ['npc', 'People'], ['loot', 'Loot'], ['places', 'Places']].map(([k, t]) =>
         el('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.tab === k), onclick: () => { S.tab = k; S.res = null; S.msg = ''; render(); } }, t)));
     const roll = async () => {
       S.msg = ''; S.saved = new Set();
@@ -200,12 +272,19 @@ window.HandbookRolls = function ({ el, Notes, render }) {
         if (!id) return;
         const list = await names(id, 6, S.style);
         S.res = { kind: 'names', race: (R || []).find(x => x.id === id), list };
+      } else if (S.tab === 'npc') {
+        S.res = { kind: 'npc', list: await npcs(S.race, S.role, 3) };
       } else if (S.tab === 'places') {
         S.res = { kind: 'places', list: await places(S.place, S.trade, 6) };
       } else {
-        const K = Number(String(S.kr).replace('½', '0.5').replace(',', '.'));
+        let K;
+        if (S.by === 'level') {
+          const L = parseInt(S.lvl, 10), N = parseInt(S.heroes, 10);
+          if (!(L >= 1) || !(N >= 1)) { S.msg = 'Enter the level and how many heroes first.'; render(); return; }
+          K = L * N;
+        } else K = Number(String(S.kr).replace('½', '0.5').replace(',', '.'));
         if (!(K > 0)) { S.msg = 'Enter the encounter’s KR first.'; render(); return; }
-        S.res = { kind: 'loot', loot: lootFor(K) };
+        S.res = { kind: 'loot', loot: lootFor(K, S.region), by: S.by === 'level' ? `${S.heroes} at level ${S.lvl}` : '' };
       }
       render();
     };
@@ -222,8 +301,32 @@ window.HandbookRolls = function ({ el, Notes, render }) {
           el('span', { class: 'rl-what' }, el('strong', {}, x.name), x.made ? el('span', { class: 'rl-tag', title: 'Made up in the style of the lore' }, 'new') : null,
             x.extras.length ? el('span', { class: 'rl-sub' }, x.extras.join(' · ')) : null),
           el('span', { class: 'rl-btns' }, S.saved.has(x.name) ? el('span', { class: 'ss-ok' }, 'In the Atlas')
-            : el('button', { type: 'button', class: 'mini', disabled: S.busy, onclick: () => toAtlas('person', x.name, S.res.race ? `${S.res.race.label.replace(/s$/, '')}.` : '', ctx.onAtlas) }, 'Save to the Atlas')))))
+            : el('button', { type: 'button', class: 'mini', disabled: S.busy, onclick: () => toAtlas('person', x.name, S.res.race ? `${oneOf(S.res.race.label)}.` : '', ctx.onAtlas) }, 'Save to the Atlas')))))
         : el('p', { class: 'd-note' }, `${S.res.race ? S.res.race.label : 'That race'}’s lore has no naming table to roll from. Pick another race.`);
+    } else if (S.tab === 'npc') {
+      controls = el('div', { class: 'rl-ctl' },
+        el('select', { class: 'select', 'aria-label': 'Race', onchange: e => { S.race = e.target.value; } },
+          el('option', { value: '' }, 'Any race'), ...(R || []).map(x => el('option', { value: x.id, selected: S.race === x.id }, x.label))),
+        el('select', { class: 'select', 'aria-label': 'Who they are', onchange: e => { S.role = e.target.value; } },
+          ...Object.entries(ROLES).map(([v, t]) => el('option', { value: v, selected: S.role === v }, v === 'any' ? 'Any walk of life' : t))),
+        el('button', { type: 'button', class: 'btn small primary', onclick: roll }, 'Roll people'));
+      if (S.res && S.res.kind === 'npc') results = el('ul', { class: 'rl-list rl-npcs' }, ...S.res.list.map(x => el('li', { class: 'rl-npc' },
+        el('div', { class: 'rl-what' },
+          el('strong', {}, x.name), el('span', { class: 'rl-sub' }, npcSummary(x).split('. Voice: ')[0] + '.'),
+          el('dl', { class: 'rl-dl' },
+            el('dt', {}, 'Voice'), el('dd', {}, x.voice),
+            el('dt', {}, 'Wants'), el('dd', {}, x.want),
+            el('dt', {}, 'Secret'), el('dd', {}, x.secret))),
+        el('span', { class: 'rl-btns' }, S.saved.has(x.name) ? el('span', { class: 'ss-ok' }, 'In the Atlas')
+          : el('button', { type: 'button', class: 'mini', disabled: S.busy, onclick: () => keepNpc(x, ctx) }, 'Keep'),
+          el('button', { type: 'button', class: 'mini', 'aria-label': `Roll a new ${x.name}`, disabled: S.saved.has(x.name), onclick: async () => { const [y] = await npcs(S.race, S.role, 1); const i = S.res.list.indexOf(x); if (i >= 0 && y) S.res.list[i] = y; render(); } }, 'Another')))));
+      const roster = ctx.people ? ctx.people() : null;
+      if (roster && roster.length) results = el('div', {}, results,
+        el('h3', { class: 'rl-h' }, 'Your people'),
+        el('ul', { class: 'rl-roster' }, ...roster.slice(0, 8).map(r => el('li', {},
+          ctx.openAtlas ? el('button', { type: 'button', class: 'linkbtn', onclick: () => ctx.openAtlas(r.id) }, r.name) : el('strong', {}, r.name),
+          el('span', { class: 'rl-sub' }, `${r.revealed ? 'Known to the players' : 'Hidden'}${r.summary ? ' · ' + r.summary.split('.')[0] : ''}`)))),
+        roster.length > 8 ? el('p', { class: 'bs-fine' }, `And ${roster.length - 8} more in the Atlas.`) : null);
     } else if (S.tab === 'places') {
       if (S.place === 'temple') loadGods();
       controls = el('div', { class: 'rl-ctl' },
@@ -238,14 +341,24 @@ window.HandbookRolls = function ({ el, Notes, render }) {
           : el('button', { type: 'button', class: 'mini', disabled: S.busy, onclick: () => toAtlas('place', n, '', ctx.onAtlas) }, 'Save to the Atlas')))));
     } else {
       loadLoot();
+      const P = ctx.party && ctx.party.length ? ctx.party : null;
+      if (S.by === 'level' && P && S.lvl === '' && S.heroes === '') { S.lvl = String(Math.max(1, Math.round(P.reduce((a, b) => a + b, 0) / P.length))); S.heroes = String(P.length); }
+      const num = (k, label, max) => el('input', { type: 'number', min: '1', max: String(max), inputmode: 'numeric', class: 'ss-in rl-num', value: S[k], 'aria-label': label, oninput: e => { S[k] = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') roll(); } });
       controls = el('div', { class: 'rl-ctl' },
-        el('label', { class: 'rl-kr' }, el('span', {}, 'KR'), el('input', { type: 'text', inputmode: 'decimal', class: 'ss-in', value: S.kr, 'aria-label': 'Encounter KR', oninput: e => { S.kr = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') roll(); } })),
-        ...(ctx.krs || []).slice(0, 4).map(([label, k]) => el('button', { type: 'button', class: 'chip', title: `Use ${label}’s KR`, onclick: () => { S.kr = String(Math.round(k * 100) / 100); roll(); } }, `${label} · KR ${Math.round(k * 10) / 10}`)),
+        el('select', { class: 'select', 'aria-label': 'Loot for', onchange: e => { S.by = e.target.value; render(); } },
+          el('option', { value: 'kr', selected: S.by === 'kr' }, 'An encounter’s KR'), el('option', { value: 'level', selected: S.by === 'level' }, 'The party’s level')),
+        S.by === 'level'
+          ? [el('label', { class: 'rl-kr' }, el('span', {}, 'Level'), num('lvl', 'Party level', 200)), el('label', { class: 'rl-kr' }, el('span', {}, 'Heroes'), num('heroes', 'How many heroes', 20))]
+          : [el('label', { class: 'rl-kr' }, el('span', {}, 'KR'), el('input', { type: 'text', inputmode: 'decimal', class: 'ss-in', value: S.kr, 'aria-label': 'Encounter KR', oninput: e => { S.kr = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') roll(); } })),
+            ...(ctx.krs || []).slice(0, 4).map(([label, k]) => el('button', { type: 'button', class: 'chip', title: `Use ${label}’s KR`, onclick: () => { S.kr = String(Math.round(k * 100) / 100); roll(); } }, `${label} · KR ${Math.round(k * 10) / 10}`))],
+        el('select', { class: 'select', 'aria-label': 'Region', onchange: e => { S.region = e.target.value; } },
+          el('option', { value: '' }, 'Anywhere'), ...regionsOf().map(([k, v]) => el('option', { value: k, selected: S.region === k }, v.label))),
         el('button', { type: 'button', class: 'btn small primary', disabled: !items, onclick: roll }, items ? 'Roll loot' : 'Loading…'));
       const L = S.res && S.res.kind === 'loot' ? S.res.loot : null;
       if (L) {
         const lines = [{ text: 'Coin', cp: L.coin, coin: true }, ...L.items.map(i => ({ text: i.name, cp: i.cp, note: i.note }))];
         results = el('div', {},
+          el('p', { class: 'bs-fine' }, `For ${S.res.by || 'KR ' + L.K}${L.region ? ' · ' + L.region : ''} · prices from the market list`),
           el('ul', { class: 'rl-list' }, ...lines.map(x => el('li', {},
             el('span', { class: 'rl-what' }, el('strong', {}, x.coin ? coin(x.cp) : x.text), x.coin ? null : el('span', { class: 'rl-sub' }, `worth ${coin(x.cp)}${x.note ? ' · ' + x.note : ''}`)),
             ctx.addLoot ? el('span', { class: 'rl-btns' }, S.saved.has(x.text + x.cp) ? el('span', { class: 'ss-ok' }, 'In tonight’s loot')
@@ -261,5 +374,5 @@ window.HandbookRolls = function ({ el, Notes, render }) {
     return el('div', { class: 'rl' }, tabs, controls, S.msg ? el('p', { class: 'notes-msg', role: 'status' }, S.msg) : null, results);
   }
 
-  return { card, names, races, loadLore, lootFor, places, parseNames };
+  return { card, names, races, loadLore, loadLoot, lootFor, places, parseNames, npcs };
 };

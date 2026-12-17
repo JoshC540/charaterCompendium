@@ -139,16 +139,21 @@
       { tab: 'jobs', g: 'party', label: 'Contracts', words: 'contracts jobs quests bounties board' },
       { tab: 'stand', g: 'party', label: 'Standing', words: 'standing reputation renown factions guilds' },
       { tab: 'down', g: 'party', label: 'Downtime', words: 'downtime break training between sessions' },
-      { tab: 'embers', g: 'party', label: 'Embers', words: 'embers cards card game deck tavern gamble play dice game minigame', game: true },
-      { tab: 'fates', g: 'party', label: 'Fates', words: 'fates fate deck card game push your luck omens tavern gamble play minigame', game: true },
-      { tab: 'masks', g: 'party', label: 'Masks', words: 'masks bluff bluffing liar call card game court cards tavern gamble play minigame', game: true },
+      { tab: 'cards', g: 'party', label: 'Card games', words: 'card games cards deck draw a card trickster blackjack twenty-one poker hold em embers fates masks tavern gamble play minigame', signed: true },
       { tab: 'hold', g: 'party', label: 'Holdings', words: 'holdings stronghold keep castle ship airship caravan inn tavern tower arena theatre mine quarry vineyard orchard shop temple guildhall base home property' },
-      { tab: 'story', g: 'party', label: 'Story', words: 'story quests timeline hall of heroes' },
+      { tab: 'story', g: 'party', label: 'Story', words: 'story quests timeline hall of heroes moment of the night vote' },
+      { tab: 'journal', g: 'party', label: 'Monster journal', words: 'monster journal creatures bestiary met weakness weak resist immune notes' },
+      { tab: 'letters', g: 'party', label: 'Letters', words: 'letters write letter npc correspondence reply between sessions post' },
+      { tab: 'rivals', g: 'party', label: 'Rivals', words: 'rivals rival parties adventurers guild board competition' },
+      { tab: 'zero', g: 'party', label: 'Session zero', words: 'session zero safety lines veils x-card x card tone expectations consent' },
       { tab: 'cal', g: 'party', label: 'Calendar', words: 'calendar date day season' },
       { tab: 'atlas', g: 'party', label: 'Atlas', words: 'atlas map places locations people lore' },
       // the DM
       { tab: 'session', g: 'run', label: 'Session', words: 'session screen run prep dm', dm: true },
       { tab: 'fight', g: 'run', label: 'Combat tracker', words: 'combat tracker fight initiative turn order', dm: true },
+      { tab: 'tables', g: 'run', label: 'Roll tables', words: 'roll tables random tables rumours weather encounters tavern', dm: true },
+      { tab: 'players', g: 'run', label: 'Player tracker', words: 'player tracker players hooks rewards spotlight unspent', dm: true },
+      { tab: 'clocks', g: 'run', label: 'Clocks', words: 'clocks faction clocks threats progress countdown what moved', dm: true },
       { tab: 'beast', g: 'prep', label: 'Bestiary', words: 'bestiary monsters creatures volume', dm: true },
       { tab: 'named', g: 'prep', label: 'Named monsters', words: 'named monsters bosses', dm: true },
       { tab: 'forge', g: 'prep', label: 'Dragons & elementals', words: 'dragons elementals builder', dm: true },
@@ -157,11 +162,12 @@
       { tab: 'brules', g: 'prep', label: 'Monster rules', words: 'monster rules', dm: true },
       { tab: 'mapmaker', g: 'prep', label: 'Map maker', words: 'map maker battle map', dm: true },
       { tab: 'legend', g: 'prep', label: 'Legendary forge', words: 'legendary forge items artefacts', dm: true },
+      { tab: 'shelf', g: 'prep', label: 'One-shots', words: 'one-shot one shot shelf packs pregens adventure', dm: true },
       { tab: 'fx', g: 'site', label: 'Effects', words: 'site effects weather snow embers', dm: true },
       { tab: 'edit', g: 'site', label: 'Edit content', words: 'edit content editor', dm: true },
       // everyone, out of the way
       { tab: 'settings', g: 'more', label: 'Settings', words: 'settings preferences theme text size font look layout' },
-      { tab: 'book', g: 'more', label: 'Print the handbook', words: 'print pdf book' },
+      { tab: 'book', g: 'more', label: 'Print the handbook', words: 'print pdf book reference card dm screen cheat sheet' },
     ];
     // a line on each page, for its card in the search box
     const PAGE_DESC = {
@@ -173,11 +179,11 @@
       adv: 'Core rules, levelling, feats, soft skills and status effects.', god: 'The pantheon: thrones, courts and the old gods.',
       craft: 'Materials, recipes and how crafting works.', finals: 'Final classes, once the DM has opened them.', patch: 'What changed in the handbook, and when.',
       party: 'Who is in the party, at a glance.', bank: 'The party purse: coin in and out, and who holds what.', shops: 'Buy and sell at the shops the DM has opened.',
-      jobs: 'Contracts on the board: take one, see its reward.', stand: 'Your standing with factions and guilds.', down: 'Plan crafting, training, work and research between sessions.', hold: 'The keeps, ships, inns, towers and halls your party owns.', embers: 'Embers, the tavern card game: your cards, your deck, and a game.', fates: 'Fates, a push-your-luck card game: draw, bank, and don’t let the omens clash.', masks: 'Masks, a bluffing card game: bid on the hidden hands, or call a liar.',
-      story: 'The story so far: quests, timeline and the hall of heroes.', cal: 'The campaign calendar: today, seasons and events.', atlas: 'Places, people and lore the party has found.',
+      jobs: 'Contracts on the board: take one, see its reward.', stand: 'Your standing with factions and guilds.', down: 'Plan crafting, training, work and research between sessions.', hold: 'The keeps, ships, inns, towers and halls your party owns.', cards: 'Card games: draw from the Trickster’s deck, and the tavern games your DM has set out.',
+      story: 'The story so far: quests, timeline and the hall of heroes.', journal: 'What the party has learned about the creatures it has met.', zero: 'The table’s tone, lines and veils, and the X-card.', letters: 'Write to the people your character knows between sessions.', rivals: 'The other adventuring parties on the guild board.', tables: 'Your own tables for rumours, weather, encounters and more.', players: 'Each player at a glance: their hooks, what they haven’t spent and their last time in the light.', clocks: 'Progress clocks for factions and threats that tick as the days pass.', shelf: 'Your one-shots, ready to run.', cal: 'The campaign calendar: today, seasons and events.', atlas: 'Places, people and lore the party has found.',
       session: 'Run the night: the party live, table dice, downtime and handouts.', fight: 'Initiative, turns, HP and statuses for every fighter.',
       beast: 'The bestiary volumes.', encounter: 'Build an encounter and check how hard it is.', legend: 'Make and hand out legendary items.',
-      settings: 'Theme, text size, look and layout.', book: 'Print the handbook, or save it as a PDF.',
+      settings: 'Theme, text size, look and layout.', book: 'Print the handbook or the reference cards, or save them as PDFs.',
     };
     const GROUP = [
       { g: 'table', label: 'At the table' },
@@ -189,7 +195,7 @@
     ];
     const VOLS = ['beast', 'vol2', 'vol3', 'vol4'];
     const pageOf = tab => PAGES.find(p => p.tab === tab) || (VOLS.includes(tab) ? PAGES.find(p => p.tab === 'beast') : null);
-    const pageVisible = p => (!p.dm || isDM()) && (!p.finals || isDM() || state.tab === 'finals' || (M().Finals && M().Finals.visible())) && (!p.game || isDM() || state.tab === p.tab || (M().Games && M().Games.visible(p.tab)));
+    const pageVisible = p => (!p.dm || isDM()) && (!p.finals || isDM() || state.tab === 'finals' || (M().Finals && M().Finals.visible())) && (!p.game || isDM() || state.tab === p.tab || (M().Games && M().Games.visible(p.tab))) && (!p.signed || isDM() || state.tab === p.tab || !!(M().Notes && M().Notes.user && M().Notes.user()));
     const groupOf = tab => { const p = pageOf(tab); return p ? GROUP.find(g => g.g === p.g) : null; };
 
     /* ---------- filters that remember themselves ---------- */
@@ -894,7 +900,7 @@
         side = el('aside', { id: 'ux-side', class: 'ux-side', 'aria-label': 'Site menu' });
         document.body.prepend(side);
       }
-      const s = [state.tab, state.sel, state.char, state.q ? 1 : 0, JSON.stringify(pins), JSON.stringify(recent.slice(0, 6)), (chars || []).length, isDM(), JSON.stringify(filt), JSON.stringify(shut), M().Finals && M().Finals.visible(), M().Games && ['embers', 'fates', 'masks'].map(g => M().Games.visible(g) ? 1 : 0).join('')].join('|');
+      const s = [state.tab, state.sel, state.char, state.q ? 1 : 0, JSON.stringify(pins), JSON.stringify(recent.slice(0, 6)), (chars || []).length, isDM(), JSON.stringify(filt), JSON.stringify(shut), M().Finals && M().Finals.visible(), M().Notes && M().Notes.user && M().Notes.user() ? 1 : 0].join('|');
       if (s === sig) return;
       sig = s;
       const fa = document.activeElement, fk = fa && side.contains(fa) ? fa.getAttribute('data-uxk') : null;

@@ -94,6 +94,9 @@
       sess.set(c, { at: Date.now(), busy: false, data: r.data });
       UX.toast && UX.toast('Session ended. The home page is back to the handbook.');
       H.render();
+      // the players vote for the moment of the night (moment.js)
+      const M = H.moment && H.moment();
+      if (M && M.autoOpen) M.autoOpen(c).then(t => { if (t && UX.toast) UX.toast(t); }, () => {});
     }
 
     /* ---------- whose character, which campaign ---------- */
@@ -291,7 +294,7 @@
         const sts = Object.entries(L.statuses || {}).filter(x => x[1] > 0);
         const down = L.max > 0 && L.hp <= 0;
         const pct = L.max ? Math.max(0, Math.min(100, Math.round(L.hp / L.max * 100))) : 0;
-        sig = JSON.stringify([r.id, L.hp, L.max, L.temp, sts, L.conc, L.saves, turnText(t), here, state.tab]);
+        sig = JSON.stringify([r.id, L.hp, L.max, L.temp, sts, L.conc, L.saves, turnText(t), here, state.tab, H.safety && H.safety() ? H.safety().xSent(c) : 0]);
         if (sig === barSig && bar) return bar;
         const saves = L.saves || {};
         kids = [
@@ -310,7 +313,8 @@
             : el('span', { class: 'ux-tb-turn quiet' }, 'No fight running'),
           el('div', { class: 'ux-tb-acts' },
             el('button', { type: 'button', class: 'ux-tb-btn', 'data-k': 'look', 'aria-label': 'Look up a rule', onclick: lookUp }, ico('look'), el('span', { class: 'lb' }, 'Look up')),
-            here ? null : el('button', { type: 'button', class: 'ux-tb-btn primary', 'data-k': 'play', 'aria-label': 'Play sheet', onclick: () => openPlay(r.id) }, ico('play'), el('span', { class: 'lb' }, 'Play sheet'))),
+            here ? null : el('button', { type: 'button', class: 'ux-tb-btn primary', 'data-k': 'play', 'aria-label': 'Play sheet', onclick: () => openPlay(r.id) }, ico('play'), el('span', { class: 'lb' }, 'Play sheet')),
+            c && H.safety && H.safety() ? H.safety().xButton(c, 'bar') : null),   // the X-card: tells only the DM (safety.js)
         ];
       } else if (dmSide()) {
         const camp = tableCamp();
@@ -552,8 +556,10 @@
       const fresh = (A || []).filter(x => x.revealed && x.revealed_at && Date.now() - Date.parse(x.revealed_at) < 30 * 86400000)
         .sort((a, b) => Date.parse(b.revealed_at) - Date.parse(a.revealed_at)).slice(0, 4);
       return [
+        H.whatsnew && H.whatsnew() ? H.whatsnew().card() : null,
         ...(H.Table && H.Table.homeLines ? H.Table.homeLines().filter(x => !x.classList.contains('ns')) : []),
         c && H.Story && H.Story.homeLine ? H.Story.homeLine(c.id) : null,
+        c && H.letters && H.letters() ? H.letters().homeLine(c.id) : null,
         c && H.Downtime && H.Downtime.homeLine ? H.Downtime.homeLine(c.id) : null,
         fresh.length ? el('div', { class: 'yt-line yt-atlas' }, el('span', { class: 'k' }, 'New in the atlas'),
           el('span', { class: 'v' }, ...fresh.flatMap((x, i) => [i ? ', ' : '', el('a', { class: 'at-link', href: '#tab=atlas&ent=' + encodeURIComponent(x.id) }, x.name)]))) : null,
@@ -696,7 +702,7 @@
     let tick = 0;
     function afterRender() {
       document.body.classList.toggle('ux-playing', playing());
-      document.body.classList.toggle('ux-party-page', ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'embers', 'fates', 'masks', 'story', 'cal', 'atlas'].includes(state.tab));   // the party pages' phone sizing (ux.css 19)
+      document.body.classList.toggle('ux-party-page', ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'cards', 'story', 'journal', 'zero', 'letters', 'rivals', 'cal', 'atlas'].includes(state.tab));   // the party pages' phone sizing (ux.css 19)
       document.body.classList.toggle('cx-comparing', state.tab === 'chars' && state.char === 'party' && !!document.querySelector('.cx-party'));   // Compare everyone takes the width
       // the DM's Start session card, on the usual home page while no session runs
       if (state.tab === 'all' && !state.q && user() && dmSide()) {

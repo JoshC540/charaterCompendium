@@ -79,6 +79,8 @@ window.HandbookSession = function (H) {
       log: Array.isArray(d.log) ? d.log : [], recap: typeof d.recap === 'string' ? d.recap : '',
       // when tonight started (the last recap, or the first thing logged), and the combat tracker's running totals
       since: typeof d.since === 'string' ? d.since : (Array.isArray(d.log) && d.log[0] && d.log[0].at) || new Date(Date.now() - 6 * 3600000).toISOString(),
+      // the prep checklist (scenes, secrets and clues, likely fights): ticked ones go into the recap
+      prep: Array.isArray(d.prep) ? d.prep.filter(x => x && typeof x.text === 'string') : [],
       tally: d.tally && typeof d.tally === 'object' ? { dealt: Number(d.tally.dealt) || 0, downed: Array.isArray(d.tally.downed) ? d.tally.downed.slice(0, 100) : [] } : { dealt: 0, downed: [] } };
     planFor = id; planErr = '';
     render();
@@ -207,6 +209,49 @@ window.HandbookSession = function (H) {
 
   /* ---------- encounters ---------- */
   const describe = enc => enc.rows.map(r => { const v = B.rowView(r); return v ? `${r.n > 1 ? r.n + ' × ' : ''}${v.name}` : null; }).filter(Boolean).join(', ');
+  /* ---------- the prep checklist: scenes, secrets and clues, likely fights ----------
+     Written before the night, ticked off as it happens. Ticked lines go into the recap draft; when the recap is
+     posted they clear, and the rest carry over to the next session. Tonight's planned encounters show as likely
+     fights by themselves and tick when they're started. */
+  const PREP = [['scene', 'Scenes', 'A scene (the ambush at the ford, meeting the abbess…)'], ['secret', 'Secrets and clues', 'A secret or clue they could find'], ['fight', 'Likely fights', 'A fight that might happen']];
+  let prepText = '', prepKind = 'scene';
+  function prepCard() {
+    if (!plan) return null;
+    plan.prep = plan.prep || [];
+    const add = () => {
+      const t = prepText.trim();
+      if (!t) return;
+      plan.prep.push({ id: uid(), kind: prepKind, text: t.slice(0, 300), done: false });
+      prepText = ''; changed(); render();
+      const i = document.querySelector('.prp-in'); if (i) i.focus();
+    };
+    const tick = x => { x.done = !x.done; x.at = x.done ? new Date().toISOString() : undefined; changed(); render(); };
+    const groups = PREP.map(([k, label]) => {
+      const mine = plan.prep.filter(x => x.kind === k);
+      const fights = k === 'fight' ? plan.encounters : [];
+      if (!mine.length && !fights.length) return null;
+      return el('div', { class: 'prp-grp' },
+        el('h3', { class: 'prp-h' }, label),
+        el('ul', { class: 'prp-list' },
+          ...fights.map(x => el('li', { class: 'prp-row' + (x.fought ? ' done' : '') },
+            el('span', { class: 'prp-auto', 'aria-hidden': 'true' }, x.fought ? '✓' : ''),
+            el('span', { class: 'prp-t' }, x.name, el('span', { class: 'bs-fine' }, x.fought ? ' · started' : ' · from Encounters for tonight')))),
+          ...mine.map(x => el('li', { class: 'prp-row' + (x.done ? ' done' : '') },
+            el('label', { class: 'prp-chk' }, el('input', { type: 'checkbox', checked: !!x.done, onchange: () => tick(x) }), el('span', { class: 'prp-t' }, x.text)),
+            el('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${x.text}`, onclick: () => { plan.prep = plan.prep.filter(y => y !== x); changed(); render(); } }, '×')))));
+    }).filter(Boolean);
+    const all = plan.prep.length + plan.encounters.length, done = plan.prep.filter(x => x.done).length + plan.encounters.filter(x => x.fought).length;
+    const ph = (PREP.find(p => p[0] === prepKind) || PREP[0])[2];
+    return card('Prep for tonight',
+      groups.length ? el('div', { class: 'prp' }, ...groups)
+        : el('p', { class: 'd-note' }, 'Jot down the scenes you expect, the secrets and clues they could find, and the fights that might happen. Tick them off as they happen at the table.'),
+      el('div', { class: 'ss-add prp-add' },
+        el('select', { class: 'select', 'aria-label': 'Kind of prep', onchange: e => { prepKind = e.target.value; render(); } }, ...PREP.map(([k, label]) => el('option', { value: k, selected: prepKind === k }, label.replace(/s$/, '').replace('Secrets and clue', 'Secret or clue')))),
+        el('input', { type: 'text', class: 'ss-in prp-in', placeholder: ph, value: prepText, maxlength: 300, 'aria-label': 'What to add to the prep', oninput: e => { prepText = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') add(); } }),
+        el('button', { type: 'button', class: 'btn small', onclick: add }, 'Add')),
+      all ? el('p', { class: 'bs-fine' }, `${done} of ${all} done. What you tick goes into the recap; when you post it, ticked lines clear and the rest carry over to next time.`) : null);
+  }
+
   function encountersCard() {
     if (!B.data()) return card('Encounters for tonight', el('p', { class: 'bs-fine' }, 'Opening the bestiary…'));
     const party = (chars || []).map(c => c.level);
@@ -225,7 +270,7 @@ window.HandbookSession = function (H) {
           el('span', { class: 'bs-fine' }, `KR ${B.krText(M.total)}${M.verdict ? ` · ${VERD[M.verdict]} for ${party.length ? 'this party' : 'its party'}` : ''}${x.fought ? ' · fought' : ''}`)),
         el('div', { class: 'ss-encd' }, describe(x.enc) || 'No creatures'),
         el('div', { class: 'ss-btns' },
-          el('button', { type: 'button', class: 'btn small primary', disabled: !chars || !chars.length && !x.enc.party.length, onclick: () => { x.fought = true; logEvent('fight', `${x.name}${describe(x.enc) ? ` (${describe(x.enc)})` : ''}`); changed(true); B.startFight(x.enc, chars || [], campId); } }, 'Start the fight'),
+          el('button', { type: 'button', class: 'btn small primary', disabled: !chars || !chars.length && !x.enc.party.length, onclick: () => { x.fought = true; logEvent('fight', `${x.name}${describe(x.enc) ? ` (${describe(x.enc)})` : ''}`); changed(true); B.startFight(x.enc, chars || [], campId, true); window.scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Start the fight'),
           el('button', { type: 'button', class: 'mini', onclick: () => { B.useEncounter(x.enc); go({ tab: 'encounter', mon: '', rs: '' }, true); } }, 'Open in Encounters'),
           i > 0 ? el('button', { type: 'button', class: 'mini', 'aria-label': `Move ${x.name} up`, onclick: () => { plan.encounters.splice(i - 1, 0, plan.encounters.splice(i, 1)[0]); changed(); render(); } }, '↑') : null,
           el('button', { type: 'button', class: 'mini', onclick: () => { plan.encounters.splice(i, 1); changed(); render(); } }, 'Remove')));
@@ -239,7 +284,7 @@ window.HandbookSession = function (H) {
             el('span', { class: 'bs-fine' }, describe(cur))]
           : el('span', { class: 'bs-fine' }, 'The encounter builder is empty. '),
         el('button', { type: 'button', class: 'linkbtn', onclick: () => go({ tab: 'encounter', mon: '', rs: '' }, true) }, 'Go to Encounters')),
-      el('p', { class: 'bs-fine' }, 'Start the fight puts the party’s saved characters (linked to their live sheets) and the creatures into the combat tracker, and lets the players follow it on their phones.'));
+      el('p', { class: 'bs-fine' }, 'Start the fight puts the party’s saved characters (linked to their live sheets) and the creatures into a fight at the top of this screen (and the combat tracker), and lets the table screen and the players follow it.'));
   }
 
   /* ---------- the atlas reveal queue ---------- */
@@ -318,10 +363,15 @@ window.HandbookSession = function (H) {
     const krs = plan && campId ? plan.encounters.filter(x => !x.fought).map(x => {
       try { return [x.name, B.mathsFor({ party: party.length ? party : x.enc.party, rows: x.enc.rows }).total]; } catch (e) { return null; }
     }).filter(x => x && x[1] > 0) : [];
+    const A = H.Atlas && H.Atlas.api;
     return card('Quick rolls', Rolls.card({
       krs,
+      party: party.filter(n => n > 0),
+      // the roster: people in the Atlas, newest first
+      people: A ? () => { const rows = A.rows(); if (!rows) { A.load(); return null; } return rows.filter(r => r.kind === 'person').sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''))); } : null,
+      openAtlas: id => go({ tab: 'atlas', ent: id }, true),
       addLoot: plan && campId ? rows => { for (const r of rows) plan.loot.push({ id: uid(), text: String(r.text || 'Loot').slice(0, 200), cp: Math.max(0, Math.round(r.cp || 0)), done: false }); changed(); render(); } : null,
-      onAtlas: () => { if (H.Atlas && H.Atlas.api && H.Atlas.api.load) H.Atlas.api.load(); },
+      onAtlas: async () => { if (H.Atlas && H.Atlas.api && H.Atlas.api.load) { await H.Atlas.api.load(true); render(); } },
     }));
   }
 
@@ -332,6 +382,19 @@ window.HandbookSession = function (H) {
     return card('Tonight’s dice', H.Story.tonightCard(campId, plan.since),
       t.dealt || (t.downed || []).length ? el('p', { class: 'bs-fine' }, [t.dealt ? `${t.dealt} damage dealt to monsters` : '', (t.downed || []).length ? `${t.downed.length} downed` : ''].filter(Boolean).join(' · ')) : null);
   }
+  // other pages add to the prep list (the Atlas's travel puts what happens on the road under Likely fights)
+  window.addEventListener('hb-prep', async e => {
+    const d = e.detail;
+    if (!d || !d.campaign || !Array.isArray(d.items) || !d.items.length || !sb()) return;
+    const items = d.items.slice(0, 40).map(x => ({ id: uid(), kind: ['scene', 'secret', 'fight'].includes(x.kind) ? x.kind : 'scene', text: String(x.text || '').slice(0, 300), done: false })).filter(x => x.text);
+    if (plan && planFor === d.campaign) { plan.prep = [...(plan.prep || []), ...items]; changed(true); render(); return; }
+    const r = await sb().from('dm_store').select('data').eq('key', 'session:' + d.campaign).maybeSingle();
+    if (r.error) return;
+    if (plan && planFor === d.campaign) { plan.prep = [...(plan.prep || []), ...items]; changed(true); render(); return; }
+    const data = (r.data && r.data.data) || {};
+    data.prep = [...(Array.isArray(data.prep) ? data.prep : []), ...items];
+    await sb().from('dm_store').upsert({ key: 'session:' + d.campaign, data });
+  });
   // the combat tracker reports damage dealt and creatures downed (bestiary.js)
   window.addEventListener('hb-tally', e => {
     if (!plan || !e.detail) return;
@@ -361,13 +424,20 @@ window.HandbookSession = function (H) {
     const by = k => plan.log.filter(x => x.kind === k).map(x => x.text);
     const lines = [];
     const list = (label, xs) => { if (xs.length) lines.push(`**${label}:** ${xs.join('; ')}`); };
-    list('Fights', by('fight'));
+    const prepDone = k => (plan.prep || []).filter(x => x.done && x.kind === k).map(x => x.text);
+    list('Scenes', prepDone('scene'));
+    list('Fights', [...by('fight'), ...prepDone('fight').filter(t => !by('fight').some(f => f.startsWith(t)))]);
+    list('Uncovered', prepDone('secret'));
     list('Discovered', by('reveal'));
     list('Coin', by('coin'));
     list('Handed out', by('item'));
     for (const t of by('level')) lines.push(`**Levels:** ${t}.`);
     const T = H.Story && plan.since ? H.Story.tonight(campId, plan.since) : null;
     if (T && T.awards.length) lines.push(H.Story.awardsMd(T.awards));
+    const mo = H.moment && H.moment() ? H.moment().recapMd(campId) : '';   // the moment of the night (moment.js)
+    if (mo) lines.push(mo);
+    const mk = H.more && H.more() && plan.since ? H.more().recapMd(campId, plan.since) : '';   // Marks awarded tonight (marks.js)
+    if (mk) lines.push(mk);
     return `### What happened\n\n${lines.join('\n\n') || 'Write what happened tonight.'}\n`;
   }
   function recapCard() {
@@ -393,10 +463,13 @@ window.HandbookSession = function (H) {
             const old = recapTarget !== 'new' ? await sb().from('sessions').select('story').eq('id', sid).maybeSingle() : null;
             const prev = old && old.data && old.data.story && old.data.story.events ? old.data.story : null;
             if (prev) { st.events = [...prev.events, ...st.events].slice(-120); st.quests = [...(prev.quests || []), ...st.quests]; }
+            const mo = H.moment && H.moment() ? await H.moment().posted(campId, sid) : null;
+            if (mo) st.moment = mo; else if (prev && prev.moment) st.moment = prev.moment;
             await sb().from('sessions').update({ story: st }).eq('id', sid);
           } catch (e) { /* the recap is posted; the timeline just won't have the extras */ }
         }
         plan.log = []; plan.recap = ''; sessions = null; sessionsFor = '';
+        plan.prep = (plan.prep || []).filter(x => !x.done);   // what didn't happen carries over to next time
         plan.since = new Date().toISOString(); plan.tally = { dealt: 0, downed: [] };
         msg = 'Posted to Notes. The players can read it there.'; changed(true);
       } catch (e) { msg = friendly(e); }
@@ -419,7 +492,7 @@ window.HandbookSession = function (H) {
 
   /* ---------- backup ---------- */
   const TABLES = ['profiles', 'campaigns', 'campaign_members', 'sessions', 'notes', 'characters', 'character_play', 'money_tx', 'money_requests', 'money_votes', 'atlas', 'atlas_dm', 'atlas_pins', 'dm_store',
-    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'market_towns', 'shop_haggle', 'item_enchants', 'holdings', 'holding_log', 'holding_asks', 'character_recipes', 'ember_cards', 'ember_decks', 'ember_legends', 'ember_npcs', 'ember_games', 'ember_moves', 'ember_log', 'card_games', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
+    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'market_towns', 'shop_haggle', 'item_enchants', 'holdings', 'holding_log', 'holding_asks', 'character_recipes', 'ember_cards', 'ember_decks', 'ember_legends', 'ember_npcs', 'ember_games', 'ember_moves', 'ember_log', 'card_games', 'character_history', 'monster_journal', 'monster_journal_refs', 'monster_journal_notes', 'campaign_safety', 'safety_agree', 'safety_asks', 'x_cards', 'moment_polls', 'moment_votes', 'mark_awards', 'roll_tables', 'letters', 'rival_parties', 'oneshot_packs', 'oneshot_runs', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
     'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access',
     'fight_view', 'companions', 'campaign_calendar', 'calendar_events', 'atlas_scale', 'made_monsters', 'quests', 'quest_secrets', 'heroes', 'sounds', 'campaign_discord', 'push_subs', 'app_config', 'content_edits',
     'faction_standing', 'standing_log', 'guild_members', 'downtime_breaks', 'downtime_plans', 'legend_sets', 'legend_items'];
@@ -480,6 +553,55 @@ window.HandbookSession = function (H) {
 
   const card = (title, ...kids) => el('section', { class: 'lab-card ss-card' }, el('h2', { class: 'section-head' }, title), ...kids);
 
+  /* ---------- the fight (bestiary.js's tracker, run from here) ----------
+     While a fight is running in this browser, its turn order sits at the top of the screen: Next turn, damage and
+     healing, statuses, and whether the table screen and the players follow it. Every step goes through the tracker's
+     own code, so the full tracker, the table screen and the players' live sheets stay in step. */
+  const amt = new Map();   // combatant → the number typed in its box
+  let stPick = '';
+  function fightCard() {
+    const F = H.fight && H.fight();
+    const S = F ? F.state() : null;
+    if (!S) return null;
+    const STAT = ((H.statuses && H.statuses()) || {}).statuses || [];
+    const sName = id => { const x = STAT.find(y => y.id === id); return x ? x.name : id; };
+    const campName = id => ((camps || []).find(c => c.id === id) || {}).name || 'another campaign';
+    const act = async p => { await p; render(); };
+    const rows = S.list.map(x => {
+      const pct = x.max ? Math.max(0, Math.min(100, Math.round((x.hp || 0) / x.max * 100))) : 0;
+      const sts = Object.entries(x.statuses || {}).filter(([, n]) => n > 0);
+      const n = () => Math.abs(parseInt(amt.get(x.id), 10) || 0);
+      return el('li', { class: 'fgt-row' + (x.now ? ' now' : '') + (x.down ? ' down' : ''), 'aria-current': x.now ? 'true' : null },
+        el('div', { class: 'fgt-top' },
+          el('strong', { class: 'fgt-nm' }, x.name),
+          el('span', { class: 'bs-fine' }, x.kind === 'monster' ? 'Creature' : x.kind === 'comp' ? 'Companion' : 'Character'),
+          x.now ? el('span', { class: 'fgt-turn' }, 'Their turn') : null,
+          x.down ? el('span', { class: 'ss-down' }, 'Down') : null,
+          x.hp != null && x.max ? el('span', { class: 'fgt-hp' }, `${x.hp} / ${x.max}${x.temp ? ` +${x.temp}` : ''}`) : null),
+        x.hp != null && x.max ? el('span', { class: 'ft-bar ss-bar' + (x.kind === 'monster' ? '' : ' pc'), 'aria-hidden': 'true' }, el('span', { style: `width:${pct}%` })) : null,
+        el('div', { class: 'fgt-acts' },
+          x.hurtable ? el('span', { class: 'fgt-hurt' },
+            el('input', { type: 'number', min: '0', max: '9999', inputmode: 'numeric', class: 'fgt-n', 'aria-label': `Amount for ${x.name}`, value: amt.get(x.id) || '', oninput: e => amt.set(x.id, e.target.value) }),
+            el('button', { type: 'button', class: 'mini', onclick: () => { if (n()) { const v = n(); amt.delete(x.id); act(F.hurt(x.id, v)); } } }, 'Hurt'),
+            el('button', { type: 'button', class: 'mini', onclick: () => { if (n()) { const v = n(); amt.delete(x.id); act(F.hurt(x.id, -v)); } } }, 'Heal')) : null,
+          ...sts.map(([id, k]) => el('span', { class: 'chip fgt-st' }, k > 1 ? `${sName(id)} ×${k}` : sName(id),
+            el('button', { type: 'button', class: 'fgt-x', 'aria-label': `Take one ${sName(id)} off ${x.name}`, onclick: () => { F.status(x.id, id, -1); render(); } }, '−'))),
+          x.statusable && STAT.length ? el('select', { class: 'select fgt-add', 'aria-label': `Add a status to ${x.name}`, onchange: e => { const v = e.target.value; e.target.value = ''; if (v) { F.status(x.id, v, 1); render(); } } },
+            el('option', { value: '' }, 'Add a status…'), ...STAT.map(t => el('option', { value: t.id }, t.name))) : null));
+    });
+    return el('section', { class: 'lab-card ss-card fgt', 'aria-label': 'The fight' },
+      el('div', { class: 'fgt-head' },
+        el('h2', { class: 'section-head' }, S.started ? `The fight · Round ${S.round}` : 'The fight · not started'),
+        el('p', { class: 'fgt-who' }, S.cur ? `Now: ${S.cur.name}` : 'Roll initiative, then start', S.next && S.started ? ` · Next: ${S.next.name}` : ''),
+        el('button', { type: 'button', class: 'btn small primary', onclick: () => act(F.next()) }, S.started ? 'Next turn' : 'Start the fight')),
+      el('ol', { class: 'fgt-list' }, ...rows),
+      el('div', { class: 'fgt-foot' },
+        S.share ? el('span', { class: 'bs-fine' }, S.share === campId ? 'The table screen and the players follow this fight.' : `The players of ${campName(S.share)} follow this fight.`)
+          : el('span', { class: 'bs-fine' }, 'Only you see this fight.'),
+        S.share !== campId ? el('button', { type: 'button', class: 'mini', onclick: () => F.share(campId) }, 'Show it at the table') : el('button', { type: 'button', class: 'mini', onclick: () => F.share('') }, 'Hide it from the table'),
+        el('button', { type: 'button', class: 'linkbtn', onclick: () => go({ tab: 'fight', mon: '' }, true) }, 'Open the full tracker')));
+  }
+
   function renderList(box) {
     document.title = 'Session · Player’s Handbook';
     if (!sb()) { box.replaceChildren(el('div', { class: 'empty' }, 'Sign in first.')); return; }
@@ -505,10 +627,11 @@ window.HandbookSession = function (H) {
     box.replaceChildren(el('div', { class: 'lab ss' }, head,
       el('p', { class: 'd-note ss-intro' }, 'Only you see this page. Everything on it saves as you go.'),
       backupNudge(),
+      fightCard(),
       msg ? el('p', { class: 'notes-msg' + (/^(Done|Revealed|Hidden|Saved|Posted|\d|.*paid into|.*in the party stash)/.test(msg) ? ' ok' : ''), role: 'status' }, msg) : null,
       el('div', { class: 'lab-cols' },
-        el('div', { class: 'lab-col' }, partyCard(), H.Comp ? H.Comp.dmQueue() : null, T ? T.downtime : null, encountersCard(), T ? T.contracts : null, recapCard(), T ? T.next : null, rulesCard(), discordCard()),
-        el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, revealCard(), lootCard(), rollsCard(), diceCard(), notesCard(), backupCard()))));
+        el('div', { class: 'lab-col' }, partyCard(), prepCard(), H.Comp ? H.Comp.dmQueue() : null, T ? T.downtime : null, encountersCard(), T ? T.contracts : null, recapCard(), H.moment && H.moment() ? card('Moment of the night', H.moment().dmCard(campId, plan)) : null, ...(H.more && H.more() ? H.more().sessionCards(campId, plan, 1, card) : []), T ? T.next : null, rulesCard(), discordCard()),
+        el('div', { class: 'lab-col' }, H.Dice ? card('Table dice', H.Dice.panel({ campaign: campId, dm: true, key: 'dm|' + campId, title: '' })) : null, T ? T.handouts : null, ...(H.more && H.more() ? H.more().sessionCards(campId, plan, 2, card) : []), revealCard(), lootCard(), rollsCard(), diceCard(), notesCard(), backupCard()))));
   }
 
   return { renderList, parseCoin };

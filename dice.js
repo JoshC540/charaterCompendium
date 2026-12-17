@@ -54,6 +54,7 @@ window.HandbookDice = function (H) {
     const d = x.detail || {};
     const bits = [];
     for (const t of d.terms || []) bits.push(`${t.dice}: ${t.rolls.join(', ')}`);
+    if (Array.isArray(d.cards)) bits.push(d.cards.join(' ') + (d.left != null ? ` · ${d.left} left in the deck` : ''));
     if (d.mode) bits.push(d.mode === 'adv' ? 'advantage' : 'disadvantage');
     if (d.flat) bits.push(`${d.flat > 0 ? '+' : '−'}${Math.abs(d.flat)}`);
     if (d.bonus) bits.push(`${d.bonus > 0 ? '+' : '−'}${Math.abs(d.bonus)} bonus`);

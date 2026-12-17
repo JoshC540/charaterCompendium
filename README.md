@@ -228,6 +228,15 @@ The rules it applies are at the top of `creator.js` (`RULES`), so they're easy t
 | FP (Final Points) | from level 11, any SP level can be taken as FP instead; spent on final classes |
 | Sixth subclasses, Prime races, race Feat 3 and 4 | locked until the DM unlocks them for the character (see *Unlocks* below) |
 
+## Class finder
+
+**Not sure? Find a class for me** sits at the top of the builder's Class step (both layouts). Five questions (where
+you like to be in a fight, how many choices you want each turn, how much magic, what you do for the party and how you
+win) give three classes, each with a reason, one or two subclasses to look at, and a race or two that suit it (taken
+from the class guide's **Races that suit it** line). **Make me a …** puts the class on the character, and **Use …**
+the race. The questions and each class's tags are in `content/finder.json`; complexity comes from the class's own
+`complexity` line. A class missing from `finder.json` is still offered on complexity and magic alone. Files: `finder.js`.
+
 ## Live character sheets
 
 Every saved character has a **Play** view (Characters → the character → **Play**) for use at the table:
@@ -271,7 +280,22 @@ Marks, feats and other gifts, legendary items and whether they're bound, contrac
 character (and the ones they led), standing changes logged for them, downtime the DM finished, their Guild tier, and
 the Hall of heroes if they've retired or fallen. Each reader sees only what they could already see elsewhere, so a
 player's copy leaves out factions the DM hasn't revealed. Copy the saga puts it on the clipboard as plain text;
-Print prints it on its own. The Hall of heroes (Party → Story) has a Their saga button too.
+Print prints it on its own. The Hall of heroes (Party → Story) has a Their saga button too. A **Moments of the night**
+chapter lists the nights the party voted this character's moment the best (see Moment of the night).
+
+## History and undo
+
+Every change to a saved character is kept (`history.js`, the `character_history` table in `setup.sql`): changes to the
+sheet itself and changes at the table (HP, statuses, spell uses and the rest of the Play view), each with who made it
+and when. The character's ⋯ menu has **History and undo**, in three lists: **At the table**, **The sheet** and
+**Levels kept**. Each entry says what changed in words (such as "Took 8 damage (HP 40 → 32)"), and **Undo** puts the
+character back as it was just before that change, after a **Yes, undo**. An undo is itself kept, so it can be undone
+too. The Play view also shows the **Last change** for six hours, with **Undo** for the person who made it (and the DM),
+for a slip on a phone mid-fight.
+
+The latest 150 changes of each kind are kept per character; the sheet as it was at each level is kept for good. Only
+the character's player and the DM can read the history or undo. Run the latest `supabase/setup.sql` first
+(`character_history`, its two triggers and `history_restore`).
 
 ## Companions
 
@@ -299,6 +323,184 @@ Per campaign, in four views:
 
 Needs the latest `supabase/setup.sql` (tables `quests`, `quest_secrets`, `heroes`, the `sessions.story` column and `hero_retire`). Files: `story.js`.
 
+## Moment of the night
+
+When the DM ends a session (**End session** on the table bar, new layout), a vote opens for the campaign with a short
+list built from the night: natural 20s, the biggest hit, creatures downed and Marks given. The DM can also open it
+from the Session screen's **Moment of the night** card: **Pick tonight's moments**, add their own, then **Open the
+vote**. Players vote from the home page or Party → Story, or write their own moment and say who it's about. One vote
+each; voting again changes it. The DM sees the tally, and **Close the vote** (most votes wins; a tie goes to the first
+listed) or **Make this the one**. The winner goes into the recap draft on the Session screen, onto the session's
+timeline entry and the Obsidian download, and into the hero's saga of the character it's about.
+
+Tables `moment_polls` and `moment_votes`, functions `moment_open`, `moment_vote`, `moment_close`. Files: `moment.js`.
+
+## Monster journal (Party → Monster journal)
+
+What the party has learned about the creatures it has met, filled in by the DM from the combat tracker: each
+monster's card has a **Monster journal** box with **Add as …** (or **Add, name unknown**, shown to players as what it
+looks like), **Reveal its name**, quick buttons for its numbers, and a form for a weakness, resistance, immunity,
+trait or note. Nothing goes in by itself, so the DM decides what the party knows. On the page the DM can rename an
+entry, hide or show it, mark it met again, or delete it. Players read the entries the DM has shown and add their own
+notes, written as one of their characters; they can delete their own notes. Search covers names, facts and notes.
+
+Tables `monster_journal`, `monster_journal_refs` (which tracker creature is which entry; DM only) and
+`monster_journal_notes`. Files: `journal.js`. Bestiary text and numbers aren't copied: only what the DM adds.
+
+## Session zero (Party → Session zero)
+
+A page per campaign for the table's tone, what to expect, **lines** (never in the game) and **veils** (off-screen
+only), and other notes. The DM writes it, with quick buttons for common topics. Players read it and press **I agree
+to these**; the DM sees who has agreed, and a change to the page asks everyone again. Players can send the DM a
+private ask (a line or veil they'd like, or a question), with or without their name.
+
+**The X-card.** Players have an X-card button on the table bar (new layout), on the Session zero page, and on the Play
+view (old layout). It tells only the DM, with no name unless the player ticks to give it: the DM gets a notice on any
+page within a few seconds (**Got it** clears it) and the card is logged on the Session zero page. Nobody else sees it.
+
+Tables `campaign_safety`, `safety_agree`, `safety_asks`, `x_cards`; functions `safety_agree_now`, `safety_ask`,
+`x_card`. Files: `safety.js`.
+
+## Database version check (DM)
+
+`setup.sql` has a `db_version()` function that returns the release number (79 now). When the DM signs in, the
+site asks for it, and if the database is older than the site expects (or has no `db_version()` at all) a notice says
+to run the latest `supabase/setup.sql` in the Supabase SQL editor. **I've run it: check again** asks again; **Not now**
+hides it until the browser tab is closed. Players never see it. Each release that changes the database bumps both
+`db_version()` in `setup.sql` and `NEED` in `dbver.js`. Files: `dbver.js`.
+
+## What changed for you
+
+After an update, a player's home page lists only the patch-note lines that touch their own characters: a line counts
+when it names the character's race, a class or subclass they have, or a feat, spell, soft skill or item on the sheet.
+**Got it** hides it (remembered on that device, per account) until the next update that touches them. The first time,
+only the newest update counts. Files: `whatsnew.js` (names come from `namesOf` in `creator.js`).
+
+## Patron god
+
+The builder's **Name, level and age** step has **Patron god**: the gods from the Gods chapter, grouped as in that chapter,
+or **Another (write it in)**, with a button to read about the one chosen. It shows on the sheet, in the printed
+sheet, and as "Follows …" on the party page. Saved as `god` (and `godId`) in the character's data.
+
+## Marks at the table
+
+When the DM awards a Mark to a character in a campaign, the form has **Show it on the table screen, with the deed**
+(ticked by default). The table screen then shows the Mark, who earned it and the deed for three minutes, and the
+Session screen's recap draft lists the night's Marks. Table `mark_awards` (the party reads; the DM writes). Files:
+`marks.js`.
+
+## Handouts on a date
+
+A handout the DM saves without showing can wait for **A date on the calendar** (it shows when the campaign calendar
+reaches that day) or **The next session** (it shows when the DM starts the next session from the Session screen).
+The list marks them **Waits for …**. On the old layout, the Session screen's Spotlight card lists handouts waiting
+for the session with **Show them now**. Columns `handouts.show_day`, `handouts.show_session`; triggers on
+`campaign_calendar` and `live_session`; function `handouts_release`.
+
+## Spotlight check (Session screen, DM)
+
+A Session screen card that counts, for each character since the session began (or the last 8 hours): their rolls,
+handouts given to their player alone, Marks, and when they last rolled. Once there have been six or more rolls it
+names anyone who has been quiet. It does not count combat turns. **Count again** refreshes it. Files: `spotlight.js`.
+
+## Roll tables (DM → Run → Roll tables)
+
+The DM's own random tables, in folders. One row per line; `3x ` in front of a line makes it three times as likely;
+`[[Another table]]` rolls on that table (up to five deep); `{2d6}` rolls dice. **Add the starter tables** adds four
+plain ones (weather, tavern events, rumours, the road). A quick-roll card is on the Session screen. Only the DM sees
+them. Table `roll_tables`. Files: `rolltables.js`.
+
+## Letters (Party → Letters)
+
+Players write letters between sessions from one of their characters in the campaign, to a person, faction or place
+they've met in the Atlas, or to someone else by name. The letter is dated by the campaign calendar. The DM sees every
+letter, answers in character (signed as whoever answers), and only the writer reads the answer; the home page says
+when a letter comes back, and tells the DM how many are waiting. A writer can take a letter back until it's answered.
+Table `letters`. Files: `letters.js`.
+
+## Rivals (Party → Rivals)
+
+Other adventuring parties on the guild board. The DM adds a rival party with a name, members, a guild tier and two
+paces: **Patience** (an open contract left longer than this many days, or past its due day, goes to a rival) and
+**Off-board work** (a job at their own colour this often). Rivals take jobs at their tier or easier, count them by
+colour and are promoted by the same counts as the party. The guild board checks whenever the calendar moves (or
+**Check the board now**); a job a rival takes moves to **Taken by rivals** on Contracts. Players see a rival once the
+DM ticks **The players can see them**. Defaults: patience 10 days, off-board work every 7. Table `rival_parties`;
+contracts gain `rival_id`, `posted_day` and the status `rival`; function `rivals_tick`. Files: `rivals.js`.
+
+## Reference cards (Handbook page)
+
+**Player reference card** and **The DM screen** open a printable page in a new tab: how rolls work, attacks and armour,
+your turn, dodging, 0 HP, resting and an odds table for players; initiative, ranges and cover, light and vision,
+travel, resting, renown, odds and the statuses table for the DM. Files: `refcard.js`.
+
+## The fight on the Session screen (DM)
+
+While a fight is running in the DM's browser (started from the Session screen's **Encounters for tonight**, or in the
+combat tracker), it sits at the top of the Session screen: the round, whose turn it is and who's next, **Next turn**,
+each combatant's HP with **Hurt** and **Heal**, their statuses (add one, take one off), and **Show it at the table** /
+**Hide it from the table**, which sets the campaign whose table screen and players follow it. **Start the fight** on an
+encounter now keeps you on the Session screen. Every step goes through the combat tracker's own code, so the full
+tracker, the table screen and the players' live sheets stay in step. **Open the full tracker** goes to the combat
+tracker. Files: `session.js` (fight card), `bestiary.js` (`fight.share`).
+
+## Clocks (DM → Run → Clocks)
+
+Progress clocks for factions, threats and the party's own projects, per campaign. A clock has 4 to 12 segments. Fill
+one with **+1** (or take one off), or set **Ticks by itself every (days)** so it fills as the campaign calendar moves
+(the database does it when the date changes; a clock counts from the day it was set ticking). **When it fills** and
+the note are the DM's alone. **What moved** lists the clocks that changed since the DM last pressed **Got it**, on the
+Clocks page, on the Session screen's Clocks card and in the recap draft. Tick **The players can see it** and the
+clock shows on the party's Standing page under **Things in motion** (name, kind, revealed faction and how full; never
+what happens when it fills). Table `faction_clocks`; functions `clocks_shown`, `_clocks_tick` (trigger on
+`campaign_calendar`). Files: `clocks.js`.
+
+## Player tracker (DM → Run → Player tracker)
+
+Each character in the campaign at a glance, the one longest out of the spotlight first. **Hooks**: the DM's own list
+of threads for that player (add, tick off, remove), plus letters waiting for an answer and downtime plans waiting for
+review. **Not spent yet**: what's left to choose on the sheet (stat improvements, hit dice, milestone boons, soft
+skill ranks, feats, SP, unused I.M.P.) and a level the DM gave that they haven't taken. **Last in the light**: their
+last roll, Mark, moment of the night and handout for them alone. A note per character. A short version is on the
+Session screen. Only the DM sees any of it. Table `player_hooks`. Files: `players.js`.
+
+## Starter one-shots
+
+`content/oneshots.json` holds twelve generic one-shots (no campaign lore): The Drowned Bell, Snowbound at the Lantern
+Inn, The Pale Orchard, Heist at the Gilded Scale, The Last Ferry, The Bridge of Nine Tolls, The Clockwork Saint,
+Beneath the Salt Mine, The Wedding at Crowmere, Hunt of the White Stag, Fever in Low Market and The Sunken Library.
+The One-shots page offers **Add the starter one-shots**, which adds the ones not already on the shelf (a pack you've
+changed is never overwritten). They name no creatures: each fight says to pick ones from the bestiary that suit the
+party.
+
+## One-shot shelf (DM → Prepare → One-shots)
+
+A shelf of ready one-shots. Packs live in the database (only the DM can read them), so a campaign's lore never goes
+into this repository. **Add packs from a file** (or **Or paste one**) imports a pack file; a pack with the same key
+(or name) is replaced. Each pack shows its summary, hook, a "for you only" section, acts, people, places, details to
+seed, quests, handouts, pregens, endings and what comes after. **Run it** sets it up in a new campaign or an existing
+one: its quests (unrevealed, with hidden objectives), its handouts (unshown; a handout marked for the session waits
+for the next one), its pregens (owned by the DM, to hand out) and, if ticked, its people and places in the Atlas,
+hidden. **Clear this run** takes that back. **Download** and **Edit as text** give the pack as JSON.
+
+Pack file format:
+
+```json
+{ "format": "handbook-oneshots", "version": 1, "packs": [ {
+  "key": "a-short-key", "name": "Its title", "tagline": "", "level": "", "players": "", "length": "", "tone": "", "featuring": "",
+  "summary": "", "dm": "for the DM only", "hook": "",
+  "acts": [{ "title": "", "body": "markdown" }],
+  "people": [{ "name": "", "role": "", "look": "", "notes": "", "atlas": true }],
+  "places": [{ "name": "", "look": "", "notes": "" }],
+  "details": [{ "where": "", "items": [""] }],
+  "quests": [{ "title": "", "summary": "", "objectives": [""], "hidden": [""], "note": "DM only" }],
+  "handouts": [{ "title": "", "body": "markdown", "when": "later or session" }],
+  "pregens": [{ "name": "", "level": 1, "concept": "", "suggest": "", "items": [{ "name": "", "notes": "" }], "notes": "" }],
+  "endings": [{ "title": "", "body": "" }], "after": [{ "title": "", "body": "" }], "notes": "" } ] }
+```
+
+Tables `oneshot_packs`, `oneshot_runs` (DM only). Files: `shelf.js`.
+
 ## Atlas
 
 The **Atlas** tab (under Party) holds places, factions, people, creatures, items and lore. The DM writes every entry and decides when players see it:
@@ -311,7 +513,7 @@ The **Atlas** tab (under Party) holds places, factions, people, creatures, items
 - Players see only revealed entries, can filter by kind and search them, and the main search box finds them too.
 - **Pictures:** in the editor, choose a picture or drop one on the box. It's shrunk in the browser (at most 2400 px, WebP) and stored in a private Supabase Storage bucket (`atlas`), so players can only load it once its entry is revealed. A link to a picture hosted elsewhere still works.
 - **Maps:** any entry with a picture can be a map. Signed in as the DM, press **Use as a map: place pins**, click the picture where a pin goes and pick the entry it points to. To move a pin later, press **Edit the pins** and drag it, or press **Move** beside it in the list and click the new spot; a selected pin also nudges with the arrow keys (Shift for bigger steps). It saves when you let go. If the pin is one of the two that set the map's scale, the miles between them stay the same, so other distances on that map change with it. Players see a pin only once the map and that entry are both revealed, and each entry lists the maps it's on.
-- **Scale, routes and travel:** signed in as the DM, **Set the scale** on a map with two or more pins: click two pins and type the miles between them (the picture's shape is saved too, so up and across measure the same). Anyone can then **Measure a route**: click the pins along the way, in order, for the distance in miles (**Undo the last pin**, **Clear**, **Done**). The DM also gets **Travel**: type how many days the journey takes (you set that, not a fixed speed), pick the campaign if there's more than one, and the calendar moves on, the journey goes in its log, and the map shows "*Campaign* is here" on the last pin (also on the table screen).
+- **Scale, routes and travel:** signed in as the DM, **Set the scale** on a map with two or more pins: click two pins and type the miles between them (the picture's shape is saved too, so up and across measure the same). Anyone can then **Measure a route**: click the pins along the way, in order, for the distance in miles (**Undo the last pin**, **Clear**, **Done**). The DM also gets **Travel**: pick how they travel (on foot 24 miles a day, mounted 36, by cart 18, by boat 48: these only suggest the days, which you can change), pick the campaign if there's more than one, and the calendar moves on, the journey goes in its log, and the map shows "*Campaign* is here" on the last pin (also on the table screen). **Roll the road** first for the journey day by day: the weather (from your roll table called **Weather** if you have one, otherwise by the calendar's season) and, if you pick one of your roll tables and how often (every day to 1 day in 6), what happens on the road (a result starting "Nothing" counts as nothing). The weather goes into the calendar's log, which the players can read; what happens on the road goes on the Session screen's prep list under **Likely fights**, for the DM only. Files: `atlas.js` (`hb-prep` event), `rolltables.js` (`list`, `byName`, `rollText`).
 - **Busy maps:** pins are numbered, with a key under the map grouped by kind; pointing at a pin or a line in the key picks it out and fades the rest. Only one name shows at a time unless **Show all names** is on (it's on by default for 8 pins or fewer). The kind buttons under the map show only places, people and so on. **Enlarge** opens the map full screen: drag to move around, and zoom with + and −, a pinch, or Ctrl + scroll (up to 600%), so crowded pins spread apart. Esc or Close goes back.
 
 This is enforced by the database (row-level security on `atlas`, `atlas_dm` and `atlas_pins` in `setup.sql`), not just hidden in the page. **Setting it up (once):** run the latest `supabase/setup.sql`.
@@ -324,7 +526,8 @@ This is enforced by the database (row-level security on `atlas`, `atlas_dm` and 
 - **Encounters for tonight:** build an encounter in Encounters, then **Add the one in Encounters** with a name. Each shows its KR and how it rates against this party. **Start the fight** puts the party's saved characters (linked to their live sheets) and the creatures into the combat tracker.
 - **To reveal:** queue hidden atlas entries the party might uncover, then reveal each with one tap.
 - **Loot:** items to tick off as you hand them out, and coin (`40 gp`, `12 gp 5 sp`, or a plain number for gold) that **Pay into the party account** adds to the campaign's party money.
-- **Quick rolls:** **Names** for any race from the naming table in its lore (`content/lore/*.md`): only the lore's own names, new names made up in the same style, or both; the lore's other name parts (clans, titles) come along underneath. **Places** names taverns, shops (by trade, with an owner named from a random race's lore) and temples of the Twelve Thrones. **Loot** rolls coin and items for a KR (or one of tonight's encounters) from the item list, with qualities, worth about the KR's share of silver. Names and places have **Save to the Atlas** (hidden until you reveal them); loot has **Add to tonight's loot**. The loot amounts live in `content/loot.json`, marked as a draft until you sign them off. Files: `rolls.js`.
+- **Prep for tonight:** a checklist of **Scenes**, **Secrets and clues** and **Likely fights**, written before the night and ticked off as it happens. Tonight's planned encounters show under Likely fights by themselves and tick when you start them; travel on the Atlas adds what happens on the road. Ticked lines go into the recap draft (Scenes, Fights, Uncovered); posting the recap clears them, and the rest carry over to the next session. Kept in the plan (`prep`).
+- **Quick rolls:** **Names** for any race from the naming table in its lore (`content/lore/*.md`): only the lore's own names, new names made up in the same style, or both; the lore's other name parts (clans, titles) come along underneath. **Places** names taverns, shops (by trade, with an owner named from a random race's lore) and temples of the Twelve Thrones. **Loot** rolls coin and items for a KR (or one of tonight's encounters) from the item list, with qualities, worth about the KR's share of silver. **People** rolls three whole NPCs (any race or one you pick, any walk of life or one you pick): a name from the lore, their age and look, a voice to play them with, what they want and a secret, from generic tables in `rolls.js`; **Another** rerolls one, and **Keep** saves them to the Atlas as a hidden person with the want and secret in your own notes on them. **Your people** lists the Atlas's people, newest first, so the Atlas is the roster. Loot can also be rolled for **the party's level** (a party of N at level L counts as KR N × L, a fair fight's worth; it starts from the campaign's characters) and for a **region** (forests and hills, swamps, desert, mountains, coast, caves and ruins, towns), which tilts the items towards what's found there (`regions` in `content/loot.json`); prices are the market list's. Names and places have **Save to the Atlas** (hidden until you reveal them); loot has **Add to tonight's loot**. The loot amounts live in `content/loot.json`, marked as a draft until you sign them off. Files: `rolls.js`.
 - **Tonight's dice:** tonight's rolls per character (since the last recap), with the awards that go into the recap: natural 20s and 1s, the average d20, the biggest hit. The combat tracker's damage dealt and creatures downed are counted too. **Post** saves all of this with the recap for the campaign's timeline (Party → Story).
 - **Notes for tonight:** only you see them.
 - **Table dice:** roll for the table or in secret; the campaign's dice log is underneath.
@@ -496,7 +699,11 @@ The keeps, ships, shops, temples, guildhalls, airships, caravans, inns, wizard�
 
 It needs the `holdings`, `holding_log` and `holding_asks` tables and the `holding_*` functions from the latest `supabase/setup.sql`; all three are in **Download everything**.
 
-## Embers (Party → Embers)
+## Card games (Party → Card games)
+
+One page for every card game (`cards.js`, `cards.css`). A row of choices at the top picks the game, kept in the address (`#tab=cards&pick=poker`): Embers, Fates, Masks, Blackjack, Poker and Draw a card. A player sees only the games revealed in the chosen campaign, plus Draw a card, which is always there; the DM sees all six, each marked Revealed or Hidden. Old addresses (`#tab=embers`, `#tab=fates`, `#tab=masks`) open the page on that game.
+
+## Embers (Party → Card games → Embers)
 
 A tavern card game (`embers.js`, `embers.css`, cards in `content/cards.json`, marked `"draft": true` until Josh signs it off).
 
@@ -510,7 +717,7 @@ A tavern card game (`embers.js`, `embers.css`, cards in `content/cards.json`, ma
 
 It needs the `ember_*` tables and functions from the latest `supabase/setup.sql`; they're in **Download everything**.
 
-## Fates (Party → Fates)
+## Fates (Party → Card games → Fates)
 
 A push-your-luck card game (`fates.js`, `fates.css`, the deck in `content/fates.json`, marked `"draft": true` until Josh signs it off). It uses the Embers house players and log.
 
@@ -523,7 +730,7 @@ A push-your-luck card game (`fates.js`, `fates.css`, the deck in `content/fates.
 
 It needs `fates_end` and `fates_table_end` from the latest `supabase/setup.sql` (and the Embers tables).
 
-## Masks (Party → Masks)
+## Masks (Party → Card games → Masks)
 
 A bluffing card game (`masks.js`, styles in `fates.css`, the deck in `content/masks.json`, marked `"draft": true` until Josh signs it off). It uses the Embers house players and log.
 
@@ -534,9 +741,26 @@ A bluffing card game (`masks.js`, styles in `fates.css`, the deck in `content/ma
 
 It needs `masks_end` from the latest `supabase/setup.sql`.
 
+## Blackjack and Poker (Party → Card games)
+
+Two classic games with an ordinary 52-card deck (`classic.js`, styles in `cards.css`), played like Fates against the Embers house players or strangers, and logged in `ember_log` (the DM sees them under **Games played**).
+
+- **Blackjack:** everyone plays against a dealer: a house player chosen as dealer (who covers the stake, up to their limit) or the tavern's own dealer, just for fun. Up to four house players can sit beside the player. Hit, Stand, Double on two cards, Split a pair once (split aces get one card each). The dealer checks for blackjack under an ace or a ten-card and stands on every 17. Blackjack pays 3 to 2. Four decks in the shoe.
+- **Poker:** Texas hold 'em, fixed limit, with up to five house players (or one to five strangers, for fun). The stake is the small bet: blinds are half the stake and the stake, the turn and river bet twice the stake, and three bets a round at most. Ties share the pot.
+- **Money:** each staked hand is settled as it ends by `classic_end` (a win from the house players, a loss from the character's purse, never more than they hold). The database refuses more than a hand can win or lose (Blackjack 4 stakes; Poker 18 stakes lost, or 18 from each other player won). A game for fun is logged once, when the player leaves the table.
+- **House players' play:** at Blackjack a Novice plays on a hunch, a Regular plays the dealer's card, and Sharp and Card shark also double and split by the book. At Poker they judge their chances by dealing out the rest of the hand many times: a Novice calls too often, and Sharp and Card shark bluff now and then.
+- **Cheating:** once a game at a house table, on a Sleight of Hand roll at the table: at Blackjack peek at the dealer's hidden card; at Poker peek at the next player's cards or swap your lower card for one up your sleeve. Caught, the hand is thrown in (and lost), and the log says so.
+- **The DM's table:** several characters (and house players) on one screen, passed round. At Poker each player's cards stay face down until they tap **show my cards**. Settled by `classic_table_end` (DM only), hand by hand.
+
+They need `classic_end` and `classic_table_end` from the latest `supabase/setup.sql`, and the widened `card_games` list of games.
+
+## Draw a card (Party → Card games → Draw a card)
+
+The Trickster's deck (`draw.js`). Each character has their own 52-card deck, kept and shuffled by the database (`trick_decks`, `trick_draw`), so a draw can't be picked, and each draw goes into the table's dice log like a roll, with the cards and how many are left. Draw one, a Three Card Pull, or any number (for Deck Scatter, Flourish Volley, Kingmaker). Each card shows its damage (its number; picture cards 15, aces 20) and its suit's effect in or out of combat, read from the Trickster's Luck of the Draw in `content/classes.md` (jacks the minor effect, queens the effect, kings the greater effect, aces the effect and a random one, picked by the database). A Three Card Pull works out colour, suit and runs. Cards stay out until **Shuffle the deck back** (Deck Mastery, after a short rest; `trick_shuffle`). **Practice** draws on this device without a character and isn't logged.
+
 ## Revealing the card games
 
-Embers, Fates and Masks are hidden from players until the DM reveals each one, campaign by campaign, with the switch at the top of its page (`games.js`; the `card_games` table and `card_game_reveal`). Until then a player sees no tab for it, and the games' own functions refuse them. Patch notes don't mention the games, so they stay a surprise.
+Embers, Fates, Masks, Blackjack and Poker are hidden from players until the DM reveals each one, campaign by campaign, with the switch at the top of its page (`games.js`; the `card_games` table and `card_game_reveal`). Until then a player doesn't see it on the Card games page, and the games' own functions refuse them. Draw a card is never hidden. Patch notes don't mention the games, so they stay a surprise.
 
 ## Handouts and the next session
 

@@ -7,7 +7,8 @@
    - Hall of heroes: retired and fallen characters, with their last sheet.
    - Export: recaps, notes, quests and revealed Atlas entries as markdown files for an Obsidian vault (one .zip).
    The session screen uses tonight() and storyFor() for its dice card and to save a session's story. */
-window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Calendar, Creator }) {
+window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Calendar, Creator, moment }) {
+  const H = { moment };   // the moment of the night (moment.js)
   const sb = () => Notes && Notes.client && Notes.client();
   const user = () => Notes && Notes.user && Notes.user();
   const admin = () => !!(Notes && Notes.isAdmin && Notes.isAdmin());
@@ -253,6 +254,11 @@ window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Cale
   }
   // the home page: the open quests the party knows about
   function homeLine(id) {
+    const vote = H.moment && H.moment() && id ? H.moment().voteCard(id) : null;   // the moment of the night (moment.js)
+    const q = questLine(id);
+    return vote && q ? [vote, q] : vote || q;
+  }
+  function questLine(id) {
     const c = C[id];
     if (!c || !c.at) { if (id && user()) load(id); return null; }
     const open = c.quests.filter(q => q.status === 'open' && q.revealed);
@@ -282,6 +288,7 @@ window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Cale
         Object.keys(groups).length ? el('dl', { class: 'st-ev' }, ...Object.entries(groups).flatMap(([k, xs]) => [el('dt', {}, EV[k] || k), el('dd', {}, xs.join('; '))])) : null,
         (st.quests || []).length ? el('p', { class: 'st-qdone' }, el('strong', {}, 'Quests: '), st.quests.map(q => `${q.title} (${q.status === 'done' ? 'done' : 'failed'})`).join('; ')) : null,
         st.tally && (st.tally.dealt || (st.tally.downed || []).length) ? el('p', { class: 'bs-fine' }, [st.tally.dealt ? `${st.tally.dealt} damage dealt to monsters` : '', (st.tally.downed || []).length ? `${st.tally.downed.length} downed (${st.tally.downed.slice(0, 8).join(', ')}${st.tally.downed.length > 8 ? '…' : ''})` : ''].filter(Boolean).join(' · ')) : null,
+        st.moment && st.moment.text ? el('p', { class: 'st-moment' }, el('strong', {}, 'Moment of the night: '), st.moment.text, st.moment.of ? el('span', { class: 'bs-fine' }, ` (${st.moment.votes} of ${st.moment.of} vote${st.moment.of === 1 ? '' : 's'})`) : null) : null,
         awardList(st.awards || []),
         others ? el('a', { class: 'bs-fine', href: `#tab=notes&ses=${s.id}` }, `${others} note${others === 1 ? '' : 's'} from the party`) : null);
     }));
@@ -357,6 +364,7 @@ window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Cale
         const groups = {}; for (const e of st.events || []) (groups[e.kind] = groups[e.kind] || []).push(e.text);
         if (Object.keys(groups).length) { lines.push('## What happened', ''); for (const [k, xs] of Object.entries(groups)) lines.push(`- **${EV[k] || k}:** ${xs.join('; ')}`); lines.push(''); }
         if ((st.awards || []).length) lines.push(awardsMd(st.awards), '');
+        if (st.moment && st.moment.text) lines.push(`**Moment of the night:** ${st.moment.text}`, '');
         files.push({ name: `${root}/Sessions/Session ${String(s.number).padStart(3, '0')}.md`, text: lines.filter(x => x !== null).join('\n') });
       }
       for (const q of c.quests.filter(x => x.revealed)) {
@@ -403,6 +411,7 @@ window.HandbookStory = function ({ el, md, state, go, render, Notes, Atlas, Cale
       el('div', { class: 'st-views', role: 'group', 'aria-label': 'What to show' }, ...VIEWS.map(([k, t]) =>
         el('button', { type: 'button', class: 'chip', 'aria-pressed': String(view === k), onclick: () => { qEdit = null; msg = ''; go({ pick: k }, false); } }, t))),
       msg ? el('p', { class: 'notes-msg', role: 'status' }, msg) : null,
+      H.moment && H.moment() ? H.moment().voteCard(id) : null,   // the moment of the night, while a vote is open (moment.js)
       body,
       el('div', { class: 'st-export' }, el('button', { type: 'button', class: 'btn small', disabled: busy, onclick: () => exportVault(id, camp && camp.name) }, 'Download for Obsidian'),
         el('span', { class: 'bs-fine' }, 'Recaps, notes, quests, revealed Atlas entries and the hall of heroes as markdown, with [[links]] that work in Obsidian.'))));

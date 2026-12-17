@@ -2056,6 +2056,8 @@ window.HandbookBestiary = function (H) {
       return { started: !!FIGHT.started, round: FIGHT.round || 0, share: FIGHT.share || '', list, cur: list.find(x => x.now) || null, next: nx ? fightRow(nx) : null };
     },
     async next() { if (!FIGHT || FIGHT.ended || !(await dataReady())) return false; const r = stepCore(1); if (r === 'moved') render(); return !!r; },
+    // which campaign's table and players follow the fight ('' for nobody); the Session screen's fight card sets it
+    share(camp) { if (!FIGHT) return false; FIGHT.share = camp || ''; fightSave(); render(); return true; },
     // damage (n > 0) or healing (n < 0) on one combatant, as its own row in the tracker would
     async hurt(id, n) {
       const f = FIGHT && FIGHT.list.find(x => x.id === id);
@@ -2289,9 +2291,16 @@ window.HandbookBestiary = function (H) {
       })) : null,
       statuses,
       el('label', { class: 'ft-namefield' }, el('span', { class: 'k' }, 'Notes'), el('textarea', { rows: '2', onchange: e => { f.note = e.target.value; fightSave(); } }, f.note || '')));
+    // the party's monster journal (journal.js): add this creature and reveal what the party learns
+    const J = H.journal && H.journal();
+    const jbox = J ? J.trackerBox({ camp: FIGHT.share || '', ref: String(f.ref), name: (v.base && v.base.name) || f.name, type: c.type || '',
+      numbers: [['HP', v.hp != null ? `HP about ${Number(v.hp).toLocaleString('en-GB')}` : ''], ['Defence', v.defence != null ? `Defence ${v.defence}` : ''],
+        ['Min hit', v.minHit != null ? `Min hit ${v.minHit}` : ''], ['Speed', v.speed != null ? `Speed ${String(v.speed).replace(/[*_]/g, '')}` : ''],
+        ['Kind', c.type ? String(c.type) : '', 'kind']] }) : null;
     pane.replaceChildren(back,
       el('div', { class: 'd-kicker' }, el('span', { class: 'badge bs' }, f.id === FIGHT.cur ? 'Its turn' : 'In the fight'), f.name),
       tools,
+      jbox,
       el('div', { class: 'bs-rule' }),
       card(v, { h: 'h2', mechKey: `fight:${f.id}` }),
       el('div', { class: 'ft-foot' }, remove));
@@ -2433,15 +2442,18 @@ window.HandbookBestiary = function (H) {
     B: { data: () => D, view: (c, tpl, forge) => view(c, tpl, forge), rowView, encounter: () => ENC, encMaths, open: (c, tpl) => openCreature(c, tpl), krText } }) : null;
 
   // the session screen (session.js): planned encounters go through the same builder and tracker
-  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, Play: H.Play, Comp: H.Comp, Atlas: H.Atlas, Story: H.Story, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
+  const SESSION = window.HandbookSession ? window.HandbookSession({ el, go, render, Notes, moment: H.moment, more: H.more, Play: H.Play, Comp: H.Comp, Atlas: H.Atlas, Story: H.Story, Dice: H.Dice, Table: H.Table, Portraits: H.Portraits, charHp: H.charHp, statuses: H.statuses, classPin: H.classPin, pinOf: H.pinOf,
     B: { data: () => D, rowView, krText,
       encounter: () => ENC,
       mathsFor: enc => { const keep = ENC; ENC = enc; try { return encMaths(); } finally { ENC = keep; } },
       useEncounter: enc => { ENC = { party: enc.party.slice(), rows: JSON.parse(JSON.stringify(enc.rows)) }; encSave(); },
-      startFight: (enc, chars, camp) => {
+      startFight: (enc, chars, camp, stay) => {
         ENC = { party: chars.length ? chars.map(c => c.level) : enc.party.slice(), rows: JSON.parse(JSON.stringify(enc.rows)) }; encSave();
-        fightRestored = true; fightFromEncounter(chars); if (camp && FIGHT) { FIGHT.share = camp; fightSave(); } go({ tab: 'fight', mon: '' }, true);
-      } } }) : null;
+        fightRestored = true; fightFromEncounter(chars); if (camp && FIGHT) { FIGHT.share = camp; fightSave(); }
+        if (stay) render(); else go({ tab: 'fight', mon: '' }, true);
+      } },
+    // the Session screen runs the fight in this browser through the same steps as the new layout's DM bar
+    fight: () => fightApi }) : null;
 
   // for tests and future tools (combat simulator, price tool)
   const api = { view: (id, tpl, forge) => D && view(D.byId.get(id), tpl, forge), data: () => D, encounter: () => D && encMaths(),

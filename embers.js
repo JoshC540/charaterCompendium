@@ -1,4 +1,4 @@
-/* Embers, the tavern card game (Party → Embers). Two players, a deck of 20 each, three lanes: the Hearth, the Road and
+/* Embers, the tavern card game (Party → Card games → Embers). Two players, a deck of 20 each, three lanes: the Hearth, the Road and
    the Crown. Each round both play up to four cards face down into the lanes, then reveal; the higher total takes a lane,
    two lanes take the round, two rounds take the game. The cards are in content/cards.json (Draft); the DM makes legend
    cards here, and they stay hidden until someone owns one.

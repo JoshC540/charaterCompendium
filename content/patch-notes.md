@@ -7,6 +7,28 @@
 
 # 2026
 
+## 16 Dec 2026
+
+- **Weather on the road:** — → when the party travels, the calendar's log says what the weather was like along the way
+- **Things in motion:** — → the Standing page shows the clocks your DM shares: what the factions and threats are up to, and how close each one is to coming true
+
+## 15 Dec 2026
+
+- **Patron god:** — → choose your character's god in the builder, with a link to read about them; it shows on the sheet and the party page
+- **What changed for you:** — → after an update, the home page lists the changes that touch your own characters: their race, class, spells and kit
+- **Marks at the table:** — → when your DM awards a Mark, the table screen can show it with the deed that earned it
+- **Letters:** — → a new party page to write to the people, factions and places your character knows between sessions; the DM answers in character, and only you read it
+- **Rivals:** — → a party page for the other adventuring parties on the guild board, the jobs they've taken and how close they are to their next tier
+- **Reference cards:** — → a printable player reference card and DM screen on the Handbook page
+- **Draw a card:** — → a new Card games page under the party, with the Trickster's own deck: draw one card, a Three Card Pull or as many as you need, see each card's damage and suit effect in or out of combat, and shuffle the deck back after a short rest; every draw goes into the dice log like a roll
+- **Character history:** — → every change to your character is kept, at the table and on the sheet, with who made it and when; open History and undo from the character's ⋯ menu to put any of it back
+- **Undo at the table:** — → the Play view shows your last change with an Undo button, for a slip mid-fight
+- **Class finder:** — → not sure what to play? Five questions in the builder's Class step give three classes, why they suit you, subclasses to look at and races that fit
+- **Monster journal:** — → a new party page of what you've learned about the creatures you've met; add your own notes to any entry
+- **Session zero:** — → a party page for the table's tone, lines and veils, to read and agree to, with a private way to ask the DM for a change
+- **X-card:** — → tap it on the table bar, the Session zero page or your Play view and only the DM is told, with no name unless you add it
+- **Moment of the night:** — → vote for the best moment when a session ends, or write your own; the winner goes into the recap and the hero's saga
+
 ## 14 Dec 2026
 
 - **Character sheet numbers:** just the total → tap any number (max HP, Defence, Min hit, Renown, I.M.P., a stat, an attack, spell uses) to see everything that makes it up

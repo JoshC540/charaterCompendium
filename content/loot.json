@@ -13,5 +13,16 @@
     { "fromKr": 8, "weights": { "Poor": 10, "Normal": 50, "Good": 28, "Great": 10, "Masterwork": 2 } },
     { "fromKr": 30, "weights": { "Normal": 30, "Good": 35, "Great": 25, "Masterwork": 10 } },
     { "fromKr": 100, "weights": { "Good": 30, "Great": 35, "Masterwork": 27, "Legendary": 8 } }
-  ]
+  ],
+  "level": "By level: a party of N heroes at level L counts as KR N x L (what a fair fight at that level is worth), so the loot matches a fair fight's.",
+  "regions": {
+    "_about": "Loot by region: each category's chance is multiplied by its number (1 = as usual, 0 = never). Add or change regions here.",
+    "forest": { "label": "Forests and hills", "w": { "hides": 3, "herbs": 3, "weapons": 1.5, "gear": 2, "clothing": 1.5, "trade": 0.6, "books": 0.4, "magic": 0.6 } },
+    "swamp": { "label": "Swamps and dark woods", "w": { "herbs": 3, "alchemy": 3, "magic": 1.5, "hides": 1.5, "books": 0.6, "clothing": 0.6, "household": 0.5 } },
+    "desert": { "label": "Desert and wastes", "w": { "stone": 3, "trade": 2.5, "weapons": 1.5, "clothing": 1.5, "herbs": 0.3, "hides": 0.6, "books": 0.5 } },
+    "mountain": { "label": "Mountains and snow", "w": { "stone": 3, "tools": 2.5, "armour": 1.5, "hides": 2, "clothing": 1.5, "herbs": 0.6, "music": 0.5 } },
+    "coast": { "label": "Coast and sea", "w": { "trade": 2.5, "gear": 1.5, "household": 1.5, "music": 1.5, "clothing": 1.2, "stone": 0.6, "hides": 0.6 } },
+    "deep": { "label": "Caves, ruins and the deep", "w": { "stone": 2.5, "magic": 2.5, "books": 2, "armour": 1.5, "weapons": 1.5, "tools": 1.5, "herbs": 0.3, "clothing": 0.5, "household": 0.5 } },
+    "town": { "label": "Towns and cities", "w": { "trade": 2, "books": 2, "clothing": 2, "music": 2, "household": 2, "tools": 1.5, "hides": 0.4, "stone": 0.8 } }
+  }
 }
