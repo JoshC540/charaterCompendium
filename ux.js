@@ -145,6 +145,7 @@
       { tab: 'journal', g: 'party', label: 'Monster journal', words: 'monster journal creatures bestiary met weakness weak resist immune notes' },
       { tab: 'letters', g: 'party', label: 'Letters', words: 'letters write letter npc correspondence reply between sessions post' },
       { tab: 'rivals', g: 'party', label: 'Rivals', words: 'rivals rival parties adventurers guild board competition' },
+      { tab: 'rumours', g: 'party', label: 'Rumours', words: 'rumours rumors gossip heard town hearsay', signed: true },
       { tab: 'zero', g: 'party', label: 'Session zero', words: 'session zero safety lines veils x-card x card tone expectations consent' },
       { tab: 'cal', g: 'party', label: 'Calendar', words: 'calendar date day season' },
       { tab: 'atlas', g: 'party', label: 'Atlas', words: 'atlas map places locations people lore' },
@@ -154,10 +155,13 @@
       { tab: 'tables', g: 'run', label: 'Roll tables', words: 'roll tables random tables rumours weather encounters tavern', dm: true },
       { tab: 'players', g: 'run', label: 'Player tracker', words: 'player tracker players hooks rewards spotlight unspent', dm: true },
       { tab: 'clocks', g: 'run', label: 'Clocks', words: 'clocks faction clocks threats progress countdown what moved', dm: true },
+      { tab: 'dmscreen', g: 'run', label: 'DM screen', words: 'dm screen rules dcs difficulty odds currency money coins quick tables pinned reference', dm: true },
       { tab: 'beast', g: 'prep', label: 'Bestiary', words: 'bestiary monsters creatures volume', dm: true },
       { tab: 'named', g: 'prep', label: 'Named monsters', words: 'named monsters bosses', dm: true },
       { tab: 'forge', g: 'prep', label: 'Dragons & elementals', words: 'dragons elementals builder', dm: true },
       { tab: 'encounter', g: 'prep', label: 'Encounters', words: 'encounter builder', dm: true },
+      { tab: 'dungeon', g: 'prep', label: 'Dungeons', words: 'dungeon generator rooms keyed map traps loot crypt cave ruin sewer tower mine', dm: true },
+      { tab: 'villains', g: 'prep', label: 'Villains', words: 'villains villain big bad scheme plot stages moves nemesis antagonist', dm: true },
       { tab: 'lab', g: 'prep', label: 'Balance lab', words: 'balance lab simulate', dm: true },
       { tab: 'brules', g: 'prep', label: 'Monster rules', words: 'monster rules', dm: true },
       { tab: 'mapmaker', g: 'prep', label: 'Map maker', words: 'map maker battle map', dm: true },
@@ -180,7 +184,7 @@
       craft: 'Materials, recipes and how crafting works.', finals: 'Final classes, once the DM has opened them.', patch: 'What changed in the handbook, and when.',
       party: 'Who is in the party, at a glance.', bank: 'The party purse: coin in and out, and who holds what.', shops: 'Buy and sell at the shops the DM has opened.',
       jobs: 'Contracts on the board: take one, see its reward.', stand: 'Your standing with factions and guilds.', down: 'Plan crafting, training, work and research between sessions.', hold: 'The keeps, ships, inns, towers and halls your party owns.', cards: 'Card games: draw from the Trickster’s deck, and the tavern games your DM has set out.',
-      story: 'The story so far: quests, timeline and the hall of heroes.', journal: 'What the party has learned about the creatures it has met.', zero: 'The table’s tone, lines and veils, and the X-card.', letters: 'Write to the people your character knows between sessions.', rivals: 'The other adventuring parties on the guild board.', tables: 'Your own tables for rumours, weather, encounters and more.', players: 'Each player at a glance: their hooks, what they haven’t spent and their last time in the light.', clocks: 'Progress clocks for factions and threats that tick as the days pass.', shelf: 'Your one-shots, ready to run.', cal: 'The campaign calendar: today, seasons and events.', atlas: 'Places, people and lore the party has found.',
+      story: 'The story so far: quests, timeline and the hall of heroes.', journal: 'What the party has learned about the creatures it has met.', zero: 'The table’s tone, lines and veils, and the X-card.', letters: 'Write to the people your character knows between sessions.', rivals: 'The other adventuring parties on the guild board.', tables: 'Your own tables for rumours, weather, encounters and more.', players: 'Each player at a glance: their hooks, what they haven’t spent and their last time in the light.', clocks: 'Progress clocks for factions and threats that tick as the days pass.', rumours: 'What you’ve heard in each town.', dmscreen: 'Rules, how hard, odds, money and your pinned tables.', dungeon: 'Make a keyed dungeon for the battle map.', villains: 'The big bads and their schemes.', shelf: 'Your one-shots, ready to run.', cal: 'The campaign calendar: today, seasons and events.', atlas: 'Places, people and lore the party has found.',
       session: 'Run the night: the party live, table dice, downtime and handouts.', fight: 'Initiative, turns, HP and statuses for every fighter.',
       beast: 'The bestiary volumes.', encounter: 'Build an encounter and check how hard it is.', legend: 'Make and hand out legendary items.',
       settings: 'Theme, text size, look and layout.', book: 'Print the handbook or the reference cards, or save them as PDFs.',
@@ -676,6 +680,8 @@
       const dice = diceOf(q);
       // the DM's table actions (ux-table.js): the session, the fight, damage, healing, conditions, Compare everyone
       if (typeof window.HandbookUXActions === 'function') { try { out.push(...window.HandbookUXActions(q)); } catch (e) { /* none */ } }
+      // v81: "roll weather" rolls one of the DM's roll tables (dmscreen.js)
+      if (typeof window.HandbookRollActions === 'function') { try { out.push(...window.HandbookRollActions(q)); } catch (e) { /* none */ } }
       if (dice) out.push({ k: 'roll', key: 'roll:' + dice, label: `Roll ${dice}`, sub: (() => { const t = rollTarget(); return t.camp ? `Into the ${t.camp.name} dice log${t.ch ? ' as ' + t.ch.name : ''}` : 'Only on this device'; })(), strong: true, dice });
       for (const c of mine) {
         out.push({ k: 'action', key: 'play:' + c.id, label: `Play ${c.name}`, sub: 'Open the live Play sheet: HP, statuses, dice', words: `play mode live sheet fight combat ${c.name}`, run: () => openChar(c.id, 'play') });

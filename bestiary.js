@@ -67,7 +67,7 @@ window.HandbookBestiary = function (H) {
       loadErr = /does not exist|relation|empty|schema cache/i.test(String(e && (e.message || e))) ? 'missing' : (Notes.friendly ? Notes.friendly(e) : String(e.message || e));
     }
     loading = false;
-    if (TABS.includes(state.tab) || (state.tab === 'all' && state.q)) render();
+    if (TABS.includes(state.tab) || (state.tab === 'all' && state.q) || gen.waiting) { gen.waiting = false; render(); }
   }
 
   // a Volume IV creature as the rest of the bestiary expects one
@@ -2421,7 +2421,7 @@ window.HandbookBestiary = function (H) {
       document.title = `${LABEL[state.tab]} · Player’s Handbook`;
       return true;
     }
-    renderCreature(pane, c);
+    renderCreature(pane, c, MAKER && MAKER.reskinTool ? MAKER.reskinTool(c) : null);
     document.body.classList.add('bs-card-open');
     return true;
   }
@@ -2435,7 +2435,7 @@ window.HandbookBestiary = function (H) {
 
   // Volume IV: the monster maker (maker.js), which uses the Balance lab's maths for its KR check
   const MAKER = window.HandbookMaker ? window.HandbookMaker({ el, go, render, Notes,
-    B: { data: () => D, view: (c, tpl) => view(c, tpl), card: (v, o) => card(v, o), krText, parseKr, open: c => openCreature(c), putMade, dropMade } }) : null;
+    B: { data: () => D, view: (c, tpl) => view(c, tpl), card: (v, o) => card(v, o), krText, parseKr, open: c => openCreature(c), putMade, dropMade, encounter: () => ENC } }) : null;
 
   // the balance lab (lab.js) works from the same data and the same encounter
   const LAB = window.HandbookLab ? window.HandbookLab({ el, go, render, Notes, fightStats: H.fightStats,
@@ -2468,5 +2468,23 @@ window.HandbookBestiary = function (H) {
     return searchHits(q, { limit: limit || 12 });
   }
 
-  return { init, TABS, LABEL, readHash, writeHash, renderList, renderDetail, renderFilters, onEscape, isAdmin: admin, blankState: blank, siteHits, hitCard, fight: fightApi };
+  // v81: the dungeon generator (dungeon.js) builds its rooms' fights with the encounter suggester
+  const gen = {
+    waiting: false,
+    ready: () => { if (!D) { gen.waiting = true; if (!loading && !loadErr) load(); } return !!D; },
+    failed: () => loadErr,
+    groups: () => D ? [...new Set(D.creatures.filter(c => c.kind !== 'tier' && c.kind !== 'named').map(baseGroup).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b))) : [],
+    suggest: (P, verdict, fam) => {
+      if (!D) return null;
+      const keepF = SUG.fam, keepS = SUG.seed[verdict];
+      SUG.fam = fam || ''; SUG.seed[verdict] = 1 + Math.floor(Math.random() * 1e6);
+      try { return suggest(P, verdict) || (fam ? (SUG.fam = '', suggest(P, verdict)) : null); } finally { SUG.fam = keepF; SUG.seed[verdict] = keepS; }
+    },
+    describe: rows => rows.map(r => { const v = rowView(r); return v ? `${r.n > 1 ? r.n + ' × ' : ''}${v.name}` : null; }).filter(Boolean).join(', '),
+    kr: rows => krText(roundKr(krOfRows(rows).exact)),
+    party: () => ENC.party.slice(),
+    useEncounter: enc => { ENC = { party: enc.party.slice(), rows: JSON.parse(JSON.stringify(enc.rows)) }; encSave(); },
+  };
+
+  return { init, TABS, LABEL, readHash, writeHash, renderList, renderDetail, renderFilters, onEscape, isAdmin: admin, blankState: blank, siteHits, hitCard, fight: fightApi, gen };
 };

@@ -68,5 +68,9 @@ window.HandbookRefCard = function (H) {
     w.document.open(); w.document.write(html); w.document.close();
     return true;
   }
-  return { open, _chance: chance };
+  // the DM screen page (dmscreen.js) shows the same rules on the site, one panel each
+  const DM_RULES = [['Initiative and rounds'], ['Ranges and cover'], ['Dodging and disengaging'], ['Dropping to 0 HP'], ['Light and vision'], ['Travel'], ['Resting'], ['Renown']];
+  const dmParts = () => DM_RULES.map(([n]) => { const d = doc(n); return d ? { title: d.name, html: md(d.body) } : null; }).filter(Boolean);
+  const statusHtml = () => statusTable();
+  return { open, dmParts, statusHtml, _chance: chance };
 };

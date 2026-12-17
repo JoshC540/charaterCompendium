@@ -410,6 +410,48 @@ The DM's own random tables, in folders. One row per line; `3x ` in front of a li
 plain ones (weather, tavern events, rumours, the road). A quick-roll card is on the Session screen. Only the DM sees
 them. Table `roll_tables`. Files: `rolltables.js`.
 
+- **d100 tables:** a line can start with its range instead (`01–05 A bent spoon`, `96–00 …`, `00` is 100); a table
+  written that way rolls a d100 (or the die its ranges add up to) and shows "d100 → 41: …". **Add the d100 tables** adds
+  twelve ready-made ones from `content/d100.json` (pocket trinkets, strange happenings in town, wilderness discoveries,
+  dungeon dressing, NPC quirks, gossip and rumours, omens, curious goods, complications, tavern patrons, books and
+  letters found, odd magic), in folders starting "d100:". Tables already there by name are skipped.
+- **Roll from anywhere:** Alt+T (or the **Roll a table** button bottom left on a laptop) opens a small roller on any
+  page: type to find a table, Enter rolls the first. The new layout's search finds tables too ("Roll: …").
+
+## DM screen (DM → Run → DM screen)
+
+One page to keep open mid-session (`dmscreen.js`): **Rolls** (how rolls work, a suggested how-hard table from
+Very easy +6 to Nearly impossible −6, and an odds calculator), **Money** (the coins from the item list, a converter
+and a party split), **Quick tables** (pin roll tables and roll them in place), **Your notes**, and the quick rules and
+statuses from the DM reference card, with **Print it**. Pins and notes are kept in `dm_store` (key `dmscreen`).
+
+## Rumours (Party → Rumours)
+
+Rumours per town (`rumours.js`). The DM writes each one with its town (from the Atlas), whether it's true, false,
+partly true or not known yet, who tells it (players see this), and a note only the DM sees; **Roll one** takes a line
+from any roll table with "rumour" or "gossip" in its name. **They heard it** marks it heard with the calendar day.
+Players see only heard rumours, never whether they're true or the note (`rumours_heard`). The Session screen has a
+Rumours card for the town the party is in, and the recap lists rumours heard since the last one. Table `rumours`.
+
+## Villains (DM → Prepare → Villains)
+
+A villain's scheme in stages (`villains.js`): goal, look, voice, lair, a faction, the stages (each with what's really
+happening and the signs the party might notice) and some moves to make. Each stage takes a number of steps (3 by
+default). **Ignored (+1)** moves it on, **Thwarted (−1)** and **Big setback** set it back, and it can move on by itself
+every so many days on the calendar. **Show it as a clock** mirrors it on a faction clock (a threat) on the Clocks page.
+New signs go into the recap draft, once. **Add the sample villain** adds Silas Marrowgold, the Lender, a generic
+five-stage villain to change as you like. Kept in `dm_store` (key `villains:<campaign>`).
+
+## Dungeons (DM → Prepare → Dungeons)
+
+A keyed dungeon in one press (`dungeon.js`): pick heroes, level, a theme (crypt, caves, ruined keep, sewers, wizard's
+tower, bandit hideout, sunken temple, mine), a size (about 6, 10 or 15 rooms) and the creatures' group. Rooms and
+passages on a 5 ft grid, each room with a description (and a line from a "Dungeon dressing" roll table if there is
+one), fights from the encounter suggester (the deepest room has the boss and a hoard), traps with checks and saves
+against the hero's own stats, odd things and loot from the item list. **Send to the battle map** makes a battle map
+with walls and doors for party sight; **Send to tonight's prep** adds its fights and a prep line to the Session screen;
+**Keep it** keeps up to 12 in `dm_store` (key `dungeons`); **Copy the key** copies it as text.
+
 ## Letters (Party → Letters)
 
 Players write letters between sessions from one of their characters in the campaign, to a person, faction or place
@@ -539,6 +581,7 @@ This is enforced by the database (row-level security on `atlas`, `atlas_dm` and 
 - **Handouts:** write a letter or note, add a picture (shrunk before it's sent) or a link, then **Show it now** or **Save for later** and **Show** it when the moment comes. Shown handouts go into the recap.
 - Starting a fight from here also lets the campaign's players follow it on their phones; in the combat tracker, **Players follow it in** picks the campaign (or nobody).
 - **Backup:** **Download everything** saves the whole database as one JSON file: campaigns, sessions, notes, characters, live sheets, party money and the stash, shops and contracts, the atlas with your notes and pins, companions, the calendar, quests, the hall of heroes, sounds, downtime, standing, guild tiers, your monsters and these plans. The bestiary and final classes aren't in it (they're in `bestiary-data` and `finals-data`), nor the push notification secret.
+- **v81 cards:** Villains (each scheme with Ignored and Thwarted), Rumours (the town the party is in), Coming up (the calendar), Soundboard (scenes), and Shops (restock between sessions) join the other cards. See their own sections.
 
 The plan saves as you go, in a `dm_store` table only the admin account can read. Files: `session.js`. **Setting it up (once):** run the latest `supabase/setup.sql`.
 
@@ -624,6 +667,11 @@ The **Shops** tab (under Party) lists the shops open in the campaign. The DM mak
 - **Haggling:** with a character chosen, a shop shows **Haggle (CHA n)**: once a week (the campaign calendar's week) a character rolls CHA (plus any bonus typed in) against the shopkeeper. The result moves that character's prices at that shop for the rest of the week: a natural 20 takes 20% off, beating the need by 10 or more 15%, by 5 or more 10%, passing 5%, missing by up to 5 nothing, missing by more adds 10%, and a natural 1 adds 20%. A generated shopkeeper's haggle toughness (Pushover +4 to Ruthless −6) is added to the roll. The roll goes in the dice log. `shop_haggle` rolls it, and `shop_buy` and `shop_terms` include it.
 - **Towns and the market (DM only):** under the shop list, **Towns and the market** brings in the Market Price Ledger. Each town has a settlement size (Hamlet to Metropolis), reputation, sell rate and price wobble, market events (war, famine, festival… each fading out over its days), seasons from the campaign calendar, slow weekly drift if you turn it on, trade goods and a black market. **Prices in** shows every item list price in that town. The **shop generator** makes a shop of a kind (blacksmith, magic shop…) for the town's size, with a shopkeeper, a quirk, a haggle toughness and stock by category; **Keep it** saves it as a closed shop in that town. Magic shops always carry the enchanting reagents allowed by the town's size; alchemists carry Basic and Refined. **Restocks:** a kept shop restocks itself every Cemesday: when the DM opens the Shops page (or moves the calendar), towns catch up to the campaign day and any shop not yet stocked this week gets a fresh shelf (the generated lines are replaced; lines you added by hand stay). Players see the new stock once that has happened. **Bring in towns from the ledger page** reads a saved `price-ledger.html` (or its exported JSON) and adds its towns and kept shops, skipping any town already here by name. Once everything is across, the ledger page can be retired. Tables: `market_towns`, `shop_haggle`, and the `town_id`, `gen`, `stocked` columns on `shops` and `shop_stock`.
 
+- **Between sessions (DM):** the Session screen's **Shops** card has **Restock the shops now**, and does it by itself
+  when the recap is posted unless you untick it: lines you added by hand refill to their full number, kept shops get a
+  fresh shelf, and each town's prices move a step. What changed is listed on the card. `shop_stock.full_qty` holds a
+  line's full number.
+
 Files: `table.js`, `market.js`, `market.css`. Buying, offers and answers go through `shop_buy`, `shop_offer`, `shop_offer_answer` and `shop_offer_cancel` in `setup.sql`; haggling through `shop_haggle`.
 
 ## Contracts
@@ -643,6 +691,10 @@ The **Contracts** tab is the guild's board for the campaign. The DM writes a con
 - **Today** shows the weekday, date and season (green for spring, blue for summer, gold for autumn, deep blue for winter), and where the party is after travelling. The DM has **+1 day**, **+1 week** and **Set the date**; each goes in the log under **What's happened**.
 - **The month** is four weeks; ‹ and › move between months and **Today** comes back. Days show their events and any contract due. Tap a day to see what's on it. The DM adds an event there (with notes) and chooses whether players see it (**Show players** / **Hide it**); hidden ones are dashed and never reach players (the database holds them back).
 - **Coming up** lists the next events and contract deadlines, with how many days away they are.
+- **Kinds and repeats:** an event can be an event, festival, deadline, holy day or meeting, and can repeat every year or
+  every month. **Moons** (Calendar settings) sets each moon's cycle and full day (one 28-day moon, full on the 14th, to
+  begin with); full and new moons show on the month and in Coming up. The Session screen's **Coming up** card lists the
+  next week to two months, with **To prep** for each. Needs the `kind` and `repeat` columns from the latest `setup.sql`.
 - The date is also on the home page (**Today**) and the table screen. A contract with a due day shows "Due 22 Aurennis · 12 days left" on the board.
 
 It needs the `campaign_calendar`, `calendar_events` and `atlas_scale` tables and the contracts' `due_day` column from the latest `supabase/setup.sql`.
@@ -809,6 +861,10 @@ It updates within a few seconds on every screen (straight away where Supabase Re
 ## Soundboard (table screen)
 
 The table screen has a **Sound** card. Everyone ticks **Sound on this screen** on the device that should play it (browsers only play sound after a click) and sets its volume. The DM uploads sounds under **Your sounds** (MP3, OGG, WAV or M4A, up to 25 MB each; Supabase's free plan holds about 1 GB in all) as **Music** (one track at a time, looping), **Ambience** (as many layers as you like, looping) or **Effects** (play once), then plays and stops them; each playing sound has its own volume for everyone. Every screen plays the same thing in step, within a few seconds. Sounds are kept in the private `sounds` bucket under the campaign, listed in the `sounds` table; what's playing is in `table_screen.data.sound`. Needs the latest `supabase/setup.sql`.
+
+- **Scenes:** with sounds playing, **Keep as a scene** saves them (and their volumes) under a name; **Play** starts a
+  scene in one press and stops everything else. Scenes are on the table screen's Sound card, the Session screen's
+  **Soundboard** card, and a prep line for a scene can carry one to play. Kept in `dm_store` (key `scenes:<campaign>`).
 
 ## Rolls to Discord
 
@@ -1071,6 +1127,9 @@ The **DM** area only appears for the admin account. Its pages are in groups: **R
 
 - **Bestiary:** search by name, filter by type, role and KR range, sort by KR or name. Each stat card has Alpha, Boss and Minion toggles that apply the template maths, tooltips on statuses and rule keywords (hover, or tap on a phone), **Add to encounter**, **Print** (one page, A4 or Letter) and **Copy as text** (plain text for Discord or a virtual tabletop).
 - **Volume IV (your own creatures):** **+ Make a monster** opens the monster maker. Fill in the creature (or **Start from a creature in the book** to copy one), its numbers, attacks with their damage dice, traits and how to play it, with the stat card filling in underneath. The **KR check** works it out as you type, the same way the Balance lab checks the book: its damage a round and the damage it takes to bring down, against the creatures of about the same KR. It shows the KR it plays like, how far off the KR you gave it is, its numbers beside what's typical at that KR, and the five creatures most like it. **Use KR …** takes the suggestion. A draft keeps in the browser until you save or throw it away. Saved creatures (table `made_monsters`, DM only) appear in search, Encounters, the combat tracker and the battle map like any other, with the Alpha, Boss and Minion templates; their stat card has **Edit**, **Make a copy** and **Delete…**. Files: `maker.js`.
+- **Reskin for your party:** every creature's card has **Reskin for your party**: a new name, type and look, and the KR to
+  play at (alone, one of a pair or three, a lieutenant, one of a pack of five, or your own). It scales HP and damage
+  until the KR check agrees, then opens the monster maker with the result to change and save as a Volume IV creature.
 - **Dragons & elementals:** pick dragon or elemental, tier, flavour and disposition to get the finished block, with the flavour's status, weakness, movement, lair effect and signature moves.
 - **Encounters:** add creatures from either volume and the party's levels (level 0 counts as ½). The Pemmaroth encounter tables show both volumes: Volume II's creatures are placed by family (set in `REGION_FAMILIES` near the top of the encounter code in `bestiary.js`), and its named monsters are left out because they aren't tied to a place. **Suggested encounters** offers an easy, a fair and a deadly group for the party's total, built from one Volume III faction, rival party or section, Volume II family or Volume I type (or any), using the solo, pack, leader and followers, boss, and boss and minions shapes. Press **Another** for a different one, **Use this** to replace the encounter, or **Add to the encounter**. It applies the group multiplier (minions don't count towards group size) and rates the fight: **easy** when the party total is at least 1.5× the KR, **fair** from 0.75× to 1.5×, **deadly** below 0.75×. The encounter is saved in the browser on that device.
 - **Volume II:** the intro (with Weak Point, Countdown and Shift), a page per family with its creatures in KR order, the 50 named monsters, and an index of all 300 (or both volumes) you can sort and filter by family, KR range and named only. Every stat block has its own link, e.g. `#tab=vol2&page=beasts-of-the-wilds&mon=gloamfox`, and a **Copy link** button.

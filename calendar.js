@@ -39,8 +39,18 @@ window.HandbookCalendar = function (H) {
     const months = Array.isArray(o.months) && o.months.length ? o.months.map(m => ({ name: String(m.name || '').slice(0, 30) || '?', season: Math.max(0, Math.min(3, m.season | 0)) })) : DEFAULT.months;
     const weekdays = Array.isArray(o.weekdays) && o.weekdays.length === 7 ? o.weekdays.map(w => String(w || '').slice(0, 30) || '?') : DEFAULT.weekdays;
     const days = Math.max(1, Math.min(60, (o.days | 0) || DEFAULT.days));
-    return { months, weekdays, days, seasons: SEASONS, start: o.start || DEFAULT.start };
+    // v81: moons, each with a cycle in days and the day number of one full moon; one moon full on the 14th by default
+    const moons = Array.isArray(o.moonList) ? o.moonList.filter(x => x && x.cycle > 1).slice(0, 4).map(x => ({ name: String(x.name || 'The moon').slice(0, 30), cycle: Math.max(2, Math.min(400, x.cycle | 0)), full: Math.max(0, x.full | 0) }))
+      : [{ name: 'The moon', cycle: 28, full: 13 }];
+    return { months, weekdays, days, seasons: SEASONS, start: o.start || DEFAULT.start, moons };
   }
+  // a moon's phase on a day: 'full', 'new', 'waxing' or 'waning' (full and new fall on one day each cycle)
+  function moonOn(mo, n) {
+    const p = (((n - mo.full) % mo.cycle) + mo.cycle) % mo.cycle, half = Math.floor(mo.cycle / 2);
+    return p === 0 ? 'full' : p === half ? 'new' : p < half ? 'waning' : 'waxing';
+  }
+  const KINDS = { event: 'Event', festival: 'Festival', deadline: 'Deadline', holy: 'Holy day', meeting: 'Meeting' };
+  const REPEAT = { '': 'Once', year: 'Every year', month: 'Every month' };
   const yearLen = C => C.days * C.months.length;
   // day number ↔ date: day 0 is the 1st of the first month of year 0, a Cemesday
   function toDay(y, m, d, C = cfg()) { return Math.max(0, y * yearLen(C) + (m - 1) * C.days + (d - 1)); }
@@ -119,6 +129,24 @@ window.HandbookCalendar = function (H) {
     return writeCal(c, { day, log: [...((cur && cur.log) || []), { day, text: text || `The date was set to ${dateText(day)}` }], here: cur ? cur.here : null });
   }
   const today = c => { const r = cal.get(c); return r ? r.day : null; };
+  // v81: what falls between two days: events (yearly and monthly ones repeat), full and new moons, contracts due
+  function between(c, from, to, opts) {
+    const C = cfg(), out = [], o = opts || {};
+    from = Math.max(0, from | 0); to = Math.min(from + 800, to | 0);
+    for (const e of evs.get(c) || []) {
+      const rep = e.repeat || '';
+      if (!rep) { if (e.day >= from && e.day <= to) out.push({ day: e.day, ev: e, title: e.title, kind: e.kind || 'event', hid: !e.shown }); continue; }
+      const b = parts(e.day, C);
+      for (let n = Math.max(from, e.day); n <= to; n++) {
+        const p = parts(n, C);
+        if (p.d === b.d && (rep === 'month' || p.m === b.m)) out.push({ day: n, ev: e, title: e.title, kind: e.kind || 'event', hid: !e.shown, rep });
+        if (rep === 'year' && p.d === b.d && p.m === b.m) n += C.days * C.months.length - 2;
+      }
+    }
+    if (o.moons !== false) for (const mo of C.moons) for (let n = from; n <= to; n++) { const ph = moonOn(mo, n); if (ph === 'full' || ph === 'new') out.push({ day: n, title: `${ph === 'full' ? 'Full' : 'New'} moon${C.moons.length > 1 ? ': ' + mo.name : ''}`, kind: 'moon', phase: ph }); }
+    if (o.dues !== false) for (const k of dues.get(c) || []) if (k.due_day >= from && k.due_day <= to) out.push({ day: k.due_day, title: `Contract due: ${k.title}`, kind: 'due', due: true, id: k.id });
+    return out.sort((a, b) => a.day - b.day || (a.kind === 'moon') - (b.kind === 'moon'));
+  }
 
   // a date chooser: day, month and year
   function picker(n, onChange, label) {
@@ -165,7 +193,9 @@ window.HandbookCalendar = function (H) {
     const V = view.get(c) || { y: p.y, m: p.m, sel: null }; view.set(c, V);
     const vStart = toDay(V.y, V.m, 1, C), vEnd = vStart + C.days - 1;
     const events = evs.get(c) || [], due = dues.get(c) || [];
-    const evOn = n => events.filter(e => e.day === n), dueOn = n => due.filter(k => k.due_day === n);
+    const occ = between(c, vStart, vEnd, { dues: false });
+    const evOn = n => occ.filter(x => x.day === n && x.ev).map(x => x.ev), dueOn = n => due.filter(k => k.due_day === n);
+    const moonsOn = n => occ.filter(x => x.day === n && x.kind === 'moon');
     const step = d => { let m = V.m + d, y = V.y; if (m < 1) { m = C.months.length; y--; } if (m > C.months.length) { m = 1; y++; } V.m = m; V.y = Math.max(0, y); V.sel = null; render(); };
     const vp = parts(vStart, C);
     const todayCard = el('section', { class: 'cal-today ' + SEASON_CLASS[p.s] },
@@ -185,8 +215,8 @@ window.HandbookCalendar = function (H) {
       cells.push(el('button', { type: 'button', class: 'cal-day' + (n === t ? ' today' : '') + (n < t ? ' past' : '') + (V.sel === n ? ' sel' : '') + (e.length || k.length ? ' has' : ''),
         'aria-label': `${dateText(n)}${n === t ? ' (today)' : ''}${e.length ? `, ${e.length} event${e.length > 1 ? 's' : ''}` : ''}${k.length ? `, ${k.length} due` : ''}`,
         'aria-pressed': String(V.sel === n), onclick: () => { V.sel = V.sel === n ? null : n; draft = null; render(); } },
-        el('span', { class: 'n' }, String(i + 1)),
-        ...e.slice(0, 2).map(x => el('span', { class: 'cal-ev' + (x.shown ? '' : ' hid') }, x.title)),
+        el('span', { class: 'n' }, String(i + 1), ...moonsOn(n).map(m => el('span', { class: 'cev-moon ' + m.phase, title: m.title, 'aria-hidden': 'true' }, m.phase === 'full' ? '○' : '●'))),
+        ...e.slice(0, 2).map(x => el('span', { class: 'cal-ev' + (x.shown ? '' : ' hid') + ' cev-' + (x.kind || 'event') }, x.title)),
         ...k.slice(0, 1).map(x => el('span', { class: 'cal-due' }, `Due: ${x.title}`)),
         e.length + k.length > 3 ? el('span', { class: 'cal-more' }, `+${e.length + k.length - 3}`) : null));
     }
@@ -206,10 +236,12 @@ window.HandbookCalendar = function (H) {
     let dayBox = null;
     if (V.sel != null && V.sel >= vStart && V.sel <= vEnd) {
       const n = V.sel, e = evOn(n), k = dueOn(n);
-      if (dm && !draft) draft = { day: n, title: '', note: '', shown: true };
+      if (dm && !draft) draft = { day: n, title: '', note: '', shown: true, kind: 'event', repeat: '' };
       dayBox = el('section', { class: 'cal-daybox' }, el('h3', { class: 'pl-h' }, dateText(n) + (n === t ? ' (today)' : n > t ? ` · in ${n - t} day${n - t === 1 ? '' : 's'}` : ` · ${t - n} day${t - n === 1 ? '' : 's'} ago`)),
+        ...moonsOn(n).map(m => el('p', { class: 'cal-evrow cev-moonrow' }, m.title)),
         ...e.map(x => el('div', { class: 'cal-evrow' + (x.shown ? '' : ' hid') },
-          el('strong', {}, x.title), x.note ? el('p', {}, x.note) : null,
+          el('strong', {}, x.title), x.kind && x.kind !== 'event' || x.repeat ? el('span', { class: 'bs-fine' }, ' · ' + [x.kind && x.kind !== 'event' ? KINDS[x.kind] || '' : '', x.repeat ? REPEAT[x.repeat] : ''].filter(Boolean).join(', ').toLowerCase()) : null,
+          x.note ? el('p', {}, x.note) : null,
           dm ? el('div', { class: 'cal-btns' },
             el('span', { class: 'bs-fine' }, x.shown ? 'Players see this' : 'Only you see this'),
             el('button', { class: 'mini', onclick: () => saveEvent(c, { ...x, shown: !x.shown }) }, x.shown ? 'Hide it' : 'Show players'),
@@ -219,11 +251,15 @@ window.HandbookCalendar = function (H) {
         dm ? el('div', { class: 'cal-new' },
           el('input', { type: 'text', maxlength: 120, placeholder: 'Add an event: a festival, a meeting, a deadline…', value: draft.title, 'aria-label': 'Event', oninput: ev => { draft.title = ev.target.value; } }),
           el('textarea', { rows: '2', maxlength: 2000, placeholder: 'Notes (optional)', 'aria-label': 'Event notes', oninput: ev => { draft.note = ev.target.value; } }, draft.note),
+          el('div', { class: 'cc-row' },
+            el('select', { class: 'select', 'aria-label': 'Kind of event', onchange: ev => { draft.kind = ev.target.value; } }, ...Object.entries(KINDS).map(([k, t]) => el('option', { value: k, selected: draft.kind === k }, t))),
+            el('select', { class: 'select', 'aria-label': 'How often', onchange: ev => { draft.repeat = ev.target.value; } }, ...Object.entries(REPEAT).map(([k, t]) => el('option', { value: k, selected: draft.repeat === k }, t)))),
           el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: draft.shown, onchange: ev => { draft.shown = ev.target.checked; } }), 'Show it to players'),
-          el('button', { class: 'btn small primary', disabled: busy, onclick: () => { if (draft.title.trim()) saveEvent(c, { day: n, title: draft.title.trim(), note: draft.note.trim() || null, shown: draft.shown }); } }, 'Add it')) : null);
+          el('button', { class: 'btn small primary', disabled: busy, onclick: () => { if (draft.title.trim()) saveEvent(c, { day: n, title: draft.title.trim(), note: draft.note.trim() || null, shown: draft.shown, kind: draft.kind || 'event', repeat: draft.repeat || '' }); } }, 'Add it')) : null);
     }
-    const soon = [...events.filter(e => e.day >= t).map(e => ({ day: e.day, text: e.title, hid: !e.shown })), ...due.filter(k => k.due_day >= t - 30).map(k => ({ day: k.due_day, text: `Contract due: ${k.title}`, due: true }))]
-      .sort((a, b) => a.day - b.day).slice(0, 8);
+    const soon = [...between(c, t, t + 120, { dues: false }).map(x => ({ day: x.day, text: x.title, hid: x.hid, moon: x.kind === 'moon' })), ...due.filter(k => k.due_day >= t - 30).map(k => ({ day: k.due_day, text: `Contract due: ${k.title}`, due: true }))]
+      .sort((a, b) => a.day - b.day).filter((x, i, a) => !x.moon || a.slice(0, i).filter(y => y.moon).length < 2).slice(0, 10);
+    void events;
     const log = (row.log || []).slice(-25).reverse();
     box.replaceChildren(el('div', { class: 'tb-list cal' }, head,
       lastErr ? el('p', { class: 'notes-msg' }, lastErr) : null, msg ? el('p', { class: 'notes-msg', role: 'status' }, msg) : null,
@@ -240,10 +276,14 @@ window.HandbookCalendar = function (H) {
   }
   async function saveEvent(c, x) {
     busy = true; render();
-    const r = x.id ? await sb().from('calendar_events').update({ title: x.title, note: x.note, shown: x.shown, day: x.day }).eq('id', x.id)
-      : await sb().from('calendar_events').insert({ campaign_id: c, day: x.day, title: x.title, note: x.note, shown: x.shown });
+    const extra = { kind: x.kind || 'event', repeat: x.repeat || '' };
+    const run = more => x.id ? sb().from('calendar_events').update({ title: x.title, note: x.note, shown: x.shown, day: x.day, ...more }).eq('id', x.id)
+      : sb().from('calendar_events').insert({ campaign_id: c, day: x.day, title: x.title, note: x.note, shown: x.shown, ...more });
+    let r = await run(extra);
+    // before v81's setup.sql there are no kind and repeat columns: save the event without them
+    if (r.error && /kind|repeat|column/i.test(String(r.error.message || ''))) { r = await run({}); if (!r.error) msg = 'Saved, but run the latest supabase/setup.sql so kinds and repeats are kept.'; }
     busy = false;
-    msg = r.error ? (missing(r.error) ? SETUP : friendly(r.error)) : '';
+    if (r.error) msg = missing(r.error) ? SETUP : friendly(r.error); else if (!/^Saved, but/.test(msg)) msg = '';
     if (!r.error && !x.id) draft = null;
     await load(c, true);
   }
@@ -255,10 +295,11 @@ window.HandbookCalendar = function (H) {
   }
   // the DM's calendar settings: weekday and month names, seasons, days in a month
   function settings(C) {
-    if (!cfgEdit) cfgEdit = { days: C.days, weekdays: [...C.weekdays], months: C.months.map(m => ({ ...m })) };
+    if (!cfgEdit) cfgEdit = { days: C.days, weekdays: [...C.weekdays], months: C.months.map(m => ({ ...m })), moons: C.moons.map(m => ({ ...m })) };
     const E = cfgEdit;
     const save = async () => {
-      const value = { days: Math.max(1, Math.min(60, E.days | 0)), weekdays: E.weekdays.map(w => w.trim() || '?'), months: E.months.filter(m => m.name.trim()).map(m => ({ name: m.name.trim(), season: m.season | 0 })), start: C.start };
+      const value = { days: Math.max(1, Math.min(60, E.days | 0)), weekdays: E.weekdays.map(w => w.trim() || '?'), months: E.months.filter(m => m.name.trim()).map(m => ({ name: m.name.trim(), season: m.season | 0 })), start: C.start,
+        moonList: E.moons.filter(m => m.cycle > 1).map(m => ({ name: String(m.name || '').trim() || 'The moon', cycle: m.cycle | 0, full: m.full | 0 })) };
       busy = true; render();
       const r = await sb().from('site_settings').upsert({ key: 'calendar', value, updated_at: new Date().toISOString() });
       busy = false;
@@ -275,6 +316,14 @@ window.HandbookCalendar = function (H) {
         el('span', { class: 'k' }, String(i + 1)),
         el('input', { type: 'text', maxlength: 30, value: m.name, 'aria-label': `Month ${i + 1}`, oninput: e => { m.name = e.target.value; } }),
         el('select', { class: 'select', 'aria-label': `Season of month ${i + 1}`, onchange: e => { m.season = +e.target.value; } }, ...SEASONS.map((s, k) => el('option', { value: String(k), selected: m.season === k || null }, s)))))),
+      el('h3', { class: 'pl-h' }, 'Moons'),
+      el('p', { class: 'bs-fine' }, 'Each moon’s cycle in days, and a date it was full. Full and new moons show on the calendar and on the Session screen.'),
+      el('div', { class: 'cev-moons' }, ...E.moons.map((m, i) => el('div', { class: 'cal-setm' },
+        el('input', { type: 'text', maxlength: 30, value: m.name, 'aria-label': `Moon ${i + 1} name`, oninput: e => { m.name = e.target.value; } }),
+        el('label', { class: 'cp-f' }, el('span', { class: 'k' }, 'Cycle (days)'), el('input', { type: 'number', min: '2', max: '400', value: String(m.cycle), oninput: e => { m.cycle = parseInt(e.target.value, 10) || 28; } })),
+        el('span', { class: 'k' }, 'Full on'), picker(m.full, n => { m.full = n; render(); }, `A day moon ${i + 1} was full`),
+        el('button', { class: 'mini', onclick: () => { E.moons.splice(i, 1); render(); } }, 'Remove'))),
+        E.moons.length < 4 ? el('button', { class: 'mini', onclick: () => { E.moons.push({ name: 'A second moon', cycle: 35, full: 0 }); render(); } }, '+ A moon') : null),
       el('div', { class: 'cal-btns' },
         el('button', { class: 'btn small primary', disabled: busy, onclick: save }, 'Save the calendar'),
         el('button', { class: 'mini', onclick: () => { E.months.push({ name: '', season: 3 }); render(); } }, '+ A month'),
@@ -307,5 +356,32 @@ window.HandbookCalendar = function (H) {
     return el('span', { class: 'cal-stamp ' + SEASON_CLASS[p.s] }, `${p.weekday}, ${p.d} ${p.month} ${p.y}`);
   }
 
-  return { cfg, parts, toDay, dateText, short, load, loadAll, today, advance, setDate, picker, dueText, page, homeLine, homeDate, stamp, heres, camps, get: c => cal.get(c) };
+  // the Session screen's card: the next two weeks (events, festivals, deadlines, moons, contracts due), each one ready
+  // to go on tonight's prep list
+  let sessDays = 14, sessAdded = new Set();
+  function sessionBody(c) {
+    if (!c || !admin()) return null;
+    if (!cal.has(c)) { load(c); return el('p', { class: 'bs-fine' }, 'Opening the calendar…'); }
+    const r = cal.get(c);
+    if (!r) return el('p', { class: 'bs-fine' }, 'No calendar yet. ', el('a', { href: '#tab=cal' }, 'Start it'), '.');
+    const t = r.day, L = between(c, t, t + sessDays);
+    const add = x => {
+      const key = x.day + '|' + x.title;
+      sessAdded.add(key);
+      try { window.dispatchEvent(new CustomEvent('hb-prep', { detail: { campaign: c, items: [{ kind: x.kind === 'deadline' || x.due ? 'secret' : 'scene', text: `${x.day === t ? 'Today' : short(x.day)}: ${x.title}` }] } })); } catch (e) { /* older browsers */ }
+      render();
+    };
+    return el('div', { class: 'cev-sess' },
+      el('p', {}, el('strong', {}, dateText(t)), el('span', { class: 'bs-fine' }, ' · ' + parts(t).season)),
+      L.length ? el('ul', { class: 'cev-list' }, ...L.map(x => el('li', { class: (x.hid ? 'hid ' : '') + 'cev-' + x.kind },
+        el('span', { class: 'k' }, x.day === t ? 'Today' : `In ${x.day - t}d`),
+        el('span', { class: 'cev-t' }, x.title, x.kind && !['event', 'moon', 'due'].includes(x.kind) ? el('span', { class: 'bs-fine' }, ` · ${(KINDS[x.kind] || '').toLowerCase()}`) : null, x.hid ? el('span', { class: 'bs-fine' }, ' · hidden') : null),
+        sessAdded.has(x.day + '|' + x.title) ? el('span', { class: 'bs-fine' }, 'On the prep list') : el('button', { type: 'button', class: 'mini', 'aria-label': `Add ${x.title} to the prep`, onclick: () => add(x) }, 'To prep'))))
+        : el('p', { class: 'bs-fine' }, `Nothing in the next ${sessDays} days.`),
+      el('div', { class: 'cc-row' },
+        el('select', { class: 'select', 'aria-label': 'How far ahead', onchange: e => { sessDays = +e.target.value; render(); } }, ...[7, 14, 28, 56].map(n => el('option', { value: String(n), selected: n === sessDays }, `Next ${n} days`))),
+        el('a', { class: 'mini', href: '#tab=cal' }, 'The calendar')));
+  }
+
+  return { cfg, parts, toDay, dateText, short, load, loadAll, today, advance, setDate, picker, dueText, page, homeLine, homeDate, stamp, heres, camps, get: c => cal.get(c), between, moonOn, sessionBody };
 };

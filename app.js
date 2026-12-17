@@ -13,7 +13,7 @@
   };
   const TYPES = ['race', 'class', 'subclass', 'spell', 'adv', 'god', 'patch'];
   const DOC_TYPES = ['adv', 'god', 'patch'];
-  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', hold: 'Holdings', cards: 'Card games', journal: 'Monster journal', zero: 'Session zero', letters: 'Letters', rivals: 'Rivals', shelf: 'One-shots', tables: 'Roll tables', clocks: 'Clocks', players: 'Player tracker', embers: 'Embers', fates: 'Fates', masks: 'Masks', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', legend: 'Legendary forge', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
+  const TYPE_LABEL = { all: 'All', race: 'Races', class: 'Classes', subclass: 'Subclasses', spell: 'Spells', adv: 'Rules', god: 'Gods', notes: 'Notes', chars: 'Characters', bank: 'Party money', craft: 'Crafting', atlas: 'Atlas', patch: 'Patch Notes', settings: 'Settings', beast: 'Volume I', vol2: 'Volume II', vol3: 'Volume III', vol4: 'Volume IV', named: 'Named monsters', forge: 'Dragons & elementals', encounter: 'Encounters', fight: 'Combat tracker', lab: 'Balance lab', brules: 'Monster rules', session: 'Session', party: 'The party', shops: 'Shops', jobs: 'Contracts', stand: 'Standing', down: 'Downtime', hold: 'Holdings', cards: 'Card games', journal: 'Monster journal', zero: 'Session zero', letters: 'Letters', rivals: 'Rivals', shelf: 'One-shots', tables: 'Roll tables', clocks: 'Clocks', players: 'Player tracker', rumours: 'Rumours', villains: 'Villains', dmscreen: 'DM screen', dungeon: 'Dungeons', embers: 'Embers', fates: 'Fates', masks: 'Masks', cal: 'Calendar', story: 'Story', screen: 'Table screen', finals: 'Final classes', mapmaker: 'Map maker', legend: 'Legendary forge', fx: 'Effects', edit: 'Edit content', book: 'Print the handbook' };
   const DM_TABS = ['session', 'beast', 'vol2', 'vol3', 'vol4', 'named', 'forge', 'encounter', 'fight', 'lab', 'brules', 'mapmaker', 'legend', 'fx'];
   const TYPE_ONE = { race: 'Race', class: 'Class', subclass: 'Subclass', spell: 'Spell', adv: 'Advancement', god: 'Book of Gods', patch: 'Patch notes' };
   // the new layout (ux.js) is on while <html data-layout="new">; with the old layout none of it is made and every line here runs as before
@@ -536,8 +536,8 @@
     { key: 'home', label: 'Home', tabs: ['all'] },
     { key: 'character', label: 'Character', tabs: ['chars'] },
     { key: 'handbook', label: 'Handbook', tabs: ['race', 'class', 'subclass', 'spell', 'finals', 'adv', 'god', 'craft'] },
-    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'cards', 'story', 'journal', 'letters', 'rivals', 'cal', 'notes', 'atlas', 'zero', 'screen'] },
-    { key: 'dm', label: 'DM', tabs: [...DM_TABS, 'edit', 'shelf', 'tables', 'clocks', 'players'], dm: true },
+    { key: 'party', label: 'Party', tabs: ['party', 'bank', 'shops', 'jobs', 'stand', 'down', 'hold', 'cards', 'story', 'journal', 'letters', 'rumours', 'rivals', 'cal', 'notes', 'atlas', 'zero', 'screen'] },
+    { key: 'dm', label: 'DM', tabs: [...DM_TABS, 'edit', 'shelf', 'tables', 'clocks', 'players', 'dmscreen', 'villains', 'dungeon'], dm: true },
   ];
   const lastInGroup = {};
   let lastVol = 'beast';
@@ -571,9 +571,9 @@
       if (VOL.includes(state.tab)) lastVol = state.tab;
       const grp = (label, ...btns) => [el('span', { class: 'subtab-grp', 'aria-hidden': 'true' }, label), ...btns];
       sub.replaceChildren(
-        ...grp('Run', subBtn('session', null, state.tab === 'session'), subBtn('fight', null, state.tab === 'fight'), subBtn('tables', null, state.tab === 'tables'), subBtn('players', null, state.tab === 'players'), subBtn('clocks', null, state.tab === 'clocks')),
+        ...grp('Run', subBtn('session', null, state.tab === 'session'), subBtn('dmscreen', null, state.tab === 'dmscreen'), subBtn('fight', null, state.tab === 'fight'), subBtn('tables', null, state.tab === 'tables'), subBtn('players', null, state.tab === 'players'), subBtn('clocks', null, state.tab === 'clocks')),
         ...grp('Prep', subBtn('beast', 'Bestiary', VOL.includes(state.tab), lastVol), subBtn('forge', null, state.tab === 'forge'),
-          subBtn('encounter', null, state.tab === 'encounter'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules'), subBtn('mapmaker', null, state.tab === 'mapmaker'), subBtn('legend', null, state.tab === 'legend'), subBtn('shelf', null, state.tab === 'shelf')),
+          subBtn('encounter', null, state.tab === 'encounter'), subBtn('dungeon', null, state.tab === 'dungeon'), subBtn('villains', null, state.tab === 'villains'), subBtn('lab', null, state.tab === 'lab'), subBtn('brules', null, state.tab === 'brules'), subBtn('mapmaker', null, state.tab === 'mapmaker'), subBtn('legend', null, state.tab === 'legend'), subBtn('shelf', null, state.tab === 'shelf')),
         // the players' things live with the players; these take the DM straight there
         // characters and grants are under the Character tab above, so only the site-wide settings sit here
         ...grp('Site', subBtn('fx', null, state.tab === 'fx'), subBtn('edit', null, state.tab === 'edit'),
@@ -629,7 +629,7 @@
     const kids = [];
     if (state.tab === 'fx' || state.tab === 'mapmaker' || state.tab === 'legend' || state.tab === 'edit' || state.tab === 'shelf' || state.tab === 'tables') { f.replaceChildren(); return; }
     if (DM_TABS.includes(state.tab)) { if (Beast) Beast.renderFilters(f); else f.replaceChildren(); return; }
-    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party', 'down', 'stand', 'hold', 'cards', 'embers', 'fates', 'masks', 'journal', 'zero', 'letters', 'rivals', 'clocks', 'players'].includes(state.tab)) { f.replaceChildren(); return; }
+    if (['notes', 'chars', 'bank', 'craft', 'atlas', 'settings', 'book', 'finals', 'party', 'down', 'stand', 'hold', 'cards', 'embers', 'fates', 'masks', 'journal', 'zero', 'letters', 'rivals', 'clocks', 'players', 'rumours', 'villains', 'dmscreen', 'dungeon'].includes(state.tab)) { f.replaceChildren(); return; }
     if (state.tab === 'class') {
       for (const cat of ['', 'Melee', 'Ranged', 'Magic', 'Other']) {
         kids.push(el('button', { class: 'chip' + (state.classCat === cat ? ' on' : ''), onclick: () => go({ classCat: cat }, false) }, cat || 'All'));
@@ -1055,7 +1055,7 @@
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'Final classes are unavailable'), 'finals.js didn’t load.')); }
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold', 'cards', 'embers', 'fates', 'masks', 'journal', 'zero', 'letters', 'rivals', 'clocks', 'players'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold', 'cards', 'embers', 'fates', 'masks', 'journal', 'zero', 'letters', 'rivals', 'clocks', 'players', 'rumours', 'villains', 'dmscreen', 'dungeon'].includes(state.tab)) {
       if (Table) Table.renderList(box, meta);
       else { meta.textContent = ''; box.replaceChildren(el('div', { class: 'empty' }, el('strong', {}, 'This page is unavailable'), 'table.js didn’t load.')); }
       return;
@@ -1069,7 +1069,7 @@
     }
     if (state.tab === 'all' && !state.q) {
       meta.textContent = '';
-      box.replaceChildren(...renderHome());
+      box.replaceChildren(...renderHome().filter(Boolean));
       return;
     }
     if (state.tab === 'spell' && state.cmp && Spellbook) {
@@ -1443,7 +1443,7 @@
       if (!shown) document.title = 'Final classes · Player’s Handbook';
       return;
     }
-    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold', 'cards', 'embers', 'fates', 'masks', 'journal', 'zero', 'letters', 'rivals', 'clocks', 'players'].includes(state.tab)) {
+    if (['party', 'shops', 'jobs', 'cal', 'story', 'screen', 'down', 'stand', 'hold', 'cards', 'embers', 'fates', 'masks', 'journal', 'zero', 'letters', 'rivals', 'clocks', 'players', 'rumours', 'villains', 'dmscreen', 'dungeon'].includes(state.tab)) {
       const shown = Table ? Table.renderDetail(pane) : false;
       if (!shown) { pane.replaceChildren(); document.body.classList.remove('has-detail'); }
       else document.body.classList.add('has-detail');
@@ -1584,7 +1584,8 @@
     renderFoot();
     if (Spellbook) Spellbook.decorate();
     if (NEWUX() && UX) UX.afterRender();
-    if (NEWUX() && UXT) UXT.afterRender();   // new layout: the session, the table bar, the Play sheet's tabs   // new layout: side menu, bottom bar, breadcrumbs, name previews, contents bar
+    if (NEWUX() && UXT) UXT.afterRender();
+    if (DMScreen) DMScreen.afterRender();   // v81: Roll a table, for the DM   // new layout: the session, the table bar, the Play sheet's tabs   // new layout: side menu, bottom bar, breadcrumbs, name previews, contents bar
   }
 
 
@@ -1785,16 +1786,29 @@
   // v79: faction clocks and the DM's player tracker
   const Clocks = window.HandbookClocks ? window.HandbookClocks({ el, Notes, Calendar, Atlas, render: () => render() }) : null;
   const Players = window.HandbookPlayers ? window.HandbookPlayers({ el, Notes, Creator, Calendar, Play, go, render: () => render() }) : null;
+  // v81: the DM screen and rolling a table from anywhere, the rumour board, villains and the dungeon generator
+  const DMScreen = window.HandbookDMScreen ? window.HandbookDMScreen({ el, Notes, render: () => render(), tables: () => RollTables, refcard: () => RefCard }) : null;
+  if (DMScreen) window.HandbookRollActions = q => DMScreen.uxActions(q);
+  const Rumours = window.HandbookRumours ? window.HandbookRumours({ el, Notes, Calendar, Atlas, render: () => render(), tables: () => RollTables }) : null;
+  const Villains = window.HandbookVillains ? window.HandbookVillains({ el, Notes, Calendar, Atlas, render: () => render(), clocks: () => Clocks }) : null;
+  const Dungeon = window.HandbookDungeon ? window.HandbookDungeon({ el, Notes, go, render: () => render(), bestiary: () => Beast, tables: () => RollTables }) : null;
   // the Session screen's extra cards (session.js asks for them by column) and the night's Marks for the recap
   const More = {
     sessionCards: (camp, plan, col, card) => col === 1
-      ? [Spotlight ? card('Spotlight', Spotlight.body(camp, plan)) : null, Players ? card('Player tracker', Players.sessionBody(camp)) : null].filter(Boolean)
-      : [Clocks ? card('Clocks', Clocks.sessionBody(camp)) : null, RollTables ? card('Roll tables', RollTables.sessionBody()) : null].filter(Boolean),
-    recapMd: (camp, since) => [Marks ? Marks.recapMd(camp, since) : '', Clocks ? Clocks.recapMd(camp) : ''].filter(Boolean).join('\n\n'),
+      ? [Spotlight ? card('Spotlight', Spotlight.body(camp, plan)) : null, Players ? card('Player tracker', Players.sessionBody(camp)) : null,
+        Villains ? card('Villains', Villains.sessionBody(camp)) : null, Rumours ? card('Rumours', Rumours.sessionBody(camp)) : null].filter(Boolean)
+      : [Calendar && Calendar.sessionBody ? card('Coming up', Calendar.sessionBody(camp)) : null, Sound && Sound.sessionBody ? card('Soundboard', Sound.sessionBody(camp)) : null,
+        Clocks ? card('Clocks', Clocks.sessionBody(camp)) : null, RollTables ? card('Roll tables', RollTables.sessionBody()) : null,
+        Table && Table.restockBody ? card('Shops', Table.restockBody(camp)) : null].filter(Boolean),
+    recapMd: (camp, since) => [Marks ? Marks.recapMd(camp, since) : '', Clocks ? Clocks.recapMd(camp) : '', Rumours ? Rumours.recapMd(camp, since) : '', Villains ? Villains.recapMd(camp) : '',
+      Table && Table.restockMd ? Table.restockMd(camp) : ''].filter(Boolean).join('\n\n'),
+    // the recap was posted: villains' signs are old news, and the shops restock if the DM said so
+    posted: camp => { if (Villains) Villains.posted(camp); if (Table && Table.restockPosted) Table.restockPosted(camp); },
+    sounds: () => Sound,
   };
   // party pages from their own files, by tab (table.js draws them with the campaign picker)
-  const Pages = { letters: () => Letters, rivals: () => Rivals, clocks: () => Clocks, players: () => Players };
-  const Sound = window.HandbookSound ? window.HandbookSound({ el, Notes }) : null;
+  const Pages = { letters: () => Letters, rivals: () => Rivals, clocks: () => Clocks, players: () => Players, rumours: () => Rumours, villains: () => Villains, dmscreen: () => DMScreen, dungeon: () => Dungeon };
+  const Sound = window.HandbookSound ? window.HandbookSound({ el, Notes, render: () => render() }) : null;
   // editing the handbook on the site (editor.js); the item list comes through it so edits show everywhere
   const Editor = window.HandbookEditor ? window.HandbookEditor({ el, md, Notes }) : null;
   window.hbItems = () => Editor ? Editor.items() : fetch('content/items.json').then(r => r.json());

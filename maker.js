@@ -313,6 +313,7 @@ window.HandbookMaker = function ({ el, go, render, Notes, B }) {
     return el('div', { class: 'mk-ctools' },
       el('button', { type: 'button', class: 'btn small', onclick: () => openEdit(c) }, 'Edit'),
       el('button', { type: 'button', class: 'btn small', onclick: () => openNew(c) }, 'Make a copy'),
+      reskinTool(c),
       confirmDel === c.id
         ? [el('span', { class: 'hint' }, 'Delete it for good? Encounters that use it lose it. '),
           el('button', { type: 'button', class: 'btn small danger', disabled: busy, onclick: () => remove(c) }, 'Delete'),
@@ -322,5 +323,83 @@ window.HandbookMaker = function ({ el, go, render, Notes, B }) {
   }
   const setMissing = v => { tableMissing = !!v; };
 
-  return { editor, listTop, tools, openNew, openEdit, setMissing, creatureOf, formOf, damageOf, analyse };
+  /* ---------------- reskin (v81): scale a creature to your party, rename it and save it ----------------
+     Pick a target KR (from the party in the encounter builder: alone against them, one of a pair, and so on), and its
+     HP and damage dice are scaled together until the KR check says it plays at that KR (or, with too few creatures
+     to compare, by the square root of the KR's change). Its new name, type and look go on, and the monster maker
+     opens with it ready to change and save to Volume IV. */
+  function scaleDice(text, k) {
+    return String(text || '').replace(/(\+?)(\d*)d(\d+)(\s*[+-]\s*\d+)?/g, (m, plus, n, sides, bon, at, all) => {
+      if (plus && sides === '2') return m;
+      const after = all.slice(at + m.length), before = all.slice(0, at);
+      if (/^\s*(turns?|rounds?|hours?|minutes?|days?|healing)\b/i.test(after) || /(heals?|regains?|for|by)\s*$/i.test(before)) return m;
+      const nn = Math.max(1, Math.round((parseInt(n || '1', 10)) * k));
+      let b = bon ? parseInt(bon.replace(/\s+/g, ''), 10) : 0;
+      b = Math.round(b * k);
+      return `${plus}${nn}d${sides}${b ? (b > 0 ? '+' : '−').replace('−', '-') + Math.abs(b) : ''}`;
+    });
+  }
+  function scaledForm(c, s) {
+    const f = formOf(c);
+    const k = Math.sqrt(s);   // HP and damage share the change
+    const hp = numOr(f.hp); if (hp) f.hp = String(Math.max(1, Math.round(hp * k)));
+    f.attacks = f.attacks.map(a => ({ ...a, text: scaleDice(a.text, k) }));
+    f.traits = f.traits.map(t => ({ ...t, text: scaleDice(t.text, k) }));
+    return f;
+  }
+  function scaleTo(c, K) {
+    const base = Number(c.kr) > 0 ? Number(c.kr) : 1;
+    const plays = s => { const a = analyse(creatureOf(scaledForm(c, s))); return a.plays || null; };
+    let s = K / base;
+    if (plays(1) != null) {
+      let lo = Math.log(0.02), hi = Math.log(50);
+      for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2, p = plays(Math.exp(mid)); if (p == null) break; if (p < K) lo = mid; else hi = mid; }
+      s = Math.exp((lo + hi) / 2);
+    }
+    const f = scaledForm(c, s);
+    const a = analyse(creatureOf(f));
+    f.kr = String(a.near || (K >= 1 ? Math.round(K) : Math.round(K * 100) / 100));
+    return { f, s, a };
+  }
+  let rsk = null;   // { id, name, type, look, kr, preset }
+  function partyNow() { const E = B.encounter ? B.encounter() : null; const P = E && E.party ? E.party.reduce((a, l) => a + (l === 0 ? 0.5 : l), 0) : 0; return { P, n: E && E.party ? E.party.length : 0, lv: E && E.party && E.party.length ? Math.round(P / E.party.length) : 0 }; }
+  const PRESETS = [['alone', 'Alone against the party', 1], ['pair', 'One of a pair', 0.5], ['three', 'One of three', 1 / 3], ['lieut', 'A lieutenant with followers', 0.6], ['pack', 'One of a pack of five', 0.2]];
+  function reskinTool(c) {
+    if (!c || c.kind === 'tier') return null;
+    if (!rsk || rsk.id !== c.id) return el('div', { class: 'mk-ctools rsk-open' }, el('button', { type: 'button', class: 'btn small', onclick: () => {
+      const pt = partyNow();
+      rsk = { id: c.id, name: '', type: c.type || '', look: '', preset: 'alone', kr: pt.P ? String(Math.max(0.25, Math.round(pt.P * 100) / 100)) : String(c.kr || 1), msg: '' };
+      render(); } }, 'Reskin for your party'));
+    const pt = partyNow();
+    const R = rsk;
+    const setPreset = v => { R.preset = v; const p = PRESETS.find(x => x[0] === v); if (p && pt.P) { const k = pt.P * p[2]; R.kr = String(k >= 1 ? Math.round(k) : Math.round(k * 100) / 100); } render(); };
+    const go2 = () => {
+      const K = numOr(R.kr);
+      if (!(K > 0)) { R.msg = 'Give it a KR to aim for.'; render(); return; }
+      if (!(c.hp > 0)) { R.msg = 'This creature has no HP to scale.'; render(); return; }
+      const { f, a } = scaleTo(c, K);
+      f.name = R.name.trim() || `${c.name} (reskinned)`;
+      if (R.type.trim()) f.type = R.type.trim();
+      f.description = [R.look.trim(), `Reskinned from ${c.name}${c.kr != null ? ` (KR ${B.krText ? B.krText(c.kr) : c.kr})` : ''} for KR ${f.kr}.`].filter(Boolean).join('\n\n');
+      draft = { id: null, f }; msg = a.none ? `Scaled by the KR’s change alone (${a.none.replace(/\.$/, '')}). Check the numbers before you save.` : ''; saveDraft();
+      rsk = null;
+      go({ tab: 'vol4', mon: 'new', rs: '' }, true);
+    };
+    return el('section', { class: 'rsk framed', 'aria-label': `Reskin ${c.name}` },
+      el('h3', { class: 'pl-h' }, `Reskin ${c.name}`),
+      el('p', { class: 'bs-fine' }, pt.P ? `Your party in Encounters: ${pt.n} adventurer${pt.n === 1 ? '' : 's'}, levels adding up to ${pt.P}. A fair fight is a KR about that size.` : 'Set your party’s levels in Encounters to aim at them.'),
+      el('div', { class: 'mk-grid rsk-grid' },
+        field('New name', el('input', { type: 'text', class: 'mk-in', maxlength: '80', value: R.name, placeholder: `${c.name}, reskinned`, oninput: e => { R.name = e.target.value; } })),
+        field('Type', el('input', { type: 'text', class: 'mk-in', maxlength: '60', value: R.type, oninput: e => { R.type = e.target.value; } })),
+        field('How it fights the party', el('select', { class: 'select', onchange: e => setPreset(e.target.value) }, ...PRESETS.map(([v, t]) => el('option', { value: v, selected: R.preset === v }, t)), el('option', { value: 'own', selected: R.preset === 'own' }, 'My own KR'))),
+        field('KR to aim for', el('input', { type: 'text', class: 'mk-in num', inputmode: 'decimal', value: R.kr, oninput: e => { R.kr = e.target.value; R.preset = 'own'; } }), `It’s KR ${B.krText ? B.krText(c.kr) : c.kr} now`),
+        el('label', { class: 'mk-f wide' }, el('span', { class: 'k' }, 'How it looks now (optional)'), el('textarea', { class: 'mk-in mk-ta', rows: '2', placeholder: 'A drowned knight, barnacled armour, seaweed for hair…', oninput: e => { R.look = e.target.value; } }, R.look))),
+      el('p', { class: 'bs-fine' }, 'Its HP and damage dice are scaled together to play at that KR; everything else stays as it is. It opens in the monster maker to change, then Save puts it in Volume IV for encounters, the tracker and the battle map.'),
+      R.msg ? el('p', { class: 'notes-msg', role: 'status' }, R.msg) : null,
+      el('div', { class: 'tb-actions' },
+        el('button', { type: 'button', class: 'btn small primary', onclick: go2 }, 'Scale it and open in the maker'),
+        el('button', { type: 'button', class: 'btn small ghost', onclick: () => { rsk = null; render(); } }, 'Cancel')));
+  }
+
+  return { editor, listTop, tools, openNew, openEdit, setMissing, creatureOf, formOf, damageOf, analyse, reskinTool, scaleTo, scaleDice };
 };

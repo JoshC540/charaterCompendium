@@ -215,6 +215,17 @@ window.HandbookSession = function (H) {
      fights by themselves and tick when they're started. */
   const PREP = [['scene', 'Scenes', 'A scene (the ambush at the ford, meeting the abbess…)'], ['secret', 'Secrets and clues', 'A secret or clue they could find'], ['fight', 'Likely fights', 'A fight that might happen']];
   let prepText = '', prepKind = 'scene';
+  // v81: a scene line can start a soundboard scene (sound.js)
+  function sceneSound(x) {
+    const SND = H.more && H.more() && H.more().sounds ? H.more().sounds() : null;
+    const scs = SND && SND.scenes ? SND.scenes(campId) : null;
+    if (!scs || (!scs.length && !x.sound)) return null;
+    const z = scs.find(y => y.id === x.sound);
+    return el('span', { class: 'scn-pick' },
+      z ? el('button', { type: 'button', class: 'mini', title: `Play the scene ${z.name} at the table`, onclick: async () => { msg = await SND.playScene(campId, z.id); render(); } }, `Play ${z.name}`) : null,
+      el('select', { class: 'select scn-sel', 'aria-label': `Sound for ${x.text}`, onchange: e => { x.sound = e.target.value || undefined; changed(); render(); } },
+        el('option', { value: '' }, z ? 'No sound' : 'Sound…'), ...scs.map(y => el('option', { value: y.id, selected: y.id === x.sound }, y.name))));
+  }
   function prepCard() {
     if (!plan) return null;
     plan.prep = plan.prep || [];
@@ -238,6 +249,7 @@ window.HandbookSession = function (H) {
             el('span', { class: 'prp-t' }, x.name, el('span', { class: 'bs-fine' }, x.fought ? ' · started' : ' · from Encounters for tonight')))),
           ...mine.map(x => el('li', { class: 'prp-row' + (x.done ? ' done' : '') },
             el('label', { class: 'prp-chk' }, el('input', { type: 'checkbox', checked: !!x.done, onchange: () => tick(x) }), el('span', { class: 'prp-t' }, x.text)),
+            k === 'scene' ? sceneSound(x) : null,
             el('button', { type: 'button', class: 'mini', 'aria-label': `Remove ${x.text}`, onclick: () => { plan.prep = plan.prep.filter(y => y !== x); changed(); render(); } }, '×')))));
     }).filter(Boolean);
     const all = plan.prep.length + plan.encounters.length, done = plan.prep.filter(x => x.done).length + plan.encounters.filter(x => x.fought).length;
@@ -385,14 +397,18 @@ window.HandbookSession = function (H) {
   // other pages add to the prep list (the Atlas's travel puts what happens on the road under Likely fights)
   window.addEventListener('hb-prep', async e => {
     const d = e.detail;
-    if (!d || !d.campaign || !Array.isArray(d.items) || !d.items.length || !sb()) return;
-    const items = d.items.slice(0, 40).map(x => ({ id: uid(), kind: ['scene', 'secret', 'fight'].includes(x.kind) ? x.kind : 'scene', text: String(x.text || '').slice(0, 300), done: false })).filter(x => x.text);
-    if (plan && planFor === d.campaign) { plan.prep = [...(plan.prep || []), ...items]; changed(true); render(); return; }
+    if (!d || !d.campaign || !sb() || !((Array.isArray(d.items) && d.items.length) || (Array.isArray(d.encounters) && d.encounters.length))) return;
+    const items = (d.items || []).slice(0, 40).map(x => ({ id: uid(), kind: ['scene', 'secret', 'fight'].includes(x.kind) ? x.kind : 'scene', text: String(x.text || '').slice(0, 300), done: false, ...(x.sound ? { sound: String(x.sound).slice(0, 60) } : {}) })).filter(x => x.text);
+    // v81: whole encounters too (the dungeon generator's fights), for Encounters for tonight
+    const encs = (d.encounters || []).slice(0, 30).filter(x => x && x.enc && Array.isArray(x.enc.rows) && x.enc.rows.length)
+      .map(x => ({ id: uid(), name: String(x.name || 'Encounter').slice(0, 80), enc: { party: Array.isArray(x.enc.party) ? x.enc.party.slice(0, 12) : [1, 1, 1, 1], rows: x.enc.rows.slice(0, 20) }, fought: false }));
+    const into = P => { P.prep = [...(Array.isArray(P.prep) ? P.prep : []), ...items]; P.encounters = [...(Array.isArray(P.encounters) ? P.encounters : []), ...encs]; };
+    if (plan && planFor === d.campaign) { into(plan); changed(true); render(); return; }
     const r = await sb().from('dm_store').select('data').eq('key', 'session:' + d.campaign).maybeSingle();
     if (r.error) return;
-    if (plan && planFor === d.campaign) { plan.prep = [...(plan.prep || []), ...items]; changed(true); render(); return; }
+    if (plan && planFor === d.campaign) { into(plan); changed(true); render(); return; }
     const data = (r.data && r.data.data) || {};
-    data.prep = [...(Array.isArray(data.prep) ? data.prep : []), ...items];
+    into(data);
     await sb().from('dm_store').upsert({ key: 'session:' + d.campaign, data });
   });
   // the combat tracker reports damage dealt and creatures downed (bestiary.js)
@@ -471,6 +487,7 @@ window.HandbookSession = function (H) {
         plan.log = []; plan.recap = ''; sessions = null; sessionsFor = '';
         plan.prep = (plan.prep || []).filter(x => !x.done);   // what didn't happen carries over to next time
         plan.since = new Date().toISOString(); plan.tally = { dealt: 0, downed: [] };
+        try { if (H.more && H.more() && H.more().posted) H.more().posted(campId); } catch (e) { /* the recap is posted either way */ }
         msg = 'Posted to Notes. The players can read it there.'; changed(true);
       } catch (e) { msg = friendly(e); }
       posting = false; render();
@@ -492,7 +509,7 @@ window.HandbookSession = function (H) {
 
   /* ---------- backup ---------- */
   const TABLES = ['profiles', 'campaigns', 'campaign_members', 'sessions', 'notes', 'characters', 'character_play', 'money_tx', 'money_requests', 'money_votes', 'atlas', 'atlas_dm', 'atlas_pins', 'dm_store',
-    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'market_towns', 'shop_haggle', 'item_enchants', 'holdings', 'holding_log', 'holding_asks', 'character_recipes', 'ember_cards', 'ember_decks', 'ember_legends', 'ember_npcs', 'ember_games', 'ember_moves', 'ember_log', 'card_games', 'character_history', 'monster_journal', 'monster_journal_refs', 'monster_journal_notes', 'campaign_safety', 'safety_agree', 'safety_asks', 'x_cards', 'moment_polls', 'moment_votes', 'mark_awards', 'roll_tables', 'letters', 'rival_parties', 'oneshot_packs', 'oneshot_runs', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
+    'character_grants', 'stash', 'stash_log', 'stash_requests', 'stash_votes', 'rolls', 'shops', 'shop_stock', 'market_towns', 'shop_haggle', 'item_enchants', 'holdings', 'holding_log', 'holding_asks', 'character_recipes', 'ember_cards', 'ember_decks', 'ember_legends', 'ember_npcs', 'ember_games', 'ember_moves', 'ember_log', 'card_games', 'character_history', 'monster_journal', 'monster_journal_refs', 'monster_journal_notes', 'campaign_safety', 'safety_agree', 'safety_asks', 'x_cards', 'moment_polls', 'moment_votes', 'mark_awards', 'roll_tables', 'rumours', 'letters', 'rival_parties', 'oneshot_packs', 'oneshot_runs', 'shop_log', 'shop_offers', 'contracts', 'handouts', 'next_session', 'next_session_votes',
     'portraits', 'custom_requests', 'battle_maps', 'battle_tokens', 'battle_state', 'table_screen', 'site_settings', 'final_access',
     'fight_view', 'companions', 'campaign_calendar', 'calendar_events', 'atlas_scale', 'made_monsters', 'quests', 'quest_secrets', 'heroes', 'sounds', 'campaign_discord', 'push_subs', 'app_config', 'content_edits',
     'faction_standing', 'standing_log', 'guild_members', 'downtime_breaks', 'downtime_plans', 'legend_sets', 'legend_items'];

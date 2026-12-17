@@ -374,7 +374,9 @@ window.HandbookTable = function (H) {
       const qty = D.qty.trim() === '' ? null : Math.max(0, parseInt(D.qty, 10) || 0);
       busy = true; render();
       const r = await sb().from('shop_stock').insert({ shop_id: s.id, ref: L ? L.id : null, name: L ? L.name : name, quality: D.q || 'Normal', price_cp: price, qty, notes: D.notes.trim() || null,
-        gear: LF && D.mat && D.mat !== (LF.material || (stdMat(LF.mat) || {}).id) ? { material: D.mat } : null });
+        gear: LF && D.mat && D.mat !== (LF.material || (stdMat(LF.mat) || {}).id) ? { material: D.mat } : null }).select('id').single();
+      // v81: what a restock between sessions fills the line back up to (needs the latest setup.sql; fine without it)
+      if (!r.error && r.data && qty != null) await sb().from('shop_stock').update({ full_qty: qty }).eq('id', r.data.id);
       busy = false;
       if (r.error) { say(friendly(r.error)); render(); return; }
       stockDraft = { name: '', q: D.q, qty: '', price: '', notes: '', mat: '' }; say(`Added ${L ? L.name : name}.`, true);
@@ -387,7 +389,7 @@ window.HandbookTable = function (H) {
       rows.length ? el('div', { class: 'tb-stocks' }, ...rows.map(k => el('div', { class: 'tb-stock edit' },
         el('span', { class: 'nm' }, k.name, k.quality !== 'Normal' ? ` (${k.quality})` : ''),
         el('label', { class: 'pr' }, el('span', { class: 'sr-only' }, 'Price'), el('input', { type: 'text', value: fmt(k.price_cp), 'aria-label': `Price of ${k.name}`, onchange: async e => { const cp = parseCoin(e.target.value); if (cp == null) { say('Write the price like 12 gp 5 sp.'); render(); return; } await sb().from('shop_stock').update({ price_cp: cp }).eq('id', k.id); await loadShops(); } })),
-        el('label', { class: 'left' }, el('span', { class: 'sr-only' }, 'How many'), el('input', { type: 'text', class: 'num', value: k.qty == null ? '' : String(k.qty), placeholder: 'Any', 'aria-label': `How many ${k.name} (empty for no limit)`, onchange: async e => { const v = e.target.value.trim(); await sb().from('shop_stock').update({ qty: v === '' ? null : Math.max(0, parseInt(v, 10) || 0) }).eq('id', k.id); await loadShops(); } })),
+        el('label', { class: 'left' }, el('span', { class: 'sr-only' }, 'How many'), el('input', { type: 'text', class: 'num', value: k.qty == null ? '' : String(k.qty), placeholder: 'Any', 'aria-label': `How many ${k.name} (empty for no limit)`, onchange: async e => { const v = e.target.value.trim(), q = v === '' ? null : Math.max(0, parseInt(v, 10) || 0); await sb().from('shop_stock').update({ qty: q }).eq('id', k.id); if (!k.gen) await sb().from('shop_stock').update({ full_qty: q }).eq('id', k.id); await loadShops(); } })),
         el('button', { class: 'mini danger', 'aria-label': `Remove ${k.name}`, onclick: async () => { await sb().from('shop_stock').delete().eq('id', k.id); await loadShops(); } }, 'Remove')))) : null,
       el('div', { class: 'tb-form' },
         el('label', { class: 'wide' }, el('span', { class: 'k' }, 'Item'), nameIn),
@@ -1130,5 +1132,8 @@ window.HandbookTable = function (H) {
   // the new layout (ux-table.js) asks on every page: the chosen campaign if the list is already loaded, without loading it
   // (loading redraws the page, which would drop a half-typed field elsewhere); its id alone otherwise
   const campaignNow = () => !user() ? null : camps ? camps.find(c => c.id === campId) || null : campId ? { id: campId, name: '' } : null;
-  return { init, renderList, renderDetail, handoutsCard, nextCard, dmCards, homeLines, watchHandouts, parseCoin, campaign, campaignNow };
+  // v81: the shops restock and move their prices between sessions (market.js), from the Session screen's Shops card
+  const restockBody = c => Market && admin() ? Market.restockBody(c) : null;
+  const restockPosted = c => { if (Market && admin()) Market.restockPosted(c); };
+  return { init, renderList, renderDetail, handoutsCard, nextCard, dmCards, homeLines, watchHandouts, parseCoin, campaign, campaignNow, restockBody, restockPosted };
 };

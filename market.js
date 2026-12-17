@@ -503,5 +503,87 @@ window.HandbookMarket = function (H) {
     return el('p', { class: 'bs-fine' }, t ? el('a', { class: 'at-link', href: '#tab=shops&pick=' + encodeURIComponent('town:' + t.id) }, t.name) : 'Its town', s.gen ? `: ${typeOf(s.gen.type).name}, restocks every Cemesday${next != null && C ? ` (next ${C.dateText(next)})` : ''}. Anything you add by hand stays put.` : '.');
   }
 
-  return { listBox, pane, shopNote, catchUp, priceFor, genShop, toughName: v => (TOUGH.find(x => x[0] === (v | 0)) || TOUGH[2])[1], _test: { tidy, passDays, weekQty, marketTotal, round } };
+  /* ---------- between sessions (v81) ----------
+     The Session screen's Shops card (or posting the recap, if the DM ticks it) restocks every shop in the campaign and
+     moves the market on a step: each town's prices wander a little (as a week of drift does), every kept shop gets a
+     fresh shelf at the new prices, and lines the DM stocked by hand fill back up to the number they were given
+     (shop_stock.full_qty). What changed is kept in dm_store ("restock:<campaign>") for the card. */
+  const RS = {};   // campaign → { busy, data: { at, lines, auto } }
+  async function rsLoad(c) {
+    const x = RS[c] || (RS[c] = { busy: false, data: null });
+    if (x.busy || x.data) return x;
+    x.busy = true;
+    const r = await sb().from('dm_store').select('data').eq('key', 'restock:' + c).maybeSingle();
+    x.busy = false;
+    x.data = (!r.error && r.data && r.data.data) || { at: null, lines: [], auto: true };
+    render();
+    return x;
+  }
+  const rsSave = c => sb().from('dm_store').upsert({ key: 'restock:' + c, data: RS[c].data });
+  async function betweenSessions(c) {
+    if (!(await ensureItems())) return 'The item list didn’t load, so nothing was restocked.';
+    const d = todayOf(c);
+    const [tw, sh] = await Promise.all([sb().from('market_towns').select('*').eq('campaign_id', c), sb().from('shops').select('*').eq('campaign_id', c)]);
+    if (sh.error) return friendly(sh.error);
+    const T = tw.error ? [] : (tw.data || []).map(x => ({ ...x, data: tidy(x.data) }));
+    const lines = [];
+    // each town's market wanders a step
+    for (const t of T) {
+      const before = { ...t.data.manual }, moved = [];
+      for (const k of catKeys()) { let v = (t.data.manual[k] || 0) * 0.8 + gauss() * 5; v = Math.round(v / 5) * 5; t.data.manual[k] = Math.max(-50, Math.min(100, v)); const dlt = t.data.manual[k] - (before[k] || 0); if (Math.abs(dlt) >= 5) moved.push([k, dlt]); }
+      const r = await sb().from('market_towns').update({ data: t.data }).eq('id', t.id);
+      if (r.error) return friendly(r.error);
+      moved.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+      if (moved.length) lines.push(`${t.name}: ${moved.slice(0, 4).map(([k, v]) => `${catName(k).toLowerCase()} ${v > 0 ? 'up' : 'down'} ${Math.abs(v)}%`).join(', ')}${moved.length > 4 ? ` and ${moved.length - 4} more` : ''}`);
+    }
+    const shops = sh.data || [];
+    const ids = shops.map(x => x.id);
+    let refilled = 0, fresh = 0;
+    // kept shops: a fresh shelf (a different draw from the weekly one) at the new prices
+    const salt = Date.now().toString(36);
+    for (const sp of shops.filter(x => x.gen && x.town_id)) {
+      const t = T.find(x => x.id === sp.town_id); if (!t) continue;
+      const del = await sb().from('shop_stock').delete().eq('shop_id', sp.id).eq('gen', true);
+      if (del.error) return friendly(del.error);
+      const rows = stockRows(sp.id, t.data, sp.gen, salt + ':' + sp.id, d);
+      if (rows.length) { const ins = await sb().from('shop_stock').insert(rows); if (ins.error) return friendly(ins.error); }
+      fresh++;
+    }
+    // lines stocked by hand fill back up
+    if (ids.length) {
+      const k = await sb().from('shop_stock').select('id, qty, full_qty, gen').in('shop_id', ids).eq('gen', false);
+      if (!k.error) {
+        for (const x of k.data || []) if (x.full_qty != null && x.qty != null && x.qty < x.full_qty) { const u = await sb().from('shop_stock').update({ qty: x.full_qty }).eq('id', x.id); if (!u.error) refilled++; }
+      } else if (/full_qty/.test(String(k.error.message || ''))) lines.push('Run the latest supabase/setup.sql so shops stocked by hand fill back up too');
+    }
+    const head = `${fresh} kept shop${fresh === 1 ? '' : 's'} restocked${refilled ? `, ${refilled} hand-stocked line${refilled === 1 ? '' : 's'} filled back up` : ''}`;
+    const x = await rsLoad(c);
+    x.data = { ...x.data, at: new Date().toISOString(), day: d, lines: [head, ...lines] };
+    await rsSave(c);
+    if (H.shops() && ids.length) await H.reload();
+    return `Done: ${head}.`;
+  }
+  let rsMsg = '', rsBusy = false;
+  function restockBody(c) {
+    if (!c) return null;
+    const x = RS[c];
+    if (!x || !x.data) { rsLoad(c); return el('p', { class: 'bs-fine' }, 'Opening the shops…'); }
+    const D = x.data;
+    const go2 = async () => { rsBusy = true; rsMsg = 'Restocking…'; render(); try { rsMsg = await betweenSessions(c); } catch (e) { rsMsg = friendly(e); } rsBusy = false; render(); };
+    return el('div', { class: 'rst-sess' },
+      el('p', { class: 'bs-fine' }, 'Between sessions the shops restock and each town’s prices move a little.'),
+      D.at ? el('div', {}, el('p', { class: 'bs-fine' }, `Last done ${new Date(D.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${D.day != null && CAL() ? ` (${CAL().short(D.day)} in the world)` : ''}:`),
+        el('ul', { class: 'rst-lines' }, ...(D.lines || []).map(t => el('li', {}, t)))) : null,
+      el('div', { class: 'cc-row' }, el('button', { type: 'button', class: 'btn small', disabled: rsBusy, onclick: go2 }, 'Restock the shops now')),
+      el('label', { class: 'toggle' }, el('input', { type: 'checkbox', checked: D.auto !== false, onchange: async e => { D.auto = e.target.checked; await rsSave(c); render(); } }), 'Do it when I post the recap'),
+      rsMsg ? el('p', { class: 'bs-fine', role: 'status' }, rsMsg) : null);
+  }
+  async function restockPosted(c) {
+    const x = await rsLoad(c);
+    if (x.data && x.data.auto === false) return;
+    try { rsMsg = await betweenSessions(c); } catch (e) { rsMsg = friendly(e); }
+    render();
+  }
+
+  return { listBox, pane, shopNote, catchUp, betweenSessions, restockBody, restockPosted, priceFor, genShop, toughName: v => (TOUGH.find(x => x[0] === (v | 0)) || TOUGH[2])[1], _test: { tidy, passDays, weekQty, marketTotal, round } };
 };

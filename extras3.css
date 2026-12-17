@@ -1,0 +1,146 @@
+/* v81: the DM screen and Roll a table (dmscreen.js), the rumour board (rumours.js), villains (villains.js), the dungeon
+   generator (dungeon.js), soundboard scenes (sound.js), calendar kinds, repeats and moons (calendar.js), shops
+   restocking between sessions (market.js) and reskinning a creature (maker.js). */
+
+/* ---------- the DM screen ---------- */
+.dms-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
+.dms-panel { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; }
+.dms-panel .section-head { margin: 0; }
+.dms-panel p { margin: 0; }
+.dms-tbl { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.dms-tbl th, .dms-tbl td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.dms-tbl tr.on th, .dms-tbl tr.on td { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+.dms-odds { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.dms-odds label, .dms-conv label { display: grid; gap: 2px; }
+.dms-odds input, .dms-conv input { width: 7rem; }
+.dms-oddsout { flex-basis: 100%; font-weight: 600; }
+.dms-big { font: 600 1.05rem var(--head); color: var(--gold-text, var(--ink)); letter-spacing: .03em; }
+.dms-conv { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.dms-convout { flex-basis: 100%; display: grid; gap: 2px; }
+.dms-pins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dms-pinrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dms-pinrow strong { flex: 1; min-width: 8rem; }
+.dms-notes textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.dms-rules { margin-top: 14px; }
+.dms-rgrid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+.dms-rule { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.dms-rule summary { cursor: pointer; font: 600 1rem var(--head); letter-spacing: .03em; }
+.dms-rbody { margin-top: 6px; font-size: .95rem; }
+.dms-rbody table { width: 100%; border-collapse: collapse; }
+.dms-rbody th, .dms-rbody td { border-bottom: 1px solid var(--line); padding: 3px 5px; text-align: left; vertical-align: top; }
+.dms-sts { margin-top: 8px; }
+/* Roll a table: the corner button and the roller */
+.dms-fab { position: fixed; z-index: 60; left: 14px; bottom: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--gold); background: var(--surface); color: var(--ink);
+  font: 600 .85rem var(--head); letter-spacing: .04em; box-shadow: var(--shadow); cursor: pointer; }
+.dms-fab:hover, .dms-fab:focus-visible { background: var(--gold); color: var(--bg); }
+@media (max-width: 899px) { .dms-fab { display: none; } }
+/* new layout: clear of the side menu */
+@media (min-width: 1100px) { html[data-layout="new"] body:not(.ux-side-off) .dms-fab, html[data-layout="new"] body:not(.ux-side-off) .dms-pop { left: calc(var(--ux-side) + 14px); } }
+@media print { .dms-fab, .dms-pop { display: none !important; } }
+.dms-pop { position: fixed; z-index: 1000; left: 14px; bottom: 54px; width: min(92vw, 24rem); max-height: 70vh; overflow: auto; box-sizing: border-box; display: grid; gap: 8px; padding: 12px 14px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--gold); border-left: 4px solid var(--accent); border-radius: 10px; box-shadow: var(--shadow); }
+@media (max-width: 899px) { .dms-pop { left: 50%; transform: translateX(-50%); bottom: 84px; } }
+.dms-pophead { display: flex; justify-content: space-between; align-items: center; }
+.dms-pophead strong { font: 700 1rem var(--head); letter-spacing: .05em; color: var(--accent); }
+.dms-popq { width: 100%; box-sizing: border-box; }
+.dms-poplist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dms-pin { color: var(--gold-text, var(--gold)); margin-right: 4px; }
+.dms-pop p { margin: 0; }
+
+/* ---------- the rumour board ---------- */
+.rmr-list, .rmr-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rmr { padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 4px; }
+.rmr.heard { border-left: 3px solid var(--gold); }
+.rmr p { margin: 0; }
+.rmr-top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.rmr-t { font-style: italic; }
+.rmr-truth { font: 600 .75rem var(--head); letter-spacing: .05em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.rmr-truth.t-true { border-color: #2f6f5e; color: #2f6f5e; }
+.rmr-truth.t-false { border-color: #a33a2c; color: #a33a2c; }
+.rmr-truth.t-partly { border-color: var(--gold); color: var(--gold-text, var(--ink)); }
+:root[data-theme="dark"] .rmr-truth.t-true { border-color: #5fae97; color: #5fae97; }
+:root[data-theme="dark"] .rmr-truth.t-false { border-color: #d0675a; color: #d0675a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rmr-truth.t-true { border-color: #5fae97; color: #5fae97; } :root:not([data-theme="light"]) .rmr-truth.t-false { border-color: #d0675a; color: #d0675a; } }
+.rmr-note { color: var(--ink-2); }
+.rmr-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rmr-filt { margin: 6px 0 10px; }
+.rmr-sess { display: grid; gap: 8px; }
+.rmr-mini li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.rmr-mini .rmr-t { flex: 1; min-width: 10rem; }
+
+/* ---------- villains ---------- */
+.vil-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.vil { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 6px; }
+.vil.beaten { opacity: .7; }
+.vil.won { border-left: 4px solid #a33a2c; }
+.vil p { margin: 0; }
+.vil-head { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.vil-name { font: 700 1.1rem var(--head); letter-spacing: .03em; text-align: left; }
+.vil-goal { font-style: italic; }
+.vil-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.vil-st { display: inline-flex; gap: 2px; padding: 2px; border-radius: 4px; }
+.vil-st.now { outline: 1px solid var(--gold); }
+.vil-st i { display: block; width: 14px; height: 10px; border-radius: 2px; background: var(--surface-2, var(--bg)); border: 1px solid var(--line); }
+.vil-st i.on { background: #a33a2c; border-color: #a33a2c; }
+:root[data-theme="dark"] .vil-st i.on { background: #d0675a; border-color: #d0675a; }
+.vil-now { display: grid; gap: 3px; padding: 6px 10px; border-left: 3px solid var(--gold); }
+.vil-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.vil-more { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+.vil-stages { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.vil-stages li.past { color: var(--ink-2); }
+.vil-stages li.now strong { color: var(--accent); }
+.vil-moves { margin: 0; padding-left: 18px; }
+.vil-wonb { border-color: #a33a2c; }
+.vil-mini { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vil-mini li { display: grid; gap: 4px; }
+
+/* ---------- the dungeon generator ---------- */
+.dg-form { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: 14px; }
+.dg-out { display: grid; gap: 10px; }
+.dg-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.dg-head .section-head { margin: 0; }
+.dg-map { margin: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: #1a1714; }
+.dg-map img { display: block; max-width: 100%; height: auto; image-rendering: auto; }
+.dg-key { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.dg-room { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); display: grid; gap: 4px; align-content: start; }
+.dg-room h3 { margin: 0; font: 700 1rem var(--head); letter-spacing: .03em; }
+.dg-room p { margin: 0; }
+.dg-fight .k { color: #a33a2c; }
+.dg-trap .k { color: var(--accent); }
+.dg-loot .k { color: var(--gold-text, var(--gold)); }
+.dg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+
+/* ---------- soundboard scenes ---------- */
+.scn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.scn-list li { display: flex; gap: 8px; align-items: center; }
+.scn-sess { display: grid; gap: 8px; }
+.scn-pick { display: inline-flex; gap: 4px; align-items: center; margin-left: auto; }
+.scn-sel { max-width: 9rem; font-size: .85rem; padding: 2px 4px; }
+
+/* ---------- calendar: kinds, moons, the Session screen's Coming up ---------- */
+.cev-moon { margin-left: 3px; font-size: .75em; color: var(--gold-text, var(--gold)); }
+.cal-ev.cev-festival { border-left: 2px solid #2f6f5e; }
+.cal-ev.cev-deadline { border-left: 2px solid #a33a2c; }
+.cal-ev.cev-holy { border-left: 2px solid var(--gold); }
+.cev-moonrow { font-style: italic; color: var(--ink-2); }
+.cev-moons { display: grid; gap: 6px; }
+.cev-sess { display: grid; gap: 8px; }
+.cev-sess p { margin: 0; }
+.cev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cev-list li { display: flex; gap: 8px; align-items: baseline; }
+.cev-list .k { min-width: 4.2rem; font: 600 .8rem var(--head); color: var(--ink-2); }
+.cev-list .cev-t { flex: 1; }
+.cev-list li.hid .cev-t { opacity: .75; font-style: italic; }
+.cev-list li.cev-moon .cev-t { color: var(--ink-2); }
+
+/* ---------- shops between sessions ---------- */
+.rst-sess { display: grid; gap: 6px; }
+.rst-sess p { margin: 0; }
+.rst-lines { margin: 0; padding-left: 18px; font-size: .95rem; }
+
+/* ---------- reskin a creature ---------- */
+.rsk { padding: 10px 12px; border: 1px solid var(--gold); border-radius: var(--radius); background: var(--surface); display: grid; gap: 8px; margin: 8px 0; }
+.rsk p { margin: 0; }
+.rsk-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.rsk-grid .wide { grid-column: 1 / -1; }
+.rsk-open { margin: 6px 0; }

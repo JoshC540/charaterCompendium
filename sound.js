@@ -164,12 +164,91 @@ window.HandbookSound = function (H) {
             el('label', { class: 'bm-lab col' }, 'Name', el('input', { type: 'text', maxlength: 80, value: S.name, placeholder: 'e.g. Tavern at night', oninput: e => { S.name = e.target.value; } })),
             el('label', { class: 'bm-lab col' }, 'Kind', el('select', { class: 'select', onchange: e => { S.kind = e.target.value; } }, ...KINDS.map(([k, t]) => el('option', { value: k, selected: S.kind === k }, t)))),
             el('button', { class: 'btn small', disabled: !S.file, onclick: () => run(upload) }, 'Upload'),
-            el('p', { class: 'bs-fine' }, 'MP3, OGG, WAV or M4A, up to 25 MB each. Supabase’s free plan holds about 1 GB of files in all.'))));
+            el('p', { class: 'bs-fine' }, 'MP3, OGG, WAV or M4A, up to 25 MB each. Supabase’s free plan holds about 1 GB of files in all.'))),
+        scenesBlock(c, setScreen));
     }
     if (S.msg) kids.push(el('p', { class: 'notes-msg', role: 'status' }, S.msg));
     return el('section', { class: 'ts-card ts-sound' }, ...kids);
   }
+  /* ---------- scenes (v81): a named set of music and ambience, started with one press ----------
+     Kept in dm_store (key "scenes:<campaign>"), DM only. Playing a scene replaces whatever loops with the scene's
+     sounds, on every screen at the table. Started from the table screen, the Session screen's Soundboard card or a
+     scene line in Prep for tonight. */
+  const SC = {};   // campaign → { busy, list }
+  async function loadScenes(c, force) {
+    if (!c || !sb() || !admin()) return;
+    const x = SC[c] || (SC[c] = { busy: false, list: null });
+    if (x.busy || (x.list && !force)) return;
+    x.busy = true;
+    const r = await sb().from('dm_store').select('data').eq('key', 'scenes:' + c).maybeSingle();
+    x.busy = false;
+    x.list = r.error ? [] : ((r.data && r.data.data && r.data.data.list) || []).filter(z => z && z.id && Array.isArray(z.items));
+    redraw(); if (H.render) H.render();
+  }
+  const scenes = c => { loadScenes(c); return (SC[c] && SC[c].list) || null; };
+  async function saveScenes(c) { const r = await sb().from('dm_store').upsert({ key: 'scenes:' + c, data: { list: SC[c].list } }); return r.error ? friendly(r.error) : ''; }
+  // what's playing now, kept as a scene
+  async function keepScene(c, name) {
+    const live = playing.filter(p => p.loop).map(p => ({ s: p.s, vol: p.vol == null ? 1 : p.vol, name: (soundOf(p.s) || {}).name || '' }));
+    if (!live.length) return 'Start the music and ambience you want first, then keep them as a scene.';
+    if (!SC[c] || !SC[c].list) await loadScenes(c, true);
+    SC[c].list = [...SC[c].list, { id: uuid(), name: (name || 'A scene').slice(0, 60), items: live }].slice(-40);
+    const e = await saveScenes(c);
+    return e || `Kept “${(name || 'A scene').slice(0, 60)}”: ${live.length} sound${live.length === 1 ? '' : 's'}.`;
+  }
+  async function dropScene(c, id) { SC[c].list = SC[c].list.filter(z => z.id !== id); return (await saveScenes(c)) || 'Removed the scene.'; }
+  // the table screen's row for a campaign, merged with a new sound (from anywhere, not only the table screen)
+  async function screenSet(c, sound) {
+    const cur = await sb().from('table_screen').select('data').eq('campaign_id', c).maybeSingle();
+    if (cur.error) return missing(cur.error) ? SETUP : friendly(cur.error);
+    const data = { ...((cur.data && cur.data.data) || {}), sound };
+    const r = await sb().from('table_screen').upsert({ campaign_id: c, data, updated_at: new Date().toISOString() });
+    return r.error ? friendly(r.error) : '';
+  }
+  async function playScene(c, id, setScreen) {
+    const z = (scenes(c) || []).find(x => x.id === id);
+    if (!z) return 'That scene isn’t there any more.';
+    const now = new Date().toISOString();
+    const next = z.items.map(it => ({ id: uuid(), s: it.s, at: now, loop: true, vol: it.vol == null ? 1 : it.vol }));
+    if (c === S.camp) { playing = next; sync(); redraw(); }
+    const m = setScreen ? await setScreen({ sound: { playing: next, v: Date.now(), scene: z.name } }) : await screenSet(c, { playing: next, v: Date.now(), scene: z.name });
+    return m || `Playing ${z.name} at the table. Screens with sound on hear it.`;
+  }
+  async function stopAll(c, setScreen) {
+    if (c === S.camp) { playing = []; sync(); redraw(); }
+    return (setScreen ? await setScreen({ sound: { playing: [], v: Date.now() } }) : await screenSet(c, { playing: [], v: Date.now() })) || 'Stopped the sound at the table.';
+  }
+  let scName = '', scMsg = '';
+  function scenesBlock(c, setScreen) {
+    const list = scenes(c);
+    const run = async fn => { scMsg = 'Working…'; redraw(); try { scMsg = (await fn()) || ''; } catch (e) { scMsg = friendly(e); } redraw(); };
+    return el('details', { class: 'snd-lib scn' }, el('summary', {}, `Scenes (${list ? list.length : '…'})`),
+      list && list.length ? el('ul', { class: 'snd-list' }, ...list.map(z => el('li', {},
+        el('button', { class: 'btn small', onclick: () => run(() => playScene(c, z.id, setScreen)) }, 'Play'),
+        el('span', { class: 'nm' }, z.name, el('span', { class: 'bs-fine' }, ' · ' + z.items.map(i => i.name).filter(Boolean).join(', '))),
+        el('button', { class: 'mini', 'aria-label': `Remove the scene ${z.name}`, onclick: e => { if (e.currentTarget.dataset.sure) run(() => dropScene(c, z.id)); else { e.currentTarget.dataset.sure = '1'; e.currentTarget.textContent = 'Remove it?'; } } }, '×')))) : el('p', { class: 'bs-fine' }, 'A scene is the music and ambience for a place or moment: start them, then keep them here.'),
+      el('div', { class: 'snd-add' },
+        el('label', { class: 'bm-lab col' }, 'Keep what’s playing as a scene', el('input', { type: 'text', maxlength: 60, value: scName, placeholder: 'e.g. The ambush at the ford', oninput: e => { scName = e.target.value; } })),
+        el('button', { class: 'btn small', onclick: () => run(async () => { const m = await keepScene(c, scName.trim() || 'A scene'); if (/^Kept/.test(m)) scName = ''; return m; }) }, 'Keep it')),
+      scMsg ? el('p', { class: 'notes-msg', role: 'status' }, scMsg) : null);
+  }
+  // the Session screen's card
+  let sessMsg = '';
+  function sessionBody(c) {
+    if (!admin() || !c) return null;
+    const list = scenes(c);
+    if (!list) return el('p', { class: 'bs-fine' }, 'Opening your scenes…');
+    const run = async fn => { sessMsg = 'Working…'; if (H.render) H.render(); try { sessMsg = (await fn()) || ''; } catch (e) { sessMsg = friendly(e); } if (H.render) H.render(); };
+    return el('div', { class: 'scn-sess' },
+      list.length ? el('ul', { class: 'scn-list' }, ...list.map(z => el('li', {}, el('button', { type: 'button', class: 'btn small', onclick: () => run(() => playScene(c, z.id)) }, 'Play'), el('span', {}, z.name))))
+        : el('p', { class: 'bs-fine' }, 'No scenes yet. On the table screen, start some music and ambience and keep them as a scene.'),
+      el('div', { class: 'cc-row' }, list.length ? el('button', { type: 'button', class: 'mini', onclick: () => run(() => stopAll(c)) }, 'Stop the sound') : null,
+        el('a', { class: 'mini', href: '#tab=screen' }, 'Table screen')),
+      sessMsg ? el('p', { class: 'bs-fine', role: 'status' }, sessMsg) : null,
+      el('p', { class: 'bs-fine' }, 'Sound plays on the screens at the table that have turned their sound on. Tie a scene to a line in Prep for tonight to start it from there.'));
+  }
+
   // leaving the table screen stops the sound on this screen
   function leave() { playing = []; sync(); S.camp = ''; }
-  return { card, leave };
+  return { card, leave, scenes, playScene, stopAll, sessionBody };
 };

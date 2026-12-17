@@ -5,7 +5,7 @@
 window.HandbookDbVersion = function (H) {
   'use strict';
   const { el, Notes } = H;
-  const NEED = 79;   // bump with every release that changes supabase/setup.sql (and its db_version() at the end)
+  const NEED = 81;   // bump with every release that changes supabase/setup.sql (and its db_version() at the end)
   const sb = () => Notes && Notes.client && Notes.client();
   const admin = () => !!(Notes && Notes.isAdmin && Notes.isAdmin());
   const KEY = 'hb-dbv-later';
